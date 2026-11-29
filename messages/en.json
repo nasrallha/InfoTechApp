@@ -5317,7 +5317,8 @@
     "ItemModifiersHint": "Groups shown to the cashier with the item",
     "MenuExportTitle": "Menu",
     "ItemsN": "Items",
-    "NewCategory": "New category"
+    "NewCategory": "New category",
+    "PrinterNameHintCashier": "Cashier printer 1, branch printer..."
   },
   "RestaurantPos": {
     "SaveOrder": "Save order (pay later)",

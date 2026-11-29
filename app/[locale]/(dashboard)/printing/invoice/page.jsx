@@ -37,7 +37,8 @@ async function InvoicePrintContent() {
       settings={settings}
       deviceSettings={deviceSettings}
       devicePrint={devicePrint}
-      printers={printers.map((p) => ({
+      // طابعات الكاشير بس (الإيصالات) - طابعات التحضير للمطبخ
+      printers={printers.filter((p) => p.kind === "cashier").map((p) => ({
         id: p.id,
         name: p.name,
         connection: p.connection,

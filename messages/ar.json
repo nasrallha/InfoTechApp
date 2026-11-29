@@ -5317,7 +5317,8 @@
     "ItemModifiersHint": "المجموعات التي تظهر للكاشير مع الصنف",
     "MenuExportTitle": "المنيو",
     "ItemsN": "عدد الأصناف",
-    "NewCategory": "قسم جديد"
+    "NewCategory": "قسم جديد",
+    "PrinterNameHintCashier": "طابعة الكاشير 1، طابعة الفرع..."
   },
   "RestaurantPos": {
     "SaveOrder": "حفظ الطلب (يُحاسب لاحقًا)",

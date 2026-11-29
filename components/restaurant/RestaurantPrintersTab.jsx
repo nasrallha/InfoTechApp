@@ -381,12 +381,17 @@ function PrinterFields({ branches, categories, items, nm, agents, kitchen = true
       </Col>
       <Col xs={24} md={8}>
         <Form.Item name="name" label={t("PrinterName")} rules={req}>
-          <Input autoComplete="off" placeholder={t("PrinterNameHint")} />
+          <Input
+            autoComplete="off"
+            placeholder={t(kitchen ? "PrinterNameHint" : "PrinterNameHintCashier")}
+          />
         </Form.Item>
       </Col>
       <Col xs={12} md={4}>
         <Form.Item name="kind" label={t("PrinterKind")}>
+          {/* برا المطعم: كاشير بس (الإيصالات) */}
           <Select
+            disabled={!kitchen}
             options={(kitchen ? ["kitchen", "cashier"] : ["cashier"]).map((v) => ({
               value: v,
               label: t(`printerKind.${v}`),
@@ -408,19 +413,19 @@ function PrinterFields({ branches, categories, items, nm, agents, kitchen = true
       )}
       {connection === "network" && (
         <>
-          <Col xs={12} md={8}>
+          <Col xs={16} md={12}>
             <Form.Item name="host" label={t("PrinterIp")} rules={req}>
               <Input dir="ltr" autoComplete="off" placeholder="192.168.1.50" />
             </Form.Item>
           </Col>
-          <Col xs={12} md={4}>
+          <Col xs={8} md={6}>
             <Form.Item name="port" label={t("PrinterPort")} tooltip={t("PrinterPortHint")}>
               <InputNumber min={1} max={65535} precision={0} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
-          <Col xs={24} md={12}>
-            <Form.Item label=" " colon={false}>
-              <Space wrap>
+          <Col xs={24}>
+            <Form.Item colon={false}>
+              <Space wrap size={8}>
                 <Button
                   icon={<ApiOutlined />}
                   loading={busy === "probe"}
@@ -509,53 +514,63 @@ function PrinterFields({ branches, categories, items, nm, agents, kitchen = true
         </>
       )}
 
-      {/* 3) الورق والنسخ والأولوية والقص والصوت */}
-      <Col xs={8} md={4}>
+      {/* 3) الورق والنسخ والأولوية */}
+      <Col xs={8}>
         <Form.Item name="paperSize" label={t("Paper")}>
           <Select options={["80mm", "58mm"].map((v) => ({ value: v, label: v }))} />
         </Form.Item>
       </Col>
-      <Col xs={8} md={4}>
+      <Col xs={8}>
         <Form.Item name="copies" label={t("Copies")}>
           <InputNumber min={1} max={5} precision={0} style={{ width: "100%" }} />
         </Form.Item>
       </Col>
-      <Col xs={8} md={4}>
+      <Col xs={8}>
         <Form.Item name="priority" label={tA("Priority")} tooltip={tA("PriorityHint")}>
           <InputNumber min={0} max={99} precision={0} style={{ width: "100%" }} />
         </Form.Item>
       </Col>
-      <Col xs={24} md={12}>
-        <div className="print-agent-switches">
-          <Form.Item name="isActive" valuePropName="checked" noStyle>
-            <Switch />
-          </Form.Item>
-          <span>{t("Active")}</span>
-          <Form.Item name="autoCut" valuePropName="checked" noStyle>
-            <Switch />
-          </Form.Item>
-          <span>{tA("AutoCut")}</span>
-          <Form.Item name="beep" valuePropName="checked" noStyle>
-            <Switch />
-          </Form.Item>
-          <span title={tA("BeepHint")}>{tA("Beep")}</span>
-          {kind === "kitchen" ? (
-            <>
-              <Form.Item name="isDefault" valuePropName="checked" noStyle>
-                <Switch />
-              </Form.Item>
-              <span title={t("DefaultPrinterHint")}>{t("DefaultPrinter")}</span>
-            </>
-          ) : (
-            <>
-              <Form.Item name="fullTicket" valuePropName="checked" noStyle>
-                <Switch />
-              </Form.Item>
-              <span title={tA("FullTicketHint")}>{tA("FullTicket")}</span>
-            </>
-          )}
-        </div>
+
+      {/* 4) المفاتيح: كل واحد بعنوانه (نشط / القص / التنبيه / المطعم: الافتراضية أو التذكرة الكاملة) */}
+      <Col xs={12} md={6}>
+        <Form.Item name="isActive" label={t("Active")} valuePropName="checked">
+          <Switch />
+        </Form.Item>
       </Col>
+      <Col xs={12} md={6}>
+        <Form.Item name="autoCut" label={tA("AutoCut")} valuePropName="checked">
+          <Switch />
+        </Form.Item>
+      </Col>
+      <Col xs={12} md={6}>
+        <Form.Item name="beep" label={tA("Beep")} tooltip={tA("BeepHint")} valuePropName="checked">
+          <Switch />
+        </Form.Item>
+      </Col>
+      {kind === "kitchen" ? (
+        <Col xs={12} md={6}>
+          <Form.Item
+            name="isDefault"
+            label={t("DefaultPrinter")}
+            tooltip={t("DefaultPrinterHint")}
+            valuePropName="checked"
+          >
+            <Switch />
+          </Form.Item>
+        </Col>
+      ) : kitchen ? (
+        // المطعم: الكاشير بيطبع مع الفاتورة تذكرة تحضير كاملة
+        <Col xs={12} md={6}>
+          <Form.Item
+            name="fullTicket"
+            label={tA("FullTicket")}
+            tooltip={tA("FullTicketHint")}
+            valuePropName="checked"
+          >
+            <Switch />
+          </Form.Item>
+        </Col>
+      ) : null}
 
       {/* 4) التحضير: الأقسام والأصناف */}
       {kind === "kitchen" && (
