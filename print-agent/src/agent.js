@@ -20,7 +20,7 @@ const readline = require("readline");
 const { spawn, execFile } = require("child_process");
 const { PNG } = require("pngjs");
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const APP = "InfoTechPrintAgent";
 const DIR = path.join(process.env.APPDATA || os.homedir(), APP);
 const CONFIG = path.join(DIR, "config.json");
@@ -377,7 +377,7 @@ async function heartbeat(cfg) {
 }
 
 function unauthorized() {
-  log("الجهاز اتلغى ربطه من البرنامج (Unauthorized). شغّل الوسيط تاني واربطه بكود جديد.");
+  log("This device was unpaired from the app (Unauthorized). Run the agent again and pair it with a new code.");
   const cfg = readConfig();
   if (cfg) writeConfig({ ...cfg, token: null });
   process.exit(2);
@@ -386,11 +386,11 @@ function unauthorized() {
 async function runLoop() {
   const cfg = readConfig();
   if (!cfg?.token) {
-    log("مش مربوط. شغّل الوسيط من غير أوامر عشان تربطه.");
+    log("Not paired. Run the agent without arguments to pair it.");
     process.exit(1);
   }
   lockOrExit();
-  log(`الوسيط شغال v${VERSION} ← ${cfg.serverUrl} (${cfg.company})`);
+  log(`Agent running v${VERSION} -> ${cfg.serverUrl} (${cfg.company})`);
   heartbeat(cfg);
   setInterval(() => heartbeat(cfg), 30_000);
   let backoff = 1000;
@@ -438,7 +438,7 @@ function lockOrExit() {
     if (pid && pid !== process.pid) {
       try {
         process.kill(pid, 0);
-        log("الوسيط شغال بالفعل (pid " + pid + ").");
+        log("The agent is already running (pid " + pid + ").");
         process.exit(0);
       } catch {
         /* النسخة القديمة مقفولة */
@@ -472,7 +472,7 @@ function install() {
       { windowsHide: true },
       (err, out, stderr) => {
         if (err) log("install failed:", (stderr || err.message).trim());
-        else log("اتسجل التشغيل التلقائي مع ويندوز.");
+        else log("Auto-start with Windows enabled.");
         resolve(!err);
       },
     );
@@ -481,7 +481,7 @@ function install() {
 function uninstall() {
   return new Promise((resolve) =>
     execFile("schtasks", ["/Delete", "/F", "/TN", APP], { windowsHide: true }, () => {
-      log("اتشال التشغيل التلقائي.");
+      log("Auto-start removed.");
       resolve();
     }),
   );
@@ -514,19 +514,19 @@ async function setup() {
   let rl = null;
   if (!serverUrl || !pairCode) {
     rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    console.log("\n=== InfoTech Print Agent - الإعداد أول مرة ===\n");
-    console.log("الكود موجود في البرنامج: المطعم ← الطباعة ← وسيط الطباعة\n");
-    if (!serverUrl) serverUrl = await ask(rl, "رابط البرنامج (مثال https://erp.example.com): ");
-    if (!pairCode) pairCode = await ask(rl, "كود الربط (مثال main-AB12CD34): ");
+    console.log("\n=== InfoTech Print Agent - First-time setup ===\n");
+    console.log("Get the pairing code in the app: Settings > Printing > Printers > Print agent\n");
+    if (!serverUrl) serverUrl = await ask(rl, "App URL (e.g. https://app.example.com): ");
+    if (!pairCode) pairCode = await ask(rl, "Pairing code (e.g. main-AB12CD34): ");
   }
   serverUrl = serverUrl.replace(/\/+$/, "");
   const cut = pairCode.lastIndexOf("-");
-  if (cut < 1) throw new Error("كود الربط غير صحيح");
+  if (cut < 1) throw new Error("Invalid pairing code");
   const company = pairCode.slice(0, cut);
   const key = pairCode.slice(cut + 1);
   const name = preset?.name || os.hostname();
   const cfgBase = { serverUrl, company: company === "main" ? null : company };
-  log("جاري الربط بـ", serverUrl, "...");
+  log("Pairing with", serverUrl, "...");
   const res = await request(cfgBase, "POST", "/api/print-agent/pair", {
     key,
     name,
@@ -534,7 +534,7 @@ async function setup() {
     version: VERSION,
   }, 20_000);
   writeConfig({ ...cfgBase, token: res.token, agentId: res.agent.id, branch: res.branch });
-  log(`اتربط بنجاح: ${res.agent.name} ← فرع ${res.branch.arName}`);
+  log(`Paired successfully: ${res.agent.name} -> branch ${res.branch.enName || res.branch.arName}`);
   if (rl) rl.close();
 }
 
@@ -550,7 +550,7 @@ async function main() {
     } catch {
       /* مفيش */
     }
-    return log("اتمسح الربط.");
+    return log("Pairing removed.");
   }
   // تشغيل عادي (دبل كليك): الإعداد لو مش مربوط ← التشغيل التلقائي ← تشغيل في الخلفية
   try {
@@ -558,16 +558,16 @@ async function main() {
     if (process.platform === "win32") {
       await install();
       startHidden();
-      console.log("\nالوسيط شغال دلوقتي في الخلفية، وهيشتغل لوحده مع ويندوز.");
-      console.log("تقدر تقفل الشاشة دي. السجل: " + LOG);
+      console.log("\nThe agent is now running in the background and starts automatically with Windows.");
+      console.log("You can close this window. Log file: " + LOG);
       await sleep(4000);
       process.exit(0);
     }
     return runLoop();
   } catch (e) {
-    log("خطأ:", e.code || e.message);
-    console.log("\nحصل خطأ: " + (e.code || e.message));
-    console.log("اتأكد من الرابط وكود الربط، وإن البرنامج شغال.");
+    log("Error:", e.code || e.message);
+    console.log("\nError: " + (e.code || e.message));
+    console.log("Check the app URL and the pairing code, and that the app is running.");
     await sleep(8000);
     process.exit(1);
   }
