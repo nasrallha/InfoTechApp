@@ -50,6 +50,7 @@ import SavedDocPrint from "@/components/printing/SavedDocPrint";
 import { previewPayments, previewTotals } from "@/lib/preview-doc";
 import { showZatcaResult } from "@/components/zatca/zatcaUi";
 import ScanSafeNumber from "@/components/common/ScanSafeNumber";
+import OpenDrawerButton from "@/components/printing/OpenDrawerButton";
 
 // مبالغ السطر الأصلي بالأسماء التي يستخدمها الحساب
 const originalAmounts = (l) => ({
@@ -468,7 +469,11 @@ export default function SaleReturnForm({
         <h1 className="font-bold text-xl flex flex-wrap items-center gap-3">
           {tS("NewReturn")} <NextDocNo type="saleReturn" />
         </h1>
-        <InvoiceSearchButton kind="saleReturn" />
+        <Space wrap>
+          {/* فتح الدرج يدوي (عشان ترجّع الفلوس للعميل) */}
+          <OpenDrawerButton />
+          <InvoiceSearchButton kind="saleReturn" />
+        </Space>
       </div>
       {shift && (
         <Alert

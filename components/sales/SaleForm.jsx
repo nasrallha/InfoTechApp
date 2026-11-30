@@ -100,6 +100,7 @@ import LineSerials, {
 } from "@/components/serials/LineSerials";
 import { listSep } from "@/lib/list-sep";
 import { useStockElsewhere } from "@/components/common/useStockElsewhere";
+import OpenDrawerButton from "@/components/printing/OpenDrawerButton";
 
 let lineSeq = 0;
 
@@ -1006,7 +1007,13 @@ export default function SaleForm({
             </span>
           )
         }
-        extra={<InvoiceSearchButton kind={isQuotation ? "quotation" : "sale"} />}
+        extra={
+          <Space wrap>
+            {/* فتح الدرج يدوي (فاتورة البيع بس، مش عرض السعر) */}
+            {!isQuotation && <OpenDrawerButton />}
+            <InvoiceSearchButton kind={isQuotation ? "quotation" : "sale"} />
+          </Space>
+        }
       />
 
       {exportMode && (
