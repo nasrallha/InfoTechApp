@@ -20,7 +20,7 @@ const readline = require("readline");
 const { spawn, execFile } = require("child_process");
 const { PNG } = require("pngjs");
 
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const APP = "InfoTechPrintAgent";
 const DIR = path.join(process.env.APPDATA || os.homedir(), APP);
 const CONFIG = path.join(DIR, "config.json");
@@ -183,17 +183,31 @@ function testBody(job) {
 }
 
 // ---------------- الإرسال للطابعة ----------------
-function sendNetwork(host, port, data, timeoutMs = 7000) {
+function sendNetwork(host, port, data, timeoutMs = 30_000) {
   return new Promise((resolve, reject) => {
     const sock = net.connect({ host, port: port || 9100 });
     let done = false;
+    let connected = false;
     const finish = (err) => {
       if (done) return;
       done = true;
       sock.destroy();
       err ? reject(err) : resolve();
     };
-    sock.setTimeout(timeoutMs, () => finish(new Error(`No response from ${host}:${port || 9100}`)));
+    // الاتصال نفسه: 8 ثواني | بعد الاتصال: الطابعة بتستلم وهي بتطبع (الفاتورة الطويلة بتاخد وقت)
+    const connectTimer = setTimeout(() => {
+      if (!connected) finish(new Error(`No response from ${host}:${port || 9100}`));
+    }, 8000);
+    sock.setTimeout(timeoutMs, () =>
+      // الداتا كلها اتبعتت ← الطابعة استلمت (بتطبع) ومش لازم ترد
+      sock.bytesWritten >= data.length
+        ? finish()
+        : finish(new Error(`No response from ${host}:${port || 9100}`)),
+    );
+    sock.on("connect", () => {
+      connected = true;
+      clearTimeout(connectTimer);
+    });
     sock.on("error", (e) => finish(new Error(`${host}:${port || 9100} - ${e.code || e.message}`)));
     sock.on("connect", () => {
       sock.write(data, () => {
@@ -386,8 +400,17 @@ async function scanNetwork(port = 9100) {
   return { found, subnets: [...subnets] };
 }
 
+// المهام اللي اتنفذت (آخر 500): لو السيرفر رجّع مهمة اتطبعت قبل كده
+// (التبليغ بالنتيجة ماوصلش) ← مش بتتطبع تاني، وبيتبلّغ إنها خلصت
+const doneJobs = new Set();
+const markDone = (id) => {
+  doneJobs.add(id);
+  if (doneJobs.size > 500) doneJobs.delete(doneJobs.values().next().value);
+};
+
 // ---------------- تنفيذ مهمة ----------------
 async function runJob(job) {
+  if (job.jobKind === "print" && doneJobs.has(job.id)) return { ok: true, duplicate: true };
   if (job.jobKind === "probe") {
     const r = await probe(job.targetHost, job.targetPort || 9100);
     if (!r.ok) throw new Error(`${job.targetHost}:${job.targetPort || 9100} - ${r.error}`);
@@ -425,9 +448,10 @@ async function runJob(job) {
 }
 
 async function report(cfg, job, ok, error, result) {
-  for (let i = 0; i < 3; i++) {
+  if (ok) markDone(job.id);
+  for (let i = 0; i < 5; i++) {
     try {
-      await request(cfg, "POST", `/api/print-agent/jobs/${job.id}`, { ok, error, result }, 15_000);
+      await request(cfg, "POST", `/api/print-agent/jobs/${job.id}`, { ok, error, result }, 30_000);
       return;
     } catch (e) {
       log("report failed", job.id, e.message);
