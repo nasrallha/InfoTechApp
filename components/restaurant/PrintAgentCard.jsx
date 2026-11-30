@@ -94,9 +94,9 @@ export default function PrintAgentCard({ branchId, agents, canManage }) {
   };
 
   return (
-    <Card size="small" className="mb-3 print-agent-card" title={t("Title")}>
+    <Card size="small" className="print-agent-card" style={{ marginBottom: 16 }} title={t("Title")}>
       <div style={{ color: C.muted, fontSize: 13, marginBottom: 10 }}>{t("Hint")}</div>
-      <Space wrap className="mb-3">
+      <Space wrap style={{ marginBottom: 12 }}>
         <Button type="primary" icon={<CloudDownloadOutlined />} href={AGENT_FILE} download>
           {t("Download")}
         </Button>
@@ -131,7 +131,8 @@ export default function PrintAgentCard({ branchId, agents, canManage }) {
           </div>
         </div>
       )}
-      <Alert type="info" showIcon className="mt-3 mb-3" title={t("Steps")} />
+      {/* الهوامش inline: classes الـ Tailwind أضعف من تنسيق antd على مكوّناته */}
+      <Alert type="info" showIcon style={{ margin: "16px 0" }} title={t("Steps")} />
       <Table
         size="small"
         rowKey="id"

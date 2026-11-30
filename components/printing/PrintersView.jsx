@@ -21,7 +21,14 @@ export default function PrintersView(props) {
           </span>
         }
       />
-      <Alert type="info" showIcon className="mb-3" title={t("Subtitle")} description={t("DeviceHint")} />
+      {/* الهامش inline: classes الـ Tailwind أضعف من تنسيق antd على مكوّناته */}
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        title={t("Subtitle")}
+        description={t("DeviceHint")}
+      />
       <RestaurantPrintersTab {...props} />
     </>
   );
