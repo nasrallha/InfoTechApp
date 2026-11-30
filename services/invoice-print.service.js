@@ -188,6 +188,11 @@ export async function getDevicePrintConfig(user) {
     drawerMode,
     printer,
     a4Printer,
+    // طابعة محفوظة للجهاز بس مش في الفرع الحالي (أو موقوفة) ← الشاشة بتنبّه بدل ما تسكت
+    missing: {
+      receipt: Boolean(row?.receiptPrinterId && !printer),
+      a4: Boolean(row?.a4PrinterId && !a4Printer),
+    },
     receiptPrinterId: row?.receiptPrinterId ?? null,
     a4PrinterId: row?.a4PrinterId ?? null,
   };

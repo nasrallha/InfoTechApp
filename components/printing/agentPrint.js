@@ -30,6 +30,9 @@ export async function printViaAgent(node, { paperSize, printerId, title, openDra
       openDrawer: Boolean(openDrawer),
     },
   ]);
-  if (!res.success || !res.data.online || !res.data.ids.length) return null;
-  return res.data.ids;
+  // السبب لو مااتبعتش (عشان الشاشة تقول ليه رجعت للمتصفح)
+  if (!res.success) throw new Error(res.reason?.text || res.error || "Error");
+  if (!res.data.online) return { ids: null, reason: "offline" };
+  if (!res.data.ids.length) return { ids: null, reason: "printer" };
+  return { ids: res.data.ids, reason: null };
 }

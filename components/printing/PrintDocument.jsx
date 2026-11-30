@@ -9,6 +9,7 @@ import { shouldOpenDrawer } from "@/lib/cash-drawer";
 import { agentA4Printer, agentPrinter, useDevicePrint } from "./DevicePrintProvider";
 import { printViaAgent } from "./agentPrint";
 import { watch } from "./AgentPrinter";
+import { message } from "@/components/common/feedback";
 import "./printing.css";
 
 const PX_PER_MM = 96 / 25.4;
@@ -101,23 +102,40 @@ export default function PrintDocument({
           : paperSize === "A4"
             ? agentA4Printer(cur.device)
             : null;
+        // طابعة محفوظة للجهاز بس مش في الفرع الحالي ← تنبيه (والطباعة من المتصفح)
+        const missing = thermal
+          ? cur.device?.missing?.receipt
+          : paperSize === "A4" && cur.device?.missing?.a4;
+        if (!agent && missing)
+          message.warning({ duration: 8, content: cur.tAgent("FallbackPrinter", { printer: "" }) });
         if (agent && page.current) {
           root.style.visibility = "visible";
           try {
-            const ids = await printViaAgent(page.current, {
+            const sent = await printViaAgent(page.current, {
               paperSize,
               printerId: agent.id,
               title: cur.title,
               // الدرج متوصّل بطابعة الكاشير بس
               openDrawer: thermal && openDrawer,
             });
-            if (ids) {
-              watch(ids, cur.tAgent);
+            if (sent.ids) {
+              watch(sent.ids, cur.tAgent);
               if (!cancelled) setTimeout(finish, 300);
               return;
             }
+            // رجعت للمتصفح: السبب في رسالة (الوسيط مش متصل بالفرع / الطابعة مش في الفرع)
+            message.warning({
+              duration: 8,
+              content: cur.tAgent(sent.reason === "offline" ? "FallbackOffline" : "FallbackPrinter", {
+                printer: agent.name ?? "",
+              }),
+            });
           } catch (e) {
             console.error("[agent-print]", e);
+            message.warning({
+              duration: 8,
+              content: cur.tAgent("FallbackError", { error: e?.message ?? "" }),
+            });
           } finally {
             root.style.visibility = "";
           }

@@ -5520,7 +5520,10 @@
     "PrintSlow": "Printing is delayed. Make sure the print agent is running and the printer is connected",
     "PaperA4": "A4 (invoice printer)",
     "PaperA4Hint": "80mm and 58mm are for thermal printers. A4 is for an invoice printer (laser / inkjet / Wi-Fi): add it to Windows first, then add it here with the «Windows» connection and pick it from the list",
-    "A4NeedsWindows": "An A4 printer does not work over the network directly. Add it to Windows on the agent computer (add a printer by its address), then choose the «Windows» connection and its name"
+    "A4NeedsWindows": "An A4 printer does not work over the network directly. Add it to Windows on the agent computer (add a printer by its address), then choose the «Windows» connection and its name",
+    "FallbackOffline": "The print agent is not connected in the current branch, so the browser printed instead. Make sure the agent is paired with this branch and running",
+    "FallbackPrinter": "The printer «{printer}» is not in the current branch or is inactive, so the browser printed instead",
+    "FallbackError": "Could not send to the print agent ({error}), so the browser printed instead"
   },
   "Tailoring": {
     "PrintOrder": "Print order",
