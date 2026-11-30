@@ -805,7 +805,8 @@
     "PrintBarcode": "Print barcode",
     "Barcode": "Barcode",
     "View": "View",
-    "More": "More actions"
+    "More": "More actions",
+    "Print": "Print"
   },
   "Form": {
     "EnCity": "City (English)",
