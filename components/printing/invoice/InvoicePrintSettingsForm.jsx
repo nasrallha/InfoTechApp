@@ -49,7 +49,7 @@ import {
 import { IMAGE_TYPES, imageUrl } from "@/lib/image";
 import InvoiceA4 from "./InvoiceA4";
 import InvoiceView, { PRINT_AREA } from "./InvoiceView";
-import PrintInvoice from "./PrintInvoice";
+import PrintDocument from "../PrintDocument";
 import ScaledBox from "../ScaledBox";
 import AndroidPrintCard from "../AndroidPrintCard";
 import DevicePrinterCard from "../DevicePrinterCard";
@@ -638,15 +638,30 @@ export default function InvoicePrintSettingsForm({
         </Col>
       </Row>
 
-      {/* طباعة تجريبية بالإعدادات الحالية (حتى قبل الحفظ) */}
+      {/* طباعة تجريبية بالإعدادات الحالية (حتى قبل الحفظ) - بالمعاينة المختارة
+          وعلى طابعة الجهاز (الوسيط) زي أي طباعة، أو نافذة الطباعة */}
       {printing && (
-        <PrintInvoice
-          settings={preview}
-          company={company}
-          branch={branch}
-          invoice={invoice}
+        <PrintDocument
+          paperSize={showA4 ? "A4" : preview.paperSize === "A4" ? "80mm" : preview.paperSize}
+          title={t("TestPrint")}
           onDone={onPrintDone}
-        />
+        >
+          {showA4 ? (
+            <InvoiceA4
+              kind="sale"
+              doc={sampleA4Doc(invoice, branch)}
+              company={a4Company}
+              settings={preview}
+            />
+          ) : (
+            <InvoiceView
+              settings={{ ...preview, paperSize: preview.paperSize === "A4" ? "80mm" : preview.paperSize }}
+              company={company}
+              branch={branch}
+              invoice={invoice}
+            />
+          )}
+        </PrintDocument>
       )}
     </div>
   );
