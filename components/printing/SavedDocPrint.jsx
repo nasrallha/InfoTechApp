@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Spin } from "antd";
 import { useTranslations } from "next-intl";
 import { getSavedDocForPrintAction } from "@/actions/invoice-print.actions";
@@ -24,10 +24,28 @@ export default function SavedDocPrint({ job, onClose }) {
 }
 
 const PURCHASE_KINDS = ["purchase", "purchaseReturn", "purchaseNote"];
+// الشريط بيختفي لوحده بعد 30 ثانية (ومش بيختفي والماوس عليه)
+const AUTO_HIDE_MS = 30_000;
 
 function SavedJob({ job, onClose }) {
   const [data, setData] = useState(null);
   const tAlerts = useTranslations("Alerts");
+
+  // اختفاء تلقائي: العدّاد بيقف والماوس على الشريط، ويبدأ من الأول لما يخرج
+  const timer = useRef(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  const startTimer = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => onCloseRef.current?.(), AUTO_HIDE_MS);
+  };
+  const stopTimer = () => clearTimeout(timer.current);
+  useEffect(() => {
+    startTimer();
+    return stopTimer;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -99,6 +117,8 @@ function SavedJob({ job, onClose }) {
   return (
     <Alert
       className="mb-3 saved-doc-print"
+      onMouseEnter={stopTimer}
+      onMouseLeave={startTimer}
       type="success"
       showIcon
       closable
