@@ -65,9 +65,11 @@ async function companySettings() {
 async function deviceRow() {
   const key = await getDeviceKey();
   if (!key) return null;
-  return prisma.devicePrintSettings
-    .findUnique({ where: { deviceKey: key } })
-    .catch(() => null); // القاعدة لسه متحدّثتش (الجدول مش موجود)
+  return prisma.devicePrintSettings.findUnique({ where: { deviceKey: key } }).catch((e) => {
+    // القاعدة لسه متحدّثتش (جدول / عمود ناقص): الطباعة بترجع للمتصفح، والسبب يظهر في السجل
+    console.error("[device-print] device settings not read:", e?.message?.split(String.fromCharCode(10)).pop());
+    return null;
+  });
 }
 
 // الإعدادات اللي بتتطبع بيها: إعدادات الجهاز ده (لو ليه) فوق إعدادات الشركة
