@@ -284,6 +284,11 @@ export default function SaleDetails({
           {isReturn ? t("ReturnNo") : t("SaleNo")}{" "}
           <bdi>{saleDocNo(sale.type, sale.number, sale.docCode)}</bdi>{" "}
           {sale.source === "pos" && <Tag color="geekblue">{t("FromPos")}</Tag>}
+          {sale.isExport && (
+            <Tag color="gold">
+              {t(sale.exportKind === "simplified" ? "ExportSimplified" : "ExportStandard")}
+            </Tag>
+          )}
           {!isReturn && (
             <Tag color={PAYMENT_STATUS_COLOR[payStatus]}>
               {tP(`paymentStatus.${payStatus}`)}

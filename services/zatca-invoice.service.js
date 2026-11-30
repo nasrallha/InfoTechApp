@@ -720,6 +720,7 @@ export async function listZatcaDocuments(filters, user) {
           netAmount: true,
           taxAmount: true,
           totalAmount: true,
+          isExport: true,
           branch: { select: { arName: true, enName: true } },
         },
       },
@@ -741,6 +742,8 @@ export async function listZatcaDocuments(filters, user) {
       environment: d.environment,
       kind: d.kind,
       docType: d.docType,
+      // فاتورة تصدير (عميل خارج المملكة بضريبة صفرية) وإشعاراتها
+      isExport: Boolean(d.sale.isExport),
       icv: d.icv,
       status: d.status,
       zatcaStatus: d.zatcaStatus,

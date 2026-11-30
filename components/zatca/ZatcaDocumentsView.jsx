@@ -149,6 +149,7 @@ export default function ZatcaDocumentsView({
             {t(`kind.${r.kind}`)}
           </Tag>
           <Tag>{t(`docType.${r.docType}`)}</Tag>
+          {r.isExport && <Tag color="gold">{t("Export")}</Tag>}
         </Space>
       ),
     },
@@ -291,7 +292,7 @@ export default function ZatcaDocumentsView({
       docNo: r.docNo,
       date: formatDateTime(r.date),
       customer: nm(r.customer) || t("CashCustomer"),
-      type: `${t(`kind.${r.kind}`)} - ${t(`docType.${r.docType}`)}`,
+      type: `${t(`kind.${r.kind}`)} - ${t(`docType.${r.docType}`)}${r.isExport ? ` - ${t("Export")}` : ""}`,
       icv: r.icv,
       net: r.net,
       tax: r.tax,

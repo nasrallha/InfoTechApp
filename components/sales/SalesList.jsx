@@ -163,7 +163,12 @@ export default function SalesList({
             width: 100,
             align: "center",
             render: (_, r) =>
-              r.source === "pos" ? (
+              r.isExport ? (
+                // فاتورة تصدير: ضريبية / مبسطة
+                <Tag color="gold">
+                  {t(r.exportKind === "simplified" ? "ExportSimplified" : "ExportStandard")}
+                </Tag>
+              ) : r.source === "pos" ? (
                 <Tag color="geekblue">{t("Pos")}</Tag>
               ) : (
                 <Tag>{t("Invoice")}</Tag>

@@ -3635,7 +3635,8 @@
     "AlertThreshold": "If pending invoices ≥",
     "ViewInvoice": "View / print invoice",
     "DownloadXml": "Download XML",
-    "DownloadPdfA3": "Download PDF/A-3 (invoice + XML)"
+    "DownloadPdfA3": "Download PDF/A-3 (invoice + XML)",
+    "Export": "Export"
   },
   "DataReset": {
     "Title": "Data reset",

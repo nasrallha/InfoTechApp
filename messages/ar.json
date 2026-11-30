@@ -3635,7 +3635,8 @@
     "AlertThreshold": "إذا كان عدد الفواتير المعلّقة ≥",
     "ViewInvoice": "عرض / طباعة الفاتورة",
     "DownloadXml": "تنزيل XML",
-    "DownloadPdfA3": "تنزيل PDF/A-3 (الفاتورة + XML)"
+    "DownloadPdfA3": "تنزيل PDF/A-3 (الفاتورة + XML)",
+    "Export": "تصدير"
   },
   "DataReset": {
     "Title": "تصفير البيانات",

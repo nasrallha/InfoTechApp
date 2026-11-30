@@ -1339,6 +1339,9 @@ export async function listSales({
         number: true, docCode: true,
         type: true,
         source: true,
+        // فاتورة تصدير (ضريبية / مبسطة)
+        isExport: true,
+        exportKind: true,
         date: true,
         customerArName: true,
         customerEnName: true,
