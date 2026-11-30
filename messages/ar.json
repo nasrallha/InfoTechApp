@@ -1547,7 +1547,8 @@
     "Unlock": "فك القفل",
     "FixedRole": "ثابت",
     "AllowDecimals": "تقبل كسورًا",
-    "WholeOnly": "أعداد صحيحة فقط"
+    "WholeOnly": "أعداد صحيحة فقط",
+    "TotalProducts": "إجمالي المنتجات: {n}"
   },
   "Placeholders": {
     "UnitName": "اسم الوحدة",

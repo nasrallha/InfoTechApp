@@ -1547,7 +1547,8 @@
     "Unlock": "Unlock",
     "FixedRole": "Fixed",
     "AllowDecimals": "Allows fractions",
-    "WholeOnly": "Whole only"
+    "WholeOnly": "Whole only",
+    "TotalProducts": "Total products: {n}"
   },
   "Placeholders": {
     "UnitName": "Unit name",

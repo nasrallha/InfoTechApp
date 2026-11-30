@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCan } from "@/components/auth/AuthProvider";
 import { useRouter } from "@/i18n/routing";
+import { Tag } from "antd";
 import PageHeader from "@/components/common/PageHeader";
 import { ProductsExport } from "@/components/reports/ListExports";
 import ImportButton from "@/components/import/ImportButton";
@@ -17,6 +18,7 @@ export default function ProductsView({ products, warehouses = [] }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const tSidebar = useTranslations("Sidebar");
   const tButtons = useTranslations("Buttons");
+  const tTable = useTranslations("Table");
   const can = useCan();
 
   return (
@@ -28,7 +30,15 @@ export default function ProductsView({ products, warehouses = [] }) {
             <ProductsExport products={products} selectedIds={selectedIds} />
           </div>
         }
-        title={tSidebar("Products")}
+        title={
+          <span>
+            {tSidebar("Products")}{" "}
+            {/* إجمالي المنتجات */}
+            <Tag style={{ marginInlineStart: 8, fontSize: 14, padding: "2px 10px" }}>
+              {tTable("TotalProducts", { n: products.length })}
+            </Tag>
+          </span>
+        }
         buttonTitle={can("products.create") ? tButtons("AddNewProduct") : null}
         onButtonClick={() => router.push("/products/addproduct")}
       />
