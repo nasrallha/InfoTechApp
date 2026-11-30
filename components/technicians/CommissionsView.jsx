@@ -33,7 +33,8 @@ export default function CommissionsView({ technicians = [] }) {
   // النهارده = يوم العمل الحالي (بداية يوم العمل)
   const now = useBizToday();
   const [filters, setFilters] = useState({
-    from: `${now.slice(0, 7)}-01`,
+    // الافتراضي: النهارده (والفترة من الفلاتر)
+    from: now,
     to: now,
     technicianId: undefined,
   });

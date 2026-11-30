@@ -37,6 +37,7 @@ import {
   assertNotSigned,
 } from "./zatca-invoice.service";
 import { activeDrawerId } from "./shift.service";
+import { dateRangeWhere } from "@/lib/list-range";
 
 // ============================================================
 // الإشعارات الدائنة والمدينة
@@ -972,7 +973,7 @@ export async function deleteNote(side, id, user) {
 // ============================================================
 export async function listNotes(
   side,
-  { type, q = "", page = 1, pageSize = 20, branchId },
+  { type, q = "", page = 1, pageSize = 20, branchId, from = null, to = null },
   user,
 ) {
   const S = SIDE[side];
@@ -985,6 +986,8 @@ export async function listNotes(
     ...scope,
     // من غير «عرض مستندات الآخرين»: إشعاراته بس
     ...ownDocs(user),
+    // الفترة (الافتراضي في الصفحة: النهارده)
+    ...dateRangeWhere(from, to),
     ...(branchId && !scope.branchId ? { branchId } : {}),
     ...(query
       ? {

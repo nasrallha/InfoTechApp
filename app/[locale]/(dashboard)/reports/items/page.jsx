@@ -14,9 +14,9 @@ async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.itemSales");
   if (!allowed) return <NoAccess />;
   await connection();
-  // الفترة الافتراضية: من أول الشهر (يوم العمل)
+  // الفترة الافتراضية: النهارده (والفترات التانية من الفلاتر)
   const filters = parseReportFilters(await searchParams, {
-    defaultRange: "month",
+    defaultRange: "today",
     fiscalFrom: await currentFiscalStart(),
     dayStartHour: await getDayStartHour(),
   });

@@ -39,7 +39,8 @@ export default function SalesRepsReportView({ reps = [], branches = null, canSav
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "");
   const now = useBizToday();
   const [filters, setFilters] = useState({
-    from: `${now.slice(0, 7)}-01`,
+    // الافتراضي: النهارده (والفترة من الفلاتر)
+    from: now,
     to: now,
     branchId: undefined,
     salesRepId: undefined,

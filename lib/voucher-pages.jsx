@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
-import { parseId, parsePage } from "@/lib/purchase-pages";
+import { parseId, parseListRange, parsePage } from "@/lib/purchase-pages";
 import {
   getVoucher,
   getVoucherOptions,
@@ -26,19 +26,24 @@ export async function VoucherListContent({ type, searchParams }) {
   const { user, allowed } = await getPageAccess(`${perm}.view`);
   if (!allowed) return <NoAccess />;
   await connection();
-  const { q = "", page } = await searchParams;
+  const { q = "", page, from, to } = await searchParams;
   const query = String(q).slice(0, 100);
+  // الفترة: النهارده لو مفيش بحث ولا فترة (مش كل السندات)
+  const range = parseListRange({ from, to, q: query });
   const data = await listVouchers({
     type,
     q: query,
     page: parsePage(page),
     user,
+    from: range.from,
+    to: range.to,
   });
   return (
     <VouchersList
       type={type}
       data={data}
       q={query}
+      range={range}
       // المقاصة بتتعمل من الكشف المشترك
       canCreate={type !== "offset" && can(user, `${perm}.create`)}
     />

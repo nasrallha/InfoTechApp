@@ -22,6 +22,7 @@ import {
   revertSurplusSerials,
   serialContext,
 } from "./serial.service";
+import { dateRangeWhere } from "@/lib/list-range";
 
 // ============================================================
 // التوالف والزيادات
@@ -329,6 +330,9 @@ export async function listAdjustments({
   q = "",
   page = 1,
   pageSize = 20,
+  // الفترة (الافتراضي في الصفحة: النهارده)
+  from = null,
+  to = null,
 }) {
   const ids = await userWarehouseIds(user);
   // رقم المستند: في فرع الرمز (DM-AJ-5) أو فرع المستخدم
@@ -336,6 +340,7 @@ export async function listAdjustments({
   const where = {
     ...(ids === null ? {} : { warehouseId: { in: ids } }),
     ...(type ? { type } : {}),
+    ...dateRangeWhere(from, to),
     ...(ref ? { number: ref.number, AND: [{ branchId: ref.branchId }] } : {}),
   };
   const [total, rows, counts] = await Promise.all([

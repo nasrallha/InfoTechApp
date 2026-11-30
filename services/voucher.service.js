@@ -12,6 +12,7 @@ import { dayOf, dayToDateTime, today } from "@/lib/dates";
 import { allocateFifo, partyBalance } from "./account.service";
 import { getBaseCurrency } from "./currency.service";
 import { activeDrawerId } from "./shift.service";
+import { dateRangeWhere } from "@/lib/list-range";
 
 // ============================================================
 // السندات
@@ -379,12 +380,16 @@ export async function listVouchers({
   page = 1,
   pageSize = 20,
   user,
+  // الفترة (الافتراضي في الصفحة: النهارده)
+  from = null,
+  to = null,
 }) {
   const query = q.trim();
   const num = await docNumberWhere(query, user);
   const where = {
     type,
     ...branchScope(user),
+    ...dateRangeWhere(from, to),
     ...(query
       ? {
           OR: [

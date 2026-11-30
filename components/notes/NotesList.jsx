@@ -15,6 +15,7 @@ import { useCurrency } from "@/components/common/CurrencyProvider";
 import SearchBox from "@/components/common/SearchBox";
 import "@/components/common/table.css";
 import "@/components/purchases/purchases.css";
+import ListRangePicker from "@/components/common/ListRangePicker";
 
 export const NOTE_BASE = {
   sale: "/invoices/sales-notes",
@@ -45,6 +46,7 @@ export default function NotesList({
   canCreate,
   branches,
   branchId,
+  range = null,
 }) {
   const [search, setSearch] = useState(q ?? "");
   const router = useRouter();
@@ -65,6 +67,9 @@ export default function NotesList({
     if (nextType) query.set("type", nextType);
     if (params.q) query.set("q", params.q);
     if (params.page > 1) query.set("page", String(params.page));
+    // الفترة اللي المستخدم حددها (من غيرها ← النهارده)
+    if (range?.explicit && range.from) query.set("from", range.from);
+    if (range?.explicit && range.to) query.set("to", range.to);
     const branch = params.branch === undefined ? branchId : params.branch;
     if (branch) query.set("branch", String(branch));
     const qs = query.toString();
@@ -245,6 +250,8 @@ export default function NotesList({
             }}
             onSearch={(v) => go({ q: v.trim(), page: 1 })}
           />
+          {/* الفترة: من / إلى (الافتراضي إشعارات النهارده) */}
+          <ListRangePicker range={range} />
           {branches && (
             <Select
               allowClear

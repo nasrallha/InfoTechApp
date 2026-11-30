@@ -14,6 +14,7 @@ import {
   unitsOf,
   unitsSelect,
 } from "./stock.service";
+import { dateRangeWhere } from "@/lib/list-range";
 
 // ============================================================
 // التحويلات المخزنية (خطوتين) والجرد
@@ -421,6 +422,9 @@ export async function listTransfers({
   q = "",
   page = 1,
   pageSize = 20,
+  // الفترة (الافتراضي في الصفحة: النهارده)
+  from = null,
+  to = null,
 }) {
   const ids = await userWarehouseIds(user);
   // رقم التحويل: في فرع الرمز (DM-TR-5) أو فرع المستخدم
@@ -435,6 +439,7 @@ export async function listTransfers({
           ],
         }),
     ...(status ? { status } : {}),
+    ...dateRangeWhere(from, to),
     ...(ref ? { number: ref.number, AND: [{ branchId: ref.branchId }] } : {}),
   };
   const [total, rows] = await Promise.all([

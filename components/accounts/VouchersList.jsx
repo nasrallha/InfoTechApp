@@ -11,12 +11,13 @@ import { useCurrency } from "@/components/common/CurrencyProvider";
 import SearchBox from "@/components/common/SearchBox";
 import { PARTY_TAG, VOUCHER_PATH } from "./voucherConfig";
 import "@/components/common/table.css";
+import ListRangePicker from "@/components/common/ListRangePicker";
 
 // ============================================================
 // قائمة سندات القبض / الصرف / التسوية
 // البحث: رقم السند أو اسم الطرف أو المرجع (?q=...&page=...)
 // ============================================================
-export default function VouchersList({ type, data, q, canCreate }) {
+export default function VouchersList({ type, data, q, canCreate, range = null }) {
   const [search, setSearch] = useState(q ?? "");
   const router = useRouter();
   const pathname = usePathname();
@@ -32,6 +33,9 @@ export default function VouchersList({ type, data, q, canCreate }) {
     const query = new URLSearchParams();
     if (qq) query.set("q", qq);
     if (page > 1) query.set("page", String(page));
+    // الفترة اللي المستخدم حددها (من غيرها ← النهارده)
+    if (range?.explicit && range.from) query.set("from", range.from);
+    if (range?.explicit && range.to) query.set("to", range.to);
     const qs = query.toString();
     router.push(`${pathname}${qs ? `?${qs}` : ""}`);
   };
@@ -149,6 +153,8 @@ export default function VouchersList({ type, data, q, canCreate }) {
           }}
           onSearch={(v) => go({ q: v.trim(), page: 1 })}
         />
+        {/* الفترة: من / إلى (الافتراضي سندات النهارده) */}
+        <ListRangePicker range={range} />
       </Space>
       <Table
         bordered

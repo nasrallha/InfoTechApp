@@ -15,10 +15,9 @@ async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.sales");
   if (!allowed || !(await hasModule("restaurant"))) return <NoAccess />;
   await connection();
-  // الافتراضي: من أول الشهر (يوم العمل)
-  // الفترة الافتراضية: السنة المالية الحالية (من أولها لحد النهارده)
+  // الفترة الافتراضية: النهارده (والفترات التانية من الفلاتر)
   const filters = parseReportFilters(await searchParams, {
-    defaultRange: "fiscal",
+    defaultRange: "today",
     fiscalFrom: await currentFiscalStart(),
     dayStartHour: await getDayStartHour(),
   });

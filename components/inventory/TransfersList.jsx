@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/dates";
 import { formatDocNo } from "@/lib/doc-number";
 import SearchBox from "@/components/common/SearchBox";
 import "@/components/common/table.css";
+import ListRangePicker from "@/components/common/ListRangePicker";
 
 export const TRANSFER_STATUS_COLOR = {
   sent: "gold",
@@ -20,7 +21,7 @@ export const TRANSFER_STATUS_COLOR = {
 // قائمة التحويلات المخزنية (فلتر بالحالة + بحث برقم التحويل)
 // المستخدم يرى ما خرج من مستودعه أو دخل إليه
 // ============================================================
-export default function TransfersList({ data, q, status, canCreate }) {
+export default function TransfersList({ data, q, status, canCreate, range = null }) {
   const [search, setSearch] = useState(q ?? "");
   const router = useRouter();
   const pathname = usePathname();
@@ -35,6 +36,9 @@ export default function TransfersList({ data, q, status, canCreate }) {
     if (next.q) query.set("q", next.q);
     if (next.status) query.set("status", next.status);
     if (next.page > 1) query.set("page", String(next.page));
+    // الفترة اللي المستخدم حددها (من غيرها ← النهارده)
+    if (range?.explicit && range.from) query.set("from", range.from);
+    if (range?.explicit && range.to) query.set("to", range.to);
     const qs = query.toString();
     router.push(`${pathname}${qs ? `?${qs}` : ""}`);
   };
@@ -139,6 +143,8 @@ export default function TransfersList({ data, q, status, canCreate }) {
           onChange={setSearch}
           onSearch={(v) => go({ q: v })}
         />
+        {/* الفترة: من / إلى (الافتراضي تحويلات النهارده) */}
+        <ListRangePicker range={range} />
         <Segmented
           value={status ?? "all"}
           onChange={(v) => go({ status: v === "all" ? undefined : v })}

@@ -16,9 +16,9 @@ async function Content({ searchParams }) {
   if (!allowed) return <NoAccess />;
   await connection();
   // "النهارده" = يوم العمل الحالي (بداية يوم العمل في الإعدادات العامة)
-  // الفترة الافتراضية: السنة المالية الحالية (من أولها لحد النهارده)
+  // الفترة الافتراضية: النهارده (والفترات التانية من الفلاتر)
   const filters = parseReportFilters(await searchParams, {
-    defaultRange: "fiscal",
+    defaultRange: "today",
     fiscalFrom: await currentFiscalStart(),
     dayStartHour: await getDayStartHour(),
   });

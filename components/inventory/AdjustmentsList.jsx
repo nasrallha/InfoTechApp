@@ -13,6 +13,7 @@ import StatusFilters from "@/components/common/StatusFilters";
 import { C } from "@/lib/theme";
 import "@/components/common/status-colors.css";
 import "@/components/common/table.css";
+import ListRangePicker from "@/components/common/ListRangePicker";
 
 // لون كل نوع (الفلاتر، الصفوف، العلامة)
 export const ADJUSTMENT_COLORS = {
@@ -25,7 +26,7 @@ export const ADJUSTMENT_COLORS = {
 // ============================================================
 // قائمة التوالف والزيادات (فلتر بالنوع + بحث بالرقم)
 // ============================================================
-export default function AdjustmentsList({ data, q, type, canCreate }) {
+export default function AdjustmentsList({ data, q, type, canCreate, range = null }) {
   const [search, setSearch] = useState(q ?? "");
   const router = useRouter();
   const pathname = usePathname();
@@ -43,6 +44,9 @@ export default function AdjustmentsList({ data, q, type, canCreate }) {
     if (next.q) query.set("q", next.q);
     if (next.type) query.set("type", next.type);
     if (next.page > 1) query.set("page", String(next.page));
+    // الفترة اللي المستخدم حددها (من غيرها ← النهارده)
+    if (range?.explicit && range.from) query.set("from", range.from);
+    if (range?.explicit && range.to) query.set("to", range.to);
     const qs = query.toString();
     router.push(`${pathname}${qs ? `?${qs}` : ""}`);
   };
@@ -165,6 +169,8 @@ export default function AdjustmentsList({ data, q, type, canCreate }) {
           onChange={setSearch}
           onSearch={(v) => go({ q: v })}
         />
+        {/* الفترة: من / إلى (الافتراضي تسويات النهارده) */}
+        <ListRangePicker range={range} />
       </div>
 
       <Table

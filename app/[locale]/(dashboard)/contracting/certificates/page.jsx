@@ -1,7 +1,7 @@
 // Server Component: المستخلصات (تقرير عام: عقود المالك ومقاولي الباطن والسريعة)
 // ?q= بحث | ?from= ?to= الفترة | ?kind= all|owner|sub|quick | ?page=
 import { Suspense } from "react";
-import { currentFiscalStart } from "@/services/fiscal-year.service";
+import { today } from "@/lib/dates";
 import { connection } from "next/server";
 import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
@@ -21,11 +21,16 @@ async function Content({ searchParams }) {
   if (!allowed) return <NoAccess />;
   await connection();
   const sp = await searchParams;
+  const q = String(sp.q ?? "").slice(0, 100);
+  const from = DAY_RE.test(sp.from ?? "") ? sp.from : null;
+  const to = DAY_RE.test(sp.to ?? "") ? sp.to : null;
+  // الافتراضي: مستخلصات النهارده (البحث بالرقم / العميل: كل التواريخ)
+  const now = today();
+  const noRange = !from && !to && !q.trim();
   const filters = {
-    q: String(sp.q ?? "").slice(0, 100),
-    // الافتراضي: من أول السنة المالية الحالية
-    from: DAY_RE.test(sp.from ?? "") ? sp.from : await currentFiscalStart(),
-    to: DAY_RE.test(sp.to ?? "") ? sp.to : null,
+    q,
+    from: noRange ? now : from,
+    to: noRange ? now : to,
     kind: KINDS.includes(sp.kind) ? sp.kind : "all",
   };
   const [data, methods, units] = await Promise.all([

@@ -8,7 +8,7 @@ import { getPageAccess } from "@/lib/auth";
 import {
   getPurchasePaymentMethods,
   parseId,
-  parsePage,
+  parseListRange, parsePage,
 } from "@/lib/purchase-pages";
 import { parsePrintParam } from "@/lib/print-param";
 import { getBranches } from "@/services/branch.service";
@@ -44,15 +44,24 @@ export async function NotesListContent({ side, searchParams }) {
   if (!allowed) return <NoAccess />;
 
   await connection();
-  const { q = "", page, branch, type } = await searchParams;
+  const { q = "", page, branch, type, from, to } = await searchParams;
   const viewAll = can(user, "allBranches.view");
   const branchId = viewAll ? parseId(branch) : null;
   const query = String(q).slice(0, 100);
   const noteType = typeOf(type);
+  // الفترة: النهارده لو مفيش بحث ولا فترة (مش كل الإشعارات)
+  const range = parseListRange({ from, to, q: query });
   const [data, branches] = await Promise.all([
     listNotes(
       side,
-      { type: noteType, q: query, page: parsePage(page), branchId },
+      {
+        type: noteType,
+        q: query,
+        page: parsePage(page),
+        branchId,
+        from: range.from,
+        to: range.to,
+      },
       user,
     ),
     viewAll ? getBranches() : null,
@@ -64,6 +73,7 @@ export async function NotesListContent({ side, searchParams }) {
       data={data}
       q={query}
       type={noteType}
+      range={range}
       branches={branches}
       branchId={branchId}
       canCreate={can(user, `${PERM[side]}.create`)}
