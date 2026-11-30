@@ -794,6 +794,8 @@ model DevicePrintSettings {
   barcodeLabelId Int?
   // طابعة الإيصالات على الجهاز ده (من صفحة الطابعات) - null = المتصفح
   receiptPrinterId Int?
+  // طابعة A4 على الجهاز ده (طابعة ويندوز بالدرايفر) - null = نافذة الطباعة
+  a4PrinterId    Int?
   // فتح الدرج: cash الكاش فقط | cashCard الكاش والشبكة | always كل فاتورة | never لا يفتح
   drawerMode     String?  @db.VarChar(10)
 

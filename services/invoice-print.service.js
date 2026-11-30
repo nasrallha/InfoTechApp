@@ -167,33 +167,45 @@ export async function saveLetterImage(image) {
 // drawerMode: cash الكاش فقط (الافتراضي) | cashCard الكاش والشبكة | always كل فاتورة | never
 export const DRAWER_MODES = ["cash", "cashCard", "always", "never"];
 
-// إعداد الجهاز للواجهة: { drawerMode, printer } (printer = طابعة الفرع الحالي، أو null = المتصفح)
+// إعداد الجهاز للواجهة: { drawerMode, printer, a4Printer }
+// printer = طابعة الإيصالات (الكاشير) | a4Printer = طابعة A4 - طابعات الفرع الحالي، أو null = المتصفح
 export async function getDevicePrintConfig(user) {
   const row = await deviceRow();
   const drawerMode = DRAWER_MODES.includes(row?.drawerMode) ? row.drawerMode : "cash";
-  let printer = null;
-  if (row?.receiptPrinterId && user?.branch?.id) {
-    printer = await prisma.restaurantPrinter
-      .findFirst({
-        where: { id: row.receiptPrinterId, branchId: user.branch.id, isActive: true },
-        select: { id: true, name: true, connection: true, paperSize: true, copies: true },
-      })
-      .catch(() => null);
-  }
-  return { drawerMode, printer, receiptPrinterId: row?.receiptPrinterId ?? null };
+  const find = (id) =>
+    id && user?.branch?.id
+      ? prisma.restaurantPrinter
+          .findFirst({
+            where: { id, branchId: user.branch.id, isActive: true },
+            select: { id: true, name: true, connection: true, paperSize: true, copies: true },
+          })
+          .catch(() => null)
+      : null;
+  const [printer, a4Printer] = await Promise.all([find(row?.receiptPrinterId), find(row?.a4PrinterId)]);
+  return {
+    drawerMode,
+    printer,
+    a4Printer,
+    receiptPrinterId: row?.receiptPrinterId ?? null,
+    a4PrinterId: row?.a4PrinterId ?? null,
+  };
 }
 
 // حفظ طابعة الجهاز وإعداد الدرج (بيعمل رقم للجهاز لو مالوش)
-export async function saveDevicePrinter({ receiptPrinterId, drawerMode }, user) {
-  if (receiptPrinterId) {
+export async function saveDevicePrinter({ receiptPrinterId, a4PrinterId, drawerMode }, user) {
+  for (const id of [receiptPrinterId, a4PrinterId].filter(Boolean)) {
     const p = await prisma.restaurantPrinter.findFirst({
-      where: { id: receiptPrinterId, branchId: user.branch.id, isActive: true },
+      where: { id, branchId: user.branch.id, isActive: true },
       select: { id: true },
     });
     if (!p) throw new AppError("PrinterNotFound");
   }
   const deviceKey = await ensureDeviceKey();
-  const data = { receiptPrinterId: receiptPrinterId ?? null, drawerMode };
+  const data = {
+    receiptPrinterId: receiptPrinterId ?? null,
+    a4PrinterId: a4PrinterId ?? null,
+    drawerMode,
+  };
   await prisma.devicePrintSettings.upsert({
     where: { deviceKey },
     create: { deviceKey, ...data },

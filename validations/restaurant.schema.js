@@ -301,7 +301,8 @@ export const savePrinterSchema = z
     host: hostField,
     port: z.number().int().min(1, "ValueOutOfRange").max(65535, "ValueOutOfRange").default(9100),
     windowsName: optionalText(150),
-    paperSize: z.enum(["80mm", "58mm"]).default("80mm"),
+    // A4: طابعة فواتير (ليزر / حبر) متعرّفة على ويندوز ← بتطبع عن طريق ويندوز (مش الشبكة مباشرة)
+    paperSize: z.enum(["80mm", "58mm", "A4"]).default("80mm"),
     copies: z.number().int().min(1, "ValueOutOfRange").max(5, "ValueOutOfRange").default(1),
     isDefault: z.boolean().default(false),
     isActive: z.boolean().default(true),
@@ -320,6 +321,16 @@ export const savePrinterSchema = z
   .refine((d) => d.connection !== "windows" || d.windowsName, {
     message: "RequiredField",
     path: ["windowsName"],
+  })
+  // A4 بالشبكة مباشرة مش بيشتغل (الطابعة مش بتفهم أوامر الطابعات الحرارية) ← ويندوز أو المتصفح
+  .refine((d) => d.paperSize !== "A4" || d.connection !== "network", {
+    message: "PrinterA4NeedsWindows",
+    path: ["connection"],
+  })
+  // طابعة A4 للفواتير (مش تذاكر المطبخ)
+  .refine((d) => d.paperSize !== "A4" || d.kind === "cashier", {
+    message: "PrinterA4NeedsWindows",
+    path: ["kind"],
   });
 
 // ---------- الطاولات ----------

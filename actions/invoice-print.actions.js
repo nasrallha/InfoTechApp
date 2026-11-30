@@ -69,6 +69,7 @@ export async function saveDevicePrinterAction(input) {
   return runAction(
     z.object({
       receiptPrinterId: idField.nullable(),
+      a4PrinterId: idField.nullable().default(null),
       drawerMode: z.enum(DRAWER_MODES),
     }),
     input,

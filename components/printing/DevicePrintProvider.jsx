@@ -16,8 +16,11 @@ export function DevicePrintProvider({ config, children }) {
 
 export const useDevicePrint = () => useContext(Ctx);
 
-// الإيصال بيروح للوسيط؟ (طابعة شبكة / ويندوز)
-export const agentPrinter = (config) =>
-  config?.printer && config.printer.connection && config.printer.connection !== "browser"
-    ? config.printer
-    : null;
+// الطابعة بتطبع عن طريق الوسيط؟ (شبكة / ويندوز - مش المتصفح)
+const viaAgent = (p) => (p && p.connection && p.connection !== "browser" ? p : null);
+
+// الإيصال (الكاشير 80 / 58) بيروح للوسيط؟
+export const agentPrinter = (config) => viaAgent(config?.printer);
+
+// الفاتورة A4 بتروح للوسيط؟ (طابعة A4 متعرّفة على ويندوز)
+export const agentA4Printer = (config) => viaAgent(config?.a4Printer);

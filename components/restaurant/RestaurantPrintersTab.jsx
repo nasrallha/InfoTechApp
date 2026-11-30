@@ -334,6 +334,7 @@ function PrinterFields({ branches, categories, items, nm, agents, kitchen = true
   const form = Form.useFormInstance();
   const kind = Form.useWatch("kind");
   const connection = Form.useWatch("connection");
+  const paperSize = Form.useWatch("paperSize");
   const branchId = Form.useWatch("branchId");
   const [busy, setBusy] = useState(null);
   const [found, setFound] = useState(null);
@@ -514,12 +515,22 @@ function PrinterFields({ branches, categories, items, nm, agents, kitchen = true
         </>
       )}
 
-      {/* 3) الورق والنسخ والأولوية */}
+      {/* 3) الورق والنسخ والأولوية (A4: طابعة فواتير متعرّفة على ويندوز - للكاشير بس) */}
       <Col xs={8}>
-        <Form.Item name="paperSize" label={t("Paper")}>
-          <Select options={["80mm", "58mm"].map((v) => ({ value: v, label: v }))} />
+        <Form.Item name="paperSize" label={t("Paper")} tooltip={tA("PaperA4Hint")}>
+          <Select
+            options={(kind === "kitchen" ? ["80mm", "58mm"] : ["80mm", "58mm", "A4"]).map((v) => ({
+              value: v,
+              label: v === "A4" ? tA("PaperA4") : v,
+            }))}
+          />
         </Form.Item>
       </Col>
+      {paperSize === "A4" && connection === "network" && (
+        <Col xs={24}>
+          <Alert type="warning" showIcon style={{ marginBottom: 16 }} title={tA("A4NeedsWindows")} />
+        </Col>
+      )}
       <Col xs={8}>
         <Form.Item name="copies" label={t("Copies")}>
           <InputNumber min={1} max={5} precision={0} style={{ width: "100%" }} />

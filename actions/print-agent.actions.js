@@ -58,7 +58,7 @@ export const agentCommandAction = async (input) =>
         .nullish(),
       port: z.number().int().min(1).max(65535).nullish(),
       windowsName: z.string().trim().max(150).nullish(),
-      paperSize: z.enum(["80mm", "58mm"]).nullish(),
+      paperSize: z.enum(["80mm", "58mm", "A4"]).nullish(),
     }),
     input,
     (d) => runAgentCommand(d),
@@ -73,7 +73,8 @@ export const createPrintJobsAction = async (input) =>
       .array(
         z.object({
           printerId: idField,
-          image: z.string().min(100).max(2_500_000),
+          // الكاشير صورة صغيرة، والـ A4 أكبر (صفحات)
+          image: z.string().min(100).max(9_000_000),
           title: z.string().trim().max(150).nullish(),
           // فتح الدرج بعد الطباعة (حسب إعداد الجهاز)
           openDrawer: z.boolean().optional(),

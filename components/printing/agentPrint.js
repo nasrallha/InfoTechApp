@@ -5,7 +5,8 @@ import { createPrintJobsAction } from "@/actions/print-agent.actions";
 import { PRINT_AREA } from "./invoice/InvoiceView";
 
 // نقط الطباعة (203dpi) لكل مقاس: 72mm = 576 | 48mm = 384
-const DOTS = { "80mm": 576, "58mm": 384 };
+// A4: ~200dpi (1654 نقطة بعرض الورقة) - ويندوز بيظبطها على الطابعة
+const DOTS = { "80mm": 576, "58mm": 384, A4: 1654 };
 const PX_PER_MM = 96 / 25.4;
 
 // ============================================================
@@ -14,7 +15,7 @@ const PX_PER_MM = 96 / 25.4;
 // بيرجّع أرقام المهام، أو null لو الوسيط مش متصل / فشل (← نافذة الطباعة)
 // ============================================================
 export async function printViaAgent(node, { paperSize, printerId, title, openDrawer }) {
-  const paper = paperSize === "58mm" ? "58mm" : "80mm";
+  const paper = paperSize === "A4" ? "A4" : paperSize === "58mm" ? "58mm" : "80mm";
   const widthPx = node.offsetWidth || PRINT_AREA[paper] * PX_PER_MM;
   const dataUrl = await toPng(node, {
     backgroundColor: "#ffffff",

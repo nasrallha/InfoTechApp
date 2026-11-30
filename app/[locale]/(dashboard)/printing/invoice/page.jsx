@@ -37,7 +37,7 @@ async function InvoicePrintContent() {
       settings={settings}
       deviceSettings={deviceSettings}
       devicePrint={devicePrint}
-      // طابعات الكاشير بس (الإيصالات) - طابعات التحضير للمطبخ
+      // طابعات الكاشير بس (الإيصالات + A4) - طابعات التحضير للمطبخ
       printers={printers.filter((p) => p.kind === "cashier").map((p) => ({
         id: p.id,
         name: p.name,

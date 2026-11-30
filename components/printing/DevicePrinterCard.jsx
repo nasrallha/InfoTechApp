@@ -18,12 +18,20 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
   const t = useTranslations("Printers");
   const tAlerts = useTranslations("Alerts");
   const [printerId, setPrinterId] = useState(config?.receiptPrinterId ?? 0);
+  // طابعة A4 (ويندوز بالدرايفر) - 0 = نافذة الطباعة
+  const [a4Id, setA4Id] = useState(config?.a4PrinterId ?? 0);
+  const thermal = printers.filter((p) => p.paperSize !== "A4");
+  const a4 = printers.filter((p) => p.paperSize === "A4");
   const [drawerMode, setDrawerMode] = useState(config?.drawerMode ?? "cash");
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     setSaving(true);
-    const res = await saveDevicePrinterAction({ receiptPrinterId: printerId || null, drawerMode });
+    const res = await saveDevicePrinterAction({
+      receiptPrinterId: printerId || null,
+      a4PrinterId: a4Id || null,
+      drawerMode,
+    });
     setSaving(false);
     if (!res.success) return showActionError(res, tAlerts);
     message.success(t("DeviceSaved"));
@@ -63,7 +71,7 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
             onChange={setPrinterId}
             options={[
               { value: 0, label: t("BrowserPrint") },
-              ...printers.map((p) => ({ value: p.id, label: `${p.name} (${connLabel(p)} · ${p.paperSize})` })),
+              ...thermal.map((p) => ({ value: p.id, label: `${p.name} (${connLabel(p)} · ${p.paperSize})` })),
             ]}
           />
           {!printers.length && (
@@ -71,6 +79,25 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
               {t("NoPrinters")} <Link href="/printing/printers">{t("GoPrinters")}</Link>
             </div>
           )}
+        </div>
+        {/* طابعة A4 على الجهاز ده (الفواتير A4 من غير نافذة الطباعة) */}
+        <div>
+          <div className="mb-1">
+            {t("A4Printer")}{" "}
+            <Tooltip title={t("A4PrinterHint")}>
+              <QuestionCircleOutlined />
+            </Tooltip>
+          </div>
+          <Select
+            style={{ width: "100%" }}
+            disabled={!canEdit}
+            value={a4Id}
+            onChange={setA4Id}
+            options={[
+              { value: 0, label: t("BrowserPrint") },
+              ...a4.map((p) => ({ value: p.id, label: `${p.name} (${connLabel(p)} · A4)` })),
+            ]}
+          />
         </div>
         <div>
           <div className="mb-1">

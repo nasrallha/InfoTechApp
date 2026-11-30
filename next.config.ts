@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // الحد الافتراضي لحجم الطلب 1MB، ونحن نسمح بصور حتى 2MB
-      bodySizeLimit: "3mb",
+      bodySizeLimit: "10mb", // صور طباعة الـ A4 عن طريق وسيط الطباعة
     },
   },
 };

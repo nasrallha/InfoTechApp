@@ -20,7 +20,7 @@ const readline = require("readline");
 const { spawn, execFile } = require("child_process");
 const { PNG } = require("pngjs");
 
-const VERSION = "1.1.1";
+const VERSION = "1.2.0";
 const APP = "InfoTechPrintAgent";
 const DIR = path.join(process.env.APPDATA || os.homedir(), APP);
 const CONFIG = path.join(DIR, "config.json");
@@ -258,6 +258,69 @@ function sendWindows(printer, data) {
   });
 }
 
+// طابعة A4 (ليزر / حبر / واي فاي) متعرّفة على ويندوز بالدرايفر بتاعها:
+// الطباعة عن طريق ويندوز نفسه (GDI) - الصورة بعرض الورقة ومتقسّمة على صفحات
+// text: طباعة تجربة (سطر نص) بدل الصورة
+const GDI_PS = `
+param([string]$printer, [string]$file = "", [int]$copies = 1, [string]$text = "")
+Add-Type -AssemblyName System.Drawing
+$pd = New-Object System.Drawing.Printing.PrintDocument
+$pd.PrinterSettings.PrinterName = $printer
+if (-not $pd.PrinterSettings.IsValid) { throw "Printer not found: $printer" }
+$pd.PrinterSettings.Copies = [int16][Math]::Max(1, $copies)
+$pd.DocumentName = "InfoTech"
+$pd.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
+$img = $null
+if ($file) { $img = [System.Drawing.Image]::FromFile($file) }
+$script:y = 0
+$pd.add_PrintPage({
+  param($s, $e)
+  if ($img -eq $null) {
+    $font = New-Object System.Drawing.Font("Arial", 16)
+    $e.Graphics.DrawString($text, $font, [System.Drawing.Brushes]::Black, 60, 60)
+    $e.HasMorePages = $false
+    return
+  }
+  $area = $e.PageBounds
+  $scale = $area.Width / $img.Width
+  $pageSrc = [int][Math]::Floor($area.Height / $scale)
+  $h = [Math]::Min($pageSrc, $img.Height - $script:y)
+  $src = New-Object System.Drawing.Rectangle(0, $script:y, $img.Width, $h)
+  $dst = New-Object System.Drawing.RectangleF(0, 0, $area.Width, ($h * $scale))
+  $e.Graphics.DrawImage($img, $dst, $src, [System.Drawing.GraphicsUnit]::Pixel)
+  $script:y += $h
+  $e.HasMorePages = ($script:y -lt $img.Height)
+})
+$pd.Print()
+if ($img -ne $null) { $img.Dispose() }
+`;
+
+function printWindowsGdi(printer, { imageBase64 = null, text = "", copies = 1 } = {}) {
+  return new Promise((resolve, reject) => {
+    const file = imageBase64
+      ? path.join(os.tmpdir(), `infotech-${Date.now()}-${Math.random().toString(36).slice(2)}.png`)
+      : "";
+    const script = path.join(DIR, "gdiprint.ps1");
+    try {
+      if (file) fs.writeFileSync(file, Buffer.from(imageBase64, "base64"));
+      if (!fs.existsSync(script) || fs.readFileSync(script, "utf8") !== GDI_PS)
+        fs.writeFileSync(script, GDI_PS);
+    } catch (e) {
+      return reject(e);
+    }
+    const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-printer", printer, "-copies", String(copies || 1)];
+    if (file) args.push("-file", file);
+    else args.push("-text", text);
+    execFile("powershell.exe", args, { windowsHide: true, timeout: 60_000 }, (err, _out, stderr) => {
+      if (file) fs.rm(file, () => {});
+      if (err) return reject(new Error((stderr || err.message).trim().split("\n").slice(-2).join(" ")));
+      resolve();
+    });
+  });
+}
+
+const isA4 = (job) => job.paperSize === "A4";
+
 function sendToPrinter(job, data) {
   if (job.connection === "windows") return sendWindows(job.windowsName, data);
   return sendNetwork(job.targetHost, job.targetPort, data);
@@ -337,11 +400,25 @@ async function runJob(job) {
     return { ok: true };
   }
   if (job.jobKind === "test") {
+    // A4: صفحة تجربة عن طريق ويندوز (الطابعة مش بتفهم أوامر الطابعات الحرارية)
+    if (isA4(job)) {
+      if (job.connection !== "windows") throw new Error("A4 printers must be added as Windows printers");
+      await printWindowsGdi(job.windowsName, {
+        text: `InfoTech Print Agent - TEST\nPrinter: ${job.windowsName}\nTime: ${new Date().toLocaleString("en-GB")}\nPrinting works - OK`,
+      });
+      return { ok: true };
+    }
     await sendToPrinter(job, wrapJob(testBody(job), { autoCut: true }));
     return { ok: true };
   }
   // print: صورة التذكرة / الفاتورة
   if (!job.imageData) throw new Error("No image");
+  // A4: عن طريق ويندوز (الدرايفر) بعرض الورقة ومتقسّمة على صفحات
+  if (isA4(job)) {
+    if (job.connection !== "windows") throw new Error("A4 printers must be added as Windows printers");
+    await printWindowsGdi(job.windowsName, { imageBase64: job.imageData, copies: job.copies });
+    return { ok: true };
+  }
   const body = pngToEscPos(job.imageData, job.paperSize);
   await sendToPrinter(job, wrapJob(body, job));
   return { ok: true };

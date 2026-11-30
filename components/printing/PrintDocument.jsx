@@ -6,7 +6,7 @@ import { PRINT_AREA } from "./invoice/InvoiceView";
 import { useTranslations } from "next-intl";
 import { androidPrintable, printViaRawbt } from "@/lib/android-print";
 import { shouldOpenDrawer } from "@/lib/cash-drawer";
-import { agentPrinter, useDevicePrint } from "./DevicePrintProvider";
+import { agentA4Printer, agentPrinter, useDevicePrint } from "./DevicePrintProvider";
 import { printViaAgent } from "./agentPrint";
 import { watch } from "./AgentPrinter";
 import "./printing.css";
@@ -94,8 +94,13 @@ export default function PrintDocument({
         const thermal = paperSize === "80mm" || paperSize === "58mm";
         const cur = deviceRef.current;
         const openDrawer = shouldOpenDrawer(cur.device?.drawerMode, cur.drawerPayments);
-        // طابعة الإيصالات على الجهاز (شبكة / ويندوز) ← وسيط الطباعة (ومعاه فتح الدرج)
-        const agent = thermal ? agentPrinter(cur.device) : null;
+        // طابعة الجهاز ← وسيط الطباعة: الإيصالات على طابعة الكاشير (ومعاها فتح الدرج)،
+        // والـ A4 على طابعة الـ A4 (ويندوز بالدرايفر)
+        const agent = thermal
+          ? agentPrinter(cur.device)
+          : paperSize === "A4"
+            ? agentA4Printer(cur.device)
+            : null;
         if (agent && page.current) {
           root.style.visibility = "visible";
           try {
@@ -103,7 +108,8 @@ export default function PrintDocument({
               paperSize,
               printerId: agent.id,
               title: cur.title,
-              openDrawer,
+              // الدرج متوصّل بطابعة الكاشير بس
+              openDrawer: thermal && openDrawer,
             });
             if (ids) {
               watch(ids, cur.tAgent);

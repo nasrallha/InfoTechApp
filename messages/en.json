@@ -1483,7 +1483,8 @@
     "VariantsNotForService": "Services have no sizes",
     "TooManyVariants": "Too many sizes × colors (max {max})",
     "SalesRepInvalid": "The selected sales rep is invalid or inactive",
-    "PrinterNotFound": "The printer was not found or is inactive in this branch"
+    "PrinterNotFound": "The printer was not found or is inactive in this branch",
+    "PrinterA4NeedsWindows": "An A4 printer must use the «Windows» or «Browser» connection, with the cashier type"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -5516,7 +5517,10 @@
     "FullTicket": "Full ticket",
     "FullTicketHint": "Prints a prep ticket with all order items along with the invoice",
     "PrintFailed": "Printing failed on “{printer}”: {error}",
-    "PrintSlow": "Printing is delayed. Make sure the print agent is running and the printer is connected"
+    "PrintSlow": "Printing is delayed. Make sure the print agent is running and the printer is connected",
+    "PaperA4": "A4 (invoice printer)",
+    "PaperA4Hint": "80mm and 58mm are for thermal printers. A4 is for an invoice printer (laser / inkjet / Wi-Fi): add it to Windows first, then add it here with the «Windows» connection and pick it from the list",
+    "A4NeedsWindows": "An A4 printer does not work over the network directly. Add it to Windows on the agent computer (add a printer by its address), then choose the «Windows» connection and its name"
   },
   "Tailoring": {
     "PrintOrder": "Print order",
@@ -6239,6 +6243,8 @@
     "GoPrinters": "Add a printer",
     "DrawerMode": "Open the drawer after the receipt",
     "DrawerModeHint": "Works with a network or USB printer or Android printing, and opens only on a new sale, not on reprints. Turn off automatic opening in the Windows printer settings",
-    "DeviceSaved": "Device printer and drawer settings saved"
+    "DeviceSaved": "Device printer and drawer settings saved",
+    "A4Printer": "A4 printer on this device",
+    "A4PrinterHint": "Invoices printed as A4 on this device go straight to this printer without the print dialog. Browser: the print dialog as usual"
   }
 }
