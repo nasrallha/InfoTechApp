@@ -10,6 +10,7 @@ import {
   printJobsStatusAction,
 } from "@/actions/print-agent.actions";
 import { PRINT_AREA } from "./invoice/InvoiceView";
+import { printFontCss } from "./printFonts";
 
 // نقط الطباعة (203dpi) لكل مقاس: 72mm = 576 | 48mm = 384
 const DOTS = { "80mm": 576, "58mm": 384 };
@@ -56,6 +57,8 @@ export default function AgentPrinter({ items, onDone, onFallback }) {
           backgroundColor: "#ffffff",
           pixelRatio: (DOTS[item.paperSize] ?? DOTS["80mm"]) / widthPx,
           cacheBust: false,
+          // الخطوط من الكاش (مش بتتحمّل مع كل تذكرة)
+          fontEmbedCSS: await printFontCss(node),
         });
         const res = await createPrintJobsAction([
           {

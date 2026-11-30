@@ -3,6 +3,7 @@
 import { toPng } from "html-to-image";
 import { createPrintJobsAction } from "@/actions/print-agent.actions";
 import { PRINT_AREA } from "./invoice/InvoiceView";
+import { printFontCss } from "./printFonts";
 
 // نقط الطباعة (203dpi) لكل مقاس: 72mm = 576 | 48mm = 384
 // A4: ~200dpi (1654 نقطة بعرض الورقة) - ويندوز بيظبطها على الطابعة
@@ -21,6 +22,8 @@ export async function printViaAgent(node, { paperSize, printerId, title, openDra
     backgroundColor: "#ffffff",
     pixelRatio: DOTS[paper] / widthPx,
     cacheBust: false,
+    // الخطوط من الكاش (مش بتتحمّل مع كل طباعة)
+    fontEmbedCSS: await printFontCss(node),
   });
   const res = await createPrintJobsAction([
     {
