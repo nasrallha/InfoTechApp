@@ -2209,7 +2209,11 @@
     "DayStartHour": "Business day starts at",
     "DayStartMidnight": "00:00 — normal day (midnight to midnight)",
     "DayStartAt": "{time} — from {time} to {end} the next day",
-    "DayStartHourHint": "For places open after midnight (restaurants, cafes): with 05:00, anything after midnight until 04:59 counts on the previous day. Applies to shift order and the sales, purchases, profit, daily and commission reports and the dashboard. VAT and e-invoicing keep the invoice's real date"
+    "DayStartHourHint": "For places open after midnight (restaurants, cafes): with 05:00, anything after midnight until 04:59 counts on the previous day. Applies to shift order and the sales, purchases, profit, daily and commission reports and the dashboard. VAT and e-invoicing keep the invoice's real date",
+    "Modules": "Activity modules",
+    "SaveModules": "Save modules",
+    "ModulesHint": "This copy runs without the control panel, so enable the modules the business needs (such as export invoices) here and save. Modules enabled from the settings file appear locked",
+    "ModulesSaved": "Modules saved"
   },
   "DbError": {
     "Retry": "Try again",

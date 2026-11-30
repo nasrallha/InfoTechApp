@@ -46,6 +46,7 @@ import PageHeader from "@/components/common/PageHeader";
 import { useCan, useModule, useModuleSettings, useNoBarcode } from "@/components/auth/AuthProvider";
 import { setFreeLinesAction } from "@/actions/free-line.actions";
 import ShiftSettingsCard from "./ShiftSettingsCard";
+import ModulesCard from "./ModulesCard";
 import { saveSystemSettingsAction } from "@/actions/system-settings.actions";
 import { STAFF_TITLES, TAX_MODES } from "@/validations/system-settings.schema";
 import { actionErrorText } from "@/components/common/actionError";
@@ -55,6 +56,7 @@ import { actionErrorText } from "@/components/common/actionError";
 export default function SystemSettingsForm({
   settings,
   shiftSettings = null,
+  modules = null, // وضع القاعدة الواحدة: وحدات النشاط { enabled, fromEnv }
   canEdit,
   bookingCode = "main",
 }) {
@@ -345,6 +347,9 @@ export default function SystemSettingsForm({
               <Select style={{ maxWidth: 320 }} options={dayStartOptions} />
             </Form.Item>
           </Card>
+
+          {/* ============ وحدات النشاط (وضع القاعدة الواحدة بس) ============ */}
+          {modules && <ModulesCard enabled={modules.enabled} fromEnv={modules.fromEnv} />}
 
           {/* ============ الورديات (المالك): الأدراج والقفل وأوقات الورديات ============ */}
           {shiftSettings && (
