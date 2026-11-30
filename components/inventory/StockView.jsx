@@ -16,6 +16,7 @@ import { listSep } from "@/lib/list-sep";
 import { C } from "@/lib/theme";
 import "@/components/common/table.css";
 import { actionErrorText } from "@/components/common/actionError";
+import { LOW_STOCK } from "@/lib/stock-levels";
 
 const qty = (v) => Number(Number(v ?? 0).toFixed(3));
 
@@ -25,14 +26,17 @@ const qty = (v) => Number(Number(v ?? 0).toFixed(3));
 // - بحث بالاسم/الكود/الباركود، فلتر بالقسم، والأصناف بالسالب فقط
 // - الضغط على صنف يفتح كارت الصنف (حركاته)
 // warehouses: المستودعات المسموحة للمستخدم
+// initialLow: يفتح على «رصيد قليل» (كارت الصفحة الرئيسية ?low=1)
 // ============================================================
-export default function StockView({ warehouses = [], categories = [] }) {
+export default function StockView({ warehouses = [], categories = [], initialLow = false }) {
   const [warehouseId, setWarehouseId] = useState(
     warehouses.length === 1 ? warehouses[0].id : undefined,
   );
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState();
   const [onlyNegative, setOnlyNegative] = useState(false);
+  // الرصيد القليل (LOW_STOCK أو أقل)
+  const [onlyLow, setOnlyLow] = useState(initialLow);
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ rows: [], total: 0, pageSize: 50 });
   const [loading, setLoading] = useState(false);
@@ -68,6 +72,7 @@ export default function StockView({ warehouses = [], categories = [] }) {
         q,
         categoryId,
         onlyNegative,
+        onlyLow,
         page,
       });
       if (id !== requestId.current) return;
@@ -76,7 +81,7 @@ export default function StockView({ warehouses = [], categories = [] }) {
       setData(res.data);
     }, 250);
     return () => clearTimeout(timer);
-  }, [mode, warehouseId, q, categoryId, onlyNegative, page, tAlerts]);
+  }, [mode, warehouseId, q, categoryId, onlyNegative, onlyLow, page, tAlerts]);
 
   // المستودعات المعروضة كأعمدة (لو "الكل" وأكثر من مستودع)
   const shown = warehouseId
@@ -239,6 +244,14 @@ export default function StockView({ warehouses = [], categories = [] }) {
               }}
             />
             <span>{t("OnlyNegative")}</span>
+            <Switch
+              checked={onlyLow}
+              onChange={(v) => {
+                setOnlyLow(v);
+                setPage(1);
+              }}
+            />
+            <span>{t("OnlyLow", { n: LOW_STOCK })}</span>
           </Space>
         ) : (
           <>

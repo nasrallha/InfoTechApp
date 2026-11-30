@@ -94,6 +94,8 @@ export const stockBalancesSchema = z.object({
   q: z.string().trim().max(100).default(""),
   categoryId: idField.optional(),
   onlyNegative: z.boolean().default(false),
+  // الرصيد القليل (LOW_STOCK أو أقل) - من كارت الصفحة الرئيسية
+  onlyLow: z.boolean().default(false),
   page: pageField,
 });
 

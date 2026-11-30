@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors";
 import { can } from "@/lib/permissions";
 import { getSystemSettings } from "./system-settings.service";
 import { applyBatchMoves, reverseBatchMoves } from "./batch.service";
+import { LOW_STOCK } from "@/lib/stock-levels";
 
 // ============================================================
 // محرك المخزون
@@ -382,16 +383,19 @@ export async function getVisibleWarehouses(user) {
 
 // أرصدة الأصناف: لكل صنف رصيده في كل مستودع من المستودعات المسموحة
 // q: بحث بالاسم/الكود، categoryId: قسم، onlyNegative: الأصناف بالسالب فقط
+// onlyLow: الأصناف اللي رصيدها (في المستودعات دي) LOW_STOCK أو أقل
 export async function getStockBalances({
   warehouseIds,
   q = "",
   categoryId,
   onlyNegative = false,
+  onlyLow = false,
   page = 1,
   pageSize = 50,
 }) {
   if (!warehouseIds.length) return { total: 0, page, pageSize, rows: [] };
   const query = q.trim();
+  const lowIds = onlyLow ? await lowStockProductIds(warehouseIds) : null;
 
   const where = {
     AND: [
@@ -415,6 +419,7 @@ export async function getStockBalances({
             },
           }
         : {},
+      lowIds ? { id: { in: lowIds } } : {},
     ],
   };
 
@@ -743,4 +748,22 @@ export async function stockElsewhere(productId, excludeWarehouseId) {
     branches: r.warehouse.branches,
     qty: round4(n(r.qty)),
   }));
+}
+
+// الأصناف النشطة (مش خدمات) اللي رصيدها في المستودعات دي LOW_STOCK أو أقل
+// (الصنف اللي مالوش رصيد خالص = صفر)
+export async function lowStockProductIds(warehouseIds) {
+  const [balances, products] = await Promise.all([
+    prisma.stockBalance.groupBy({
+      by: ["productId"],
+      where: { warehouseId: { in: warehouseIds } },
+      _sum: { qty: true },
+    }),
+    prisma.product.findMany({
+      where: { isActive: true, isService: false },
+      select: { id: true },
+    }),
+  ]);
+  const qtyOf = new Map(balances.map((b) => [b.productId, Number(b._sum.qty ?? 0)]));
+  return products.filter((p) => (qtyOf.get(p.id) ?? 0) <= LOW_STOCK).map((p) => p.id);
 }

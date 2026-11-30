@@ -2427,7 +2427,8 @@
     "MovementReportTitle": "تقرير حركة المخزون",
     "Period": "الفترة",
     "AllTime": "كل الفترات",
-    "Total": "الإجمالي"
+    "Total": "الإجمالي",
+    "OnlyLow": "رصيد قليل ({n} أو أقل)"
   },
   "PriceLists": {
     "AddPriceList": "إضافة قائمة أسعار",

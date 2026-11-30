@@ -32,7 +32,6 @@ import {
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { saleDocHref } from "@/lib/doc-number";
 import { formatDateTime } from "@/lib/dates";
 import { useBizToday } from "@/components/common/useBusinessDay";
 import { useCurrency } from "@/components/common/CurrencyProvider";
@@ -509,61 +508,6 @@ export default function Dashboard({ data }) {
 
       {/* ================= 5) القوائم السريعة ================= */}
       <section className="dash-grid dash-grid--2">
-        {data.recentSales && (
-          <Card
-            size="small"
-            className="dash-card"
-            title={
-              <span>
-                <FileTextOutlined /> {t("RecentSales")}
-              </span>
-            }
-            extra={<Link href="/invoices/sales">{t("ViewAll")}</Link>}
-          >
-            {data.recentSales.length ? (
-              <ul className="dash-list">
-                {data.recentSales.map((s) => (
-                  <li key={s.id}>
-                    <Link
-                      href={saleDocHref(s.type, s.id)}
-                      className="dash-list__row"
-                    >
-                      <span className="dash-list__main">
-                        <b>
-                          <bdi>{s.docNo}</bdi>
-                        </b>{" "}
-                        {s.type === "return" ? (
-                          <Tag color="red">{t("Return")}</Tag>
-                        ) : s.source === "pos" ? (
-                          <Tag color="geekblue">{t("Pos")}</Tag>
-                        ) : null}
-                        <span className="dash-list__sub">
-                          {(locale === "ar"
-                            ? s.customerArName
-                            : s.customerEnName) || t("CashCustomer")}{" "}
-                          · <bdi>{formatDateTime(s.date)}</bdi>
-                        </span>
-                      </span>
-                      <b
-                        className={
-                          s.type === "return" ? "text-red-600" : undefined
-                        }
-                      >
-                        <bdi>
-                          {s.type === "return" ? "-" : ""}
-                          {money(s.totalAmount)}
-                        </bdi>
-                      </b>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
-            )}
-          </Card>
-        )}
-
         {data.finance && (
           <Card
             size="small"
@@ -692,53 +636,29 @@ export default function Dashboard({ data }) {
           </Card>
         )}
 
+        {/* الرصيد القليل: العدد بس، والضغط يفتح الأصناف في شاشة الأرصدة */}
         {data.lowStock && (
-          <Card
-            size="small"
-            className="dash-card"
-            title={
-              <span>
-                <WarningOutlined style={{ color: C.warningText }} />{" "}
-                {t("LowStockList", { threshold: data.lowStock.threshold })}
-              </span>
-            }
-            extra={<Link href="/inventory/stock">{t("ViewAll")}</Link>}
-          >
-            {data.lowStock.count > 0 && (
-              <div className="mb-2">
-                <Tag color="orange">
-                  {t("LowCount", { count: data.lowStock.count })}
-                </Tag>
-                {data.lowStock.outOfStock > 0 && (
-                  <Tag color="red">
-                    {t("OutOfStock", { count: data.lowStock.outOfStock })}
+          <Link href="/inventory/stock?low=1" className="dash-low">
+            <Card size="small" className="dash-card" hoverable>
+              <div className="flex items-center justify-between gap-3">
+                <span>
+                  <WarningOutlined style={{ color: C.warningText }} />{" "}
+                  <b>{t("LowStockList", { threshold: data.lowStock.threshold })}</b>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Tag color={data.lowStock.count ? "orange" : "green"}>
+                    {t("LowCount", { count: data.lowStock.count })}
                   </Tag>
-                )}
-              </div>
-            )}
-            {data.lowStock.items.length ? (
-              <ul className="dash-list">
-                {data.lowStock.items.map((p) => (
-                  <li key={p.id} className="dash-list__row">
-                    <span className="dash-list__main">
-                      {nm(p)}
-                      <span className="dash-list__sub">
-                        <bdi>{p.code}</bdi>
-                      </span>
-                    </span>
-                    <Tag color={p.qty <= 0 ? "red" : "orange"}>
-                      {p.qty} {nm(p.baseUnit)}
+                  {data.lowStock.outOfStock > 0 && (
+                    <Tag color="red">
+                      {t("OutOfStock", { count: data.lowStock.outOfStock })}
                     </Tag>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={t("NoLowStock")}
-              />
-            )}
-          </Card>
+                  )}
+                  <span className="text-xs">{t("ViewAll")}</span>
+                </span>
+              </div>
+            </Card>
+          </Link>
         )}
       </section>
 

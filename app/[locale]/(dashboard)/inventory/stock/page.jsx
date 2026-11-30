@@ -8,7 +8,7 @@ import StockView from "@/components/inventory/StockView";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
 
-async function Content() {
+async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("stock.view");
   if (!allowed) return <NoAccess />;
 
@@ -17,13 +17,22 @@ async function Content() {
     getVisibleWarehouses(user),
     getPurchaseCategories(),
   ]);
-  return <StockView warehouses={warehouses} categories={categories} />;
+  // ?low=1 ← الأصناف اللي رصيدها قليل (كارت الصفحة الرئيسية)
+  const initialLow = (await searchParams)?.low === "1";
+  return (
+    <StockView
+      key={initialLow ? "low" : "all"}
+      warehouses={warehouses}
+      categories={categories}
+      initialLow={initialLow}
+    />
+  );
 }
 
-export default function Page() {
+export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content />
+      <Content searchParams={searchParams} />
     </Suspense>
   );
 }

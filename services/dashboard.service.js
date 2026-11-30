@@ -7,10 +7,11 @@ import { can } from "@/lib/permissions";
 import { round } from "@/lib/invoice-calc";
 import { bizDayOf, bizRange, bizToday } from "@/lib/business-day";
 import { getDayStartHour } from "@/lib/business-day-server";
-import { docSign, saleDocNo, formatDocNo } from "@/lib/doc-number";
+import { docSign, formatDocNo } from "@/lib/doc-number";
 import { dailyReport, reportBranch, topProducts } from "./report.service";
 import { activeDrawer, shiftSummary } from "./shift.service";
 import { getZatcaAlerts } from "./zatca-invoice.service";
+import { LOW_STOCK, NO_STOCK_MODULES } from "@/lib/stock-levels";
 
 // ============================================================
 // الصفحة الرئيسية (لوحة المتابعة)
@@ -25,7 +26,6 @@ import { getZatcaAlerts } from "./zatca-invoice.service";
 
 const n = (v) => (v == null ? 0 : Number(v));
 const r2 = (v) => round(v, 2);
-const LOW_STOCK = 5;
 
 const addDays = (day, days) => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -68,12 +68,13 @@ export async function dashboardData(user) {
   ] = await Promise.all([
     getCounts(),
     can(user, "sales.pos") ? myShift(user) : null,
-    // من غير «عرض مستندات الآخرين»: فواتيره بس
-    can(user, "sales.view")
-      ? lastSales({ ...branch, ...ownDocs(user, { rep: true }) })
-      : null,
+    // آخر الفواتير: مش في الصفحة الرئيسية (الإجماليات والاختصارات بس)
+    null,
     can(user, "shifts.view") ? currentShifts(user, branch) : null,
-    can(user, "stock.view") ? lowStockItems(branch) : null,
+    // الرصيد القليل: أنشطة الكاشير / المحلات بس (مش المغسلة / المطعم / الإيجار / المقاولات / الخياط)
+    can(user, "stock.view") && !NO_STOCK_MODULES.some((m) => user.modules?.includes(m))
+      ? lowStockItems(branch)
+      : null,
     finance ? todayMoney(user, now) : null,
     can(user, "zatca.view") ? getZatcaAlerts(user).catch(() => null) : null,
     // طلبات الضمان والصيانة: جاهز للتسليم + متأخر عند الوكيل
@@ -150,31 +151,6 @@ async function myShift(user) {
   };
 }
 
-// آخر 8 فواتير بيع/مرتجع
-async function lastSales(branch) {
-  const rows = await prisma.sale.findMany({
-    where: { ...branch },
-    orderBy: { id: "desc" },
-    take: 8,
-    select: {
-      id: true,
-      type: true,
-      number: true, docCode: true,
-      source: true,
-      date: true,
-      customerArName: true,
-      customerEnName: true,
-      totalAmount: true,
-      createdBy: userSelect,
-    },
-  });
-  return rows.map((r) => ({
-    ...r,
-    totalAmount: n(r.totalAmount),
-    docNo: saleDocNo(r.type, r.number, r.docCode),
-  }));
-}
-
 // الورديات المفتوحة الآن
 async function currentShifts(user, branch) {
   const rows = await prisma.shift.findMany({
@@ -213,14 +189,8 @@ async function lowStockItems(branch) {
       _sum: { qty: true },
     }),
     prisma.product.findMany({
-      where: { isActive: true },
-      select: {
-        id: true,
-        code: true,
-        arName: true,
-        enName: true,
-        baseUnit: { select: { arName: true, enName: true } },
-      },
+      where: { isActive: true, isService: false },
+      select: { id: true },
     }),
   ]);
   const balanceOf = new Map(balances.map((b) => [b.productId, n(b._sum.qty)]));
@@ -231,7 +201,6 @@ async function lowStockItems(branch) {
   return {
     count: low.length,
     outOfStock: low.filter((p) => p.qty <= 0).length,
-    items: low.slice(0, 8),
     threshold: LOW_STOCK,
   };
 }

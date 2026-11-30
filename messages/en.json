@@ -2427,7 +2427,8 @@
     "MovementReportTitle": "Stock movement report",
     "Period": "Period",
     "AllTime": "All time",
-    "Total": "Total"
+    "Total": "Total",
+    "OnlyLow": "Low stock ({n} or less)"
   },
   "PriceLists": {
     "AddPriceList": "Add price list",
