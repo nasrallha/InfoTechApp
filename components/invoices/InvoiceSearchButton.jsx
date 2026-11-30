@@ -2,13 +2,23 @@
 
 import { useState } from "react";
 import { Button, Input, Modal, Space, Table } from "antd";
-import { EditOutlined, EyeOutlined, SearchOutlined } from "@ant-design/icons";
+import { EditOutlined, EyeOutlined, PrinterOutlined, SearchOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { formatDateTime } from "@/lib/dates";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { showActionError } from "@/components/common/actionError";
 import { searchInvoicesAction } from "@/actions/invoice-search.actions";
+import SavedDocPrint from "@/components/printing/SavedDocPrint";
+
+// نوع البحث ← نوع المستند في الطباعة
+const PRINT_KIND = {
+  sale: "sale",
+  saleReturn: "return",
+  purchase: "purchase",
+  purchaseReturn: "purchaseReturn",
+  quotation: "quotation",
+};
 
 // ============================================================
 // زر «بحث عن فاتورة» جوه شاشة الإنشاء
@@ -27,6 +37,8 @@ export default function InvoiceSearchButton({ kind }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  // إعادة طباعة فاتورة من النتايج (في نفس النافذة)
+  const [printJob, setPrintJob] = useState(null);
   const purchase = kind === "purchase" || kind === "purchaseReturn";
 
   const run = async (text, p = 1) => {
@@ -61,13 +73,29 @@ export default function InvoiceSearchButton({ kind }) {
     {
       title: t("Actions"),
       key: "act",
-      width: 90,
+      width: 120,
       align: "center",
       render: (_, r) => (
         <Space size={4}>
           <Link href={r.href}>
             <Button size="small" icon={<EyeOutlined />} aria-label={tButtons("View")} title={tButtons("View")} />
           </Link>
+          {/* طباعة تاني بالمقاس الافتراضي (من غير ما تسيب الشاشة) */}
+          <Button
+            size="small"
+            icon={<PrinterOutlined />}
+            aria-label={tButtons("Print")}
+            title={tButtons("Print")}
+            onClick={() =>
+              setPrintJob({
+                kind: PRINT_KIND[kind],
+                id: r.id,
+                mode: "default",
+                text: `${tButtons("Print")} ${r.docNo}`,
+                seq: Date.now(),
+              })
+            }
+          />
           {r.editHref && (
             <Link href={r.editHref}>
               <Button size="small" icon={<EditOutlined />} aria-label={tButtons("Edit")} title={tButtons("Edit")} />
@@ -106,6 +134,7 @@ export default function InvoiceSearchButton({ kind }) {
             {tButtons("Search")}
           </Button>
         </Space.Compact>
+        <SavedDocPrint job={printJob} onClose={() => setPrintJob(null)} />
         {data && (
           <Table
             rowKey="id"

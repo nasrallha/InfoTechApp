@@ -111,13 +111,17 @@ export default function PrintDocument({
         if (agent && page.current) {
           root.style.visibility = "visible";
           try {
-            const sent = await printViaAgent(page.current, {
-              paperSize,
-              printerId: agent.id,
-              title: cur.title,
-              // الدرج متوصّل بطابعة الكاشير بس
-              openDrawer: thermal && openDrawer,
-            });
+            // مهلة 15 ثانية: الإرسال علّق ← نافذة الطباعة (بدل ما الزرار يفضل يلف)
+            const sent = await Promise.race([
+              printViaAgent(page.current, {
+                paperSize,
+                printerId: agent.id,
+                title: cur.title,
+                // الدرج متوصّل بطابعة الكاشير بس
+                openDrawer: thermal && openDrawer,
+              }),
+              new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 15_000)),
+            ]);
             if (sent.ids) {
               watch(sent.ids, cur.tAgent);
               if (!cancelled) setTimeout(finish, 300);
