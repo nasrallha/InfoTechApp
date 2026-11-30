@@ -170,28 +170,44 @@ export async function saveLetterImage(image) {
 export const DRAWER_MODES = ["cash", "cashCard", "always", "never"];
 
 // إعداد الجهاز للواجهة: { drawerMode, printer, a4Printer }
-// printer = طابعة الإيصالات (الكاشير) | a4Printer = طابعة A4 - طابعات الفرع الحالي، أو null = المتصفح
+// printer = طابعة الإيصالات (الكاشير) | a4Printer = طابعة A4 (null = المتصفح)
+// زي المطعم: الجهاز اللي مااتحددلوش طابعة بياخد طابعة الكاشير / الـ A4 بتاعة فرعه تلقائي
+// receiptPrinterId / a4PrinterId: null = تلقائي (طابعة الفرع) | BROWSER = المتصفح | رقم = طابعة معيّنة
+export const BROWSER_PRINTER = -1;
+
 export async function getDevicePrintConfig(user) {
   const row = await deviceRow();
   const drawerMode = DRAWER_MODES.includes(row?.drawerMode) ? row.drawerMode : "cash";
-  const find = (id) =>
-    id && user?.branch?.id
-      ? prisma.restaurantPrinter
-          .findFirst({
-            where: { id, branchId: user.branch.id, isActive: true },
-            select: { id: true, name: true, connection: true, paperSize: true, copies: true },
-          })
-          .catch(() => null)
-      : null;
-  const [printer, a4Printer] = await Promise.all([find(row?.receiptPrinterId), find(row?.a4PrinterId)]);
+  const branchId = user?.branch?.id;
+  // طابعات الكاشير المفعّلة في الفرع (الأولوية الأصغر الأول)
+  const list = branchId
+    ? await prisma.restaurantPrinter
+        .findMany({
+          where: { branchId, isActive: true, kind: "cashier" },
+          orderBy: [{ priority: "asc" }, { id: "asc" }],
+          select: { id: true, name: true, connection: true, paperSize: true, copies: true },
+        })
+        .catch(() => [])
+    : [];
+  const pick = (id, a4) => {
+    if (id === BROWSER_PRINTER) return null;
+    if (id) return list.find((p) => p.id === id) ?? null;
+    // تلقائي: أول طابعة كاشير (أو A4) في الفرع مش «المتصفح»
+    return (
+      list.find((p) => (a4 ? p.paperSize === "A4" : p.paperSize !== "A4") && p.connection !== "browser") ??
+      null
+    );
+  };
+  const printer = pick(row?.receiptPrinterId, false);
+  const a4Printer = pick(row?.a4PrinterId, true);
   return {
     drawerMode,
     printer,
     a4Printer,
     // طابعة محفوظة للجهاز بس مش في الفرع الحالي (أو موقوفة) ← الشاشة بتنبّه بدل ما تسكت
     missing: {
-      receipt: Boolean(row?.receiptPrinterId && !printer),
-      a4: Boolean(row?.a4PrinterId && !a4Printer),
+      receipt: Boolean(row?.receiptPrinterId > 0 && !printer),
+      a4: Boolean(row?.a4PrinterId > 0 && !a4Printer),
     },
     receiptPrinterId: row?.receiptPrinterId ?? null,
     a4PrinterId: row?.a4PrinterId ?? null,
@@ -200,7 +216,7 @@ export async function getDevicePrintConfig(user) {
 
 // حفظ طابعة الجهاز وإعداد الدرج (بيعمل رقم للجهاز لو مالوش)
 export async function saveDevicePrinter({ receiptPrinterId, a4PrinterId, drawerMode }, user) {
-  for (const id of [receiptPrinterId, a4PrinterId].filter(Boolean)) {
+  for (const id of [receiptPrinterId, a4PrinterId].filter((x) => x > 0)) {
     const p = await prisma.restaurantPrinter.findFirst({
       where: { id, branchId: user.branch.id, isActive: true },
       select: { id: true },

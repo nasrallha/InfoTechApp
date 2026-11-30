@@ -17,9 +17,10 @@ import { Link } from "@/i18n/routing";
 export default function DevicePrinterCard({ printers = [], config, canEdit }) {
   const t = useTranslations("Printers");
   const tAlerts = useTranslations("Alerts");
-  const [printerId, setPrinterId] = useState(config?.receiptPrinterId ?? 0);
+  // "auto" = طابعة الفرع (زي المطعم) | -1 = المتصفح | رقم = طابعة معيّنة
+  const [printerId, setPrinterId] = useState(config?.receiptPrinterId ?? "auto");
   // طابعة A4 (ويندوز بالدرايفر) - 0 = نافذة الطباعة
-  const [a4Id, setA4Id] = useState(config?.a4PrinterId ?? 0);
+  const [a4Id, setA4Id] = useState(config?.a4PrinterId ?? "auto");
   const thermal = printers.filter((p) => p.paperSize !== "A4");
   const a4 = printers.filter((p) => p.paperSize === "A4");
   const [drawerMode, setDrawerMode] = useState(config?.drawerMode ?? "cash");
@@ -28,8 +29,8 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
   const save = async () => {
     setSaving(true);
     const res = await saveDevicePrinterAction({
-      receiptPrinterId: printerId || null,
-      a4PrinterId: a4Id || null,
+      receiptPrinterId: printerId === "auto" ? null : printerId,
+      a4PrinterId: a4Id === "auto" ? null : a4Id,
       drawerMode,
     });
     setSaving(false);
@@ -70,7 +71,8 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
             value={printerId}
             onChange={setPrinterId}
             options={[
-              { value: 0, label: t("BrowserPrint") },
+              { value: "auto", label: t("AutoPrinter") },
+              { value: -1, label: t("BrowserPrint") },
               ...thermal.map((p) => ({ value: p.id, label: `${p.name} (${connLabel(p)} · ${p.paperSize})` })),
             ]}
           />
@@ -94,7 +96,8 @@ export default function DevicePrinterCard({ printers = [], config, canEdit }) {
             value={a4Id}
             onChange={setA4Id}
             options={[
-              { value: 0, label: t("BrowserPrint") },
+              { value: "auto", label: t("AutoPrinter") },
+              { value: -1, label: t("BrowserPrint") },
               ...a4.map((p) => ({ value: p.id, label: `${p.name} (${connLabel(p)} · A4)` })),
             ]}
           />

@@ -6239,7 +6239,7 @@
     "DeviceCard": "This device's printer and cash drawer",
     "Save": "Save",
     "ReceiptPrinter": "Receipt printer on this device",
-    "ReceiptPrinterHint": "Network or USB printer: receipts print directly through the print agent without the print dialog, and the app controls the drawer. Browser: the print dialog as usual",
+    "ReceiptPrinterHint": "Automatic: the first cashier printer in the current branch (like the restaurant). Or pick a printer for this device, or the browser for the print dialog",
     "Browser": "Browser",
     "BrowserPrint": "Browser (print dialog)",
     "NoPrinters": "No printers added for this branch.",
@@ -6248,6 +6248,7 @@
     "DrawerModeHint": "Works with a network or USB printer or Android printing, and opens only on a new sale, not on reprints. Turn off automatic opening in the Windows printer settings",
     "DeviceSaved": "Device printer and drawer settings saved",
     "A4Printer": "A4 printer on this device",
-    "A4PrinterHint": "Invoices printed as A4 on this device go straight to this printer without the print dialog. Browser: the print dialog as usual"
+    "A4PrinterHint": "Automatic: the first A4 printer in the current branch. Or pick a printer for this device, or the browser for the print dialog",
+    "AutoPrinter": "Automatic: branch printer"
   }
 }

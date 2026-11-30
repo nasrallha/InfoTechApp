@@ -14,7 +14,7 @@ import {
   saveDevicePrinter,
   DRAWER_MODES,
 } from "@/services/invoice-print.service";
-import { idField, imageField } from "@/validations/common.schema";
+import { imageField } from "@/validations/common.schema";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCompany } from "@/services/company.service";
@@ -68,8 +68,9 @@ export async function setDeviceBarcodeLabelAction(labelId) {
 export async function saveDevicePrinterAction(input) {
   return runAction(
     z.object({
-      receiptPrinterId: idField.nullable(),
-      a4PrinterId: idField.nullable().default(null),
+      // null = تلقائي (طابعة الفرع) | -1 = المتصفح | رقم = طابعة معيّنة
+      receiptPrinterId: z.number().int().min(-1).nullable(),
+      a4PrinterId: z.number().int().min(-1).nullable().default(null),
       drawerMode: z.enum(DRAWER_MODES),
     }),
     input,
