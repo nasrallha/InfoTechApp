@@ -660,7 +660,9 @@
     "InvoicePrice": "Invoice price",
     "LineNoteOptional": "Line note (optional)",
     "InvoiceItems": "Invoice items",
-    "SearchResults": "Search results"
+    "SearchResults": "Search results",
+    "ExportNote": "Note on an export invoice",
+    "ExportNoteHint": "For a note on an export invoice not recorded in the system: zero-rated (export of goods) and sent to ZATCA with the export flag. Turned on automatically for customers outside Saudi Arabia, and can be changed."
   },
   "HomePage": {
     "welcome": "Welcome to Next.js",

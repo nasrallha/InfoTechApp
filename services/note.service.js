@@ -26,7 +26,13 @@ import {
   noteLineAllowed,
   noteLineKind,
 } from "@/lib/note-lines";
-import { productTax } from "@/lib/zatca-tax";
+import {
+  EXPORT_TAX,
+  exportBuyerMissing,
+  exportKindOf,
+  productTax,
+} from "@/lib/zatca-tax";
+import { assertModule } from "@/lib/modules";
 import { getBaseCurrency } from "./currency.service";
 import { getBranchSaleContext } from "./sale-catalog.service";
 import { docNumberWhere, nextBranchNumber } from "./sequence.service";
@@ -171,6 +177,7 @@ const saleInvoiceSelect = {
   customerEnName: true,
   customerTaxNo: true,
   isExport: true,
+  exportKind: true,
   totalAmount: true,
   items: {
     orderBy: { id: "asc" },
@@ -345,6 +352,8 @@ export async function getNoteOptions(side, user) {
         enName: true,
         phone: true,
         taxNo: true,
+        // دولة العميل: برّه المملكة ← إشعار التصدير بيتعلّم تلقائي
+        ...(side === "sale" ? { countryCode: true } : {}),
       },
     }),
     prisma.systemSettings.findUnique({
@@ -592,6 +601,42 @@ async function createNoteNow(side, data, user, existing = null) {
   if (partyId && !party) throw new AppError(S.partyNotFound);
   if (!isSale && !party) throw new AppError(S.partyNotFound);
 
+  // ---------- التصدير ----------
+  // المربوط بفاتورة: من الفاتورة الأصلية | غير المربوط: باختيار المستخدم
+  const isExport = isSale && (original ? Boolean(original.isExport) : Boolean(data.isExport));
+  let exportKind = original?.exportKind ?? null;
+  if (isSale && !original && isExport) {
+    // إشعار تصدير جديد: الميزة لازم تكون مفعّلة (تعديل القديم مسموح)
+    if (!existing) await assertModule("exportInvoices");
+    if (!party)
+      throw new AppError("ExportCustomerRequired", null, {
+        partyId: "ExportCustomerRequired",
+      });
+    const buyer = await prisma.customer.findUnique({
+      where: { id: party.id },
+      select: {
+        taxNo: true,
+        city: true,
+        district: true,
+        street: true,
+        buildingNo: true,
+        postalCode: true,
+        countryCode: true,
+        idScheme: true,
+        idNumber: true,
+      },
+    });
+    // نوعه زي فاتورة التصدير: العميل له معرّف ← ضريبي / مالوش ← مبسط
+    exportKind = exportKindOf(buyer);
+    const missing = exportBuyerMissing(buyer, exportKind);
+    if (missing.length)
+      throw new AppError(
+        "ExportCustomerIncomplete",
+        { missing },
+        { partyId: "ExportCustomerIncomplete" },
+      );
+  }
+
   // ---------- المستودع (مطلوب في الجدول بس مفيش حركة مخزون) ----------
   let warehouseId = original?.warehouseId ?? null;
   if (!warehouseId) {
@@ -676,15 +721,23 @@ async function createNoteNow(side, data, user, existing = null) {
           [`lines.${i}.unitId`]: "ValidationError",
         });
       const o = origByProduct.get(p.id);
-      const tax = productTax(
-        o
-          ? {
-              taxRate: o.taxRate,
-              taxCategory: o.taxCategory,
-              taxExemptionCode: o.taxExemptionCode,
-            }
-          : p,
-      );
+      // إشعار تصدير غير مربوط: ضريبة صفرية (تصدير سلع)
+      const exportLine = isExport && !original;
+      const tax = exportLine
+        ? {
+            taxCategory: EXPORT_TAX.taxCategory,
+            taxExemptionCode: EXPORT_TAX.taxExemptionCode,
+            taxExemptionReason: EXPORT_TAX.taxExemptionReason,
+          }
+        : productTax(
+            o
+              ? {
+                  taxRate: o.taxRate,
+                  taxCategory: o.taxCategory,
+                  taxExemptionCode: o.taxExemptionCode,
+                }
+              : p,
+          );
       return {
         lineKind: l.kind,
         productId: p.id,
@@ -696,22 +749,29 @@ async function createNoteNow(side, data, user, existing = null) {
         factor,
         qty: l.qty,
         price: l.price,
-        taxRate: n(o ? o.taxRate : p.taxRate),
+        taxRate: exportLine ? 0 : n(o ? o.taxRate : p.taxRate),
         ...tax,
         taxMode: mode,
       };
     }
-    // بند حر
-    const rate = n(l.taxRate);
+    // بند حر (إشعار تصدير غير مربوط: ضريبة صفرية دايماً)
+    const exportFree = isExport && !original;
+    const rate = exportFree ? 0 : n(l.taxRate);
     if (!allowedRates.has(rate))
       throw new AppError("ValidationError", null, {
         [`lines.${i}.taxRate`]: "ValidationError",
       });
-    const tax = productTax({
-      taxRate: rate,
-      taxCategory: l.taxCategory,
-      taxExemptionCode: l.taxExemptionCode,
-    });
+    const tax = exportFree
+      ? {
+          taxCategory: EXPORT_TAX.taxCategory,
+          taxExemptionCode: EXPORT_TAX.taxExemptionCode,
+          taxExemptionReason: EXPORT_TAX.taxExemptionReason,
+        }
+      : productTax({
+          taxRate: rate,
+          taxCategory: l.taxCategory,
+          taxExemptionCode: l.taxExemptionCode,
+        });
     return {
       lineKind: l.kind,
       productId: null,
@@ -901,7 +961,8 @@ async function createNoteNow(side, data, user, existing = null) {
           customerArName: original?.customerArName ?? party?.arName ?? null,
           customerEnName: original?.customerEnName ?? party?.enName ?? null,
           customerTaxNo: original?.customerTaxNo ?? party?.taxNo ?? null,
-          isExport: Boolean(original?.isExport),
+          isExport,
+          exportKind: isExport ? (exportKind ?? "standard") : null,
           tenderedAmount: paid,
         })
       : await write("purchase", {
@@ -1162,6 +1223,7 @@ export async function getNote(side, id, user) {
             customerEnName: true,
             customerTaxNo: true,
             isExport: true,
+            exportKind: true,
             tenderedAmount: true,
             changeAmount: true,
             customer: { select: { id: true, ...partyAddress } },
@@ -1228,6 +1290,7 @@ export async function getNoteForEdit(side, id, user) {
       noteReasonEn: true,
       notes: true,
       settledAmount: true,
+      ...(isSale ? { isExport: true } : {}),
       [S.partyKey]: true,
       items: {
         orderBy: { id: "asc" },
@@ -1327,6 +1390,7 @@ export async function getNoteForEdit(side, id, user) {
     originalId: doc.returnOfId,
     partyId: doc[S.partyKey] ?? null,
     billingRef: doc.billingRef ?? "",
+    isExport: Boolean(doc.isExport),
     reason: doc.noteReason ?? "",
     reasonEn: doc.noteReasonEn ?? "",
     notes: doc.notes ?? "",

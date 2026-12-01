@@ -31,6 +31,7 @@ import {
   SettingOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
+import { useModule } from "@/components/auth/AuthProvider";
 import { Link, useRouter } from "@/i18n/routing";
 import { calcInvoice, round } from "@/lib/invoice-calc";
 import { dayOf, formatDateTime, today } from "@/lib/dates";
@@ -132,6 +133,18 @@ export default function NoteForm({
     note && !note.originalId ? note.partyId : null,
   );
   const [billingRef, setBillingRef] = useState(note?.billingRef ?? "");
+  // إشعار على فاتورة تصدير (غير المربوط بس، والمربوط بياخدها من الفاتورة)
+  // بيتعلّم تلقائي لما العميل يكون برّه المملكة، ويتغير بإيده
+  const exportOn = useModule("exportInvoices");
+  const [exportNote, setExportNote] = useState(
+    Boolean(note && !note.originalId && note.isExport),
+  );
+  const pickParty = (id) => {
+    setPartyId(id);
+    setPayments(null);
+    const c = options.parties.find((p) => p.id === id);
+    if (isSale && exportOn) setExportNote(Boolean(c?.countryCode && c.countryCode !== "SA"));
+  };
 
   // السبب: عربي (بيتبعت للهيئة) + إنجليزي (للطباعة)
   const [reason, setReason] = useState(note?.reason ?? "");
@@ -167,6 +180,10 @@ export default function NoteForm({
       : null,
   );
   const [saving, setSaving] = useState(null);
+
+  // الاختيار ظاهر: إشعار عميل غير مربوط (والوحدة مفعّلة، أو إشعار تصدير قديم بيتعدل)
+  const showExport = isSale && !invoice && (exportOn || exportNote);
+  const isExportNote = showExport && exportNote;
 
   const party = invoice
     ? invoice.partyId
@@ -282,14 +299,19 @@ export default function NoteForm({
           key: l.key,
           qty: isProduct ? Number(l.qty) || 0 : 1,
           price: Number(l.price) || 0,
-          taxRate: isProduct ? Number(l.product?.taxRate ?? 0) : taxOf(l).rate,
+          // إشعار التصدير: ضريبة صفرية
+          taxRate: isExportNote
+            ? 0
+            : isProduct
+              ? Number(l.product?.taxRate ?? 0)
+              : taxOf(l).rate,
           taxMode: mode,
         };
       }),
       decimals,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, pricesIncludeTax, decimals, taxOptions]);
+  }, [lines, pricesIncludeTax, decimals, taxOptions, isExportNote]);
   const amountByKey = new Map(calc.lines.map((l) => [l.key, l]));
   const totals = calc.totals;
   const overInvoice =
@@ -394,6 +416,7 @@ export default function NoteForm({
       originalId: invoice?.id ?? null,
       partyId: invoice ? null : (partyId ?? null),
       billingRef: invoice ? null : billingRef.trim(),
+      isExport: isExportNote,
       reason: reason.trim(),
       reasonEn: reasonEn.trim() || null,
       date: canChangeDate ? date : undefined,
@@ -636,7 +659,10 @@ export default function NoteForm({
       key: "tax",
       width: 150,
       render: (_, l) =>
-        noteLineKind(l.kind)?.product ? (
+        // إشعار التصدير: صفر (تصدير سلع) على كل السطور
+        isExportNote ? (
+          `0% - ${tZ("Export")}`
+        ) : noteLineKind(l.kind)?.product ? (
           l.product ? (
             `${l.product.taxRate}%`
           ) : (
@@ -785,7 +811,7 @@ export default function NoteForm({
           </div>
         ) : (
           <Row gutter={[12, 12]}>
-            <Col xs={24} md={12} lg={8}>
+            <Col xs={24} md={12} lg={showExport ? 6 : 8}>
               <div className="mb-1">
                 {t("FindInvoice")}{" "}
                 <Tooltip title={t("FindInvoiceHint")}>
@@ -804,7 +830,7 @@ export default function NoteForm({
                 placeholder={isSale ? "SI-15" : "PI-15"}
               />
             </Col>
-            <Col xs={24} md={12} lg={8}>
+            <Col xs={24} md={12} lg={showExport ? 6 : 8}>
               <div className="mb-1">
                 {isSale ? t("Customer") : t("Supplier")}
                 {!isSale && <span className="text-red-500"> *</span>}
@@ -816,17 +842,14 @@ export default function NoteForm({
                 optionFilterProp="label"
                 placeholder={isSale ? t("CashCustomer") : t("ChooseSupplier")}
                 value={partyId ?? undefined}
-                onChange={(v) => {
-                  setPartyId(v ?? null);
-                  setPayments(null);
-                }}
+                onChange={(v) => pickParty(v ?? null)}
                 options={options.parties.map((p) => ({
                   value: p.id,
                   label: `${p.code} - ${nameOf(p)}${p.phone ? ` (${p.phone})` : ""}`,
                 }))}
               />
             </Col>
-            <Col xs={24} md={12} lg={8}>
+            <Col xs={24} md={12} lg={showExport ? 6 : 8}>
               <div className="mb-1">
                 {t("BillingRef")} <span className="text-red-500">*</span>{" "}
                 <Tooltip title={t("BillingRefHint")}>
@@ -839,6 +862,23 @@ export default function NoteForm({
                 onChange={(e) => setBillingRef(e.target.value)}
               />
             </Col>
+            {showExport && (
+              <Col xs={24} md={12} lg={6}>
+                <div className="mb-1">
+                  {t("ExportNote")}{" "}
+                  <Tooltip title={t("ExportNoteHint")}>
+                    <QuestionCircleOutlined />
+                  </Tooltip>
+                </div>
+                <Switch
+                  checked={exportNote}
+                  onChange={(v) => {
+                    setExportNote(v);
+                    setPayments(null);
+                  }}
+                />
+              </Col>
+            )}
             {candidates.length > 1 && (
               <Col xs={24}>
                 <Table

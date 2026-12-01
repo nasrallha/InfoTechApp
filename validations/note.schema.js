@@ -76,6 +76,9 @@ const noteFields = {
   partyId: idField.nullish(),
   // مرجع الفاتورة لو الإشعار مش مربوط بفاتورة في البرنامج (عقد / أكتر من فاتورة)
   billingRef: optionalText(100),
+  // إشعار عميل مش مربوط بفاتورة على فاتورة تصدير (ضريبة صفرية + علامة التصدير)
+  // (المربوط بفاتورة بياخدها من الفاتورة الأصلية)
+  isExport: z.boolean().default(false),
   // سبب الإشعار (إلزامي)
   reason: z
     .string({ error: "RequiredField" })

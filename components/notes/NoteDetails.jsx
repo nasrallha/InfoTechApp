@@ -232,6 +232,8 @@ export default function NoteDetails({
           <Tag color={NOTE_COLOR[note.type]}>
             {isSale ? t("ForCustomer") : t("FromSupplier")}
           </Tag>
+          {/* إشعار على فاتورة تصدير */}
+          {note.isExport && <Tag color="gold">{tZ("Export")}</Tag>}
         </h1>
         <Space wrap>
           <PrintActions
