@@ -3639,7 +3639,9 @@
     "ViewInvoice": "عرض / طباعة الفاتورة",
     "DownloadXml": "تنزيل XML",
     "DownloadPdfA3": "تنزيل PDF/A-3 (الفاتورة + XML)",
-    "Export": "تصدير"
+    "Export": "تصدير",
+    "DocTypeFilter": "نوع المستند",
+    "ExportInvoices": "فواتير التصدير"
   },
   "DataReset": {
     "Title": "تصفير البيانات",

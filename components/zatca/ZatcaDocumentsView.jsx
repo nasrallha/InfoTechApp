@@ -49,6 +49,17 @@ import "@/components/common/table.css";
 import "./zatca.css";
 
 const STATUSES = ["pending", "reported", "cleared", "rejected", "error"];
+// نوع المستند (export = فواتير التصدير وإشعاراتها)
+const DOC_TYPES = ["invoice", "credit", "debit", "export"];
+
+// الربع: Q1 يناير-مارس ... Q4 أكتوبر-ديسمبر (من غير ربع = السنة كاملة)
+function yearRange(year, qtr) {
+  const pad = (x) => String(x).padStart(2, "0");
+  const start = qtr ? (qtr - 1) * 3 + 1 : 1;
+  const end = qtr ? start + 2 : 12;
+  const last = new Date(Date.UTC(year, end, 0)).getUTCDate();
+  return { from: `${year}-${pad(start)}-01`, to: `${year}-${pad(end)}-${pad(last)}` };
+}
 
 // ============================================================
 // متابعة الفواتير الإلكترونية + تقرير الفواتير المرفوعة للهيئة
@@ -66,6 +77,16 @@ export default function ZatcaDocumentsView({
   const [busy, setBusy] = useState(null);
   const locale = useLocale();
   const t = useTranslations("Zatca");
+  const tReports = useTranslations("Reports");
+  // السنة والربع (اختيار الربع بيحط الفترة من / إلى)
+  const [year, setYear] = useState(null);
+  const [qtr, setQtr] = useState(null);
+  const thisYear = Number(initialFilters.to.slice(0, 4));
+  const pickYear = (y, q) => {
+    setYear(y);
+    setQtr(y ? q : null);
+    if (y) set(yearRange(y, q));
+  };
   const tAlerts = useTranslations("Alerts");
   const { amount: money } = useCurrency();
   const router = useRouter();
@@ -260,6 +281,8 @@ export default function ZatcaDocumentsView({
     },
   ];
 
+  const docTypeLabel = (k) => (k === "export" ? t("ExportInvoices") : t(`docType.${k}`));
+
   // التصدير (Excel / طباعة / PDF)
   const build = () => ({
     title: t("DocumentsTitle"),
@@ -268,6 +291,9 @@ export default function ZatcaDocumentsView({
       [t("To"), filters.to],
       ...(filters.status
         ? [[t("Status"), t(`docStatus.${filters.status}`)]]
+        : []),
+      ...(filters.docType
+        ? [[t("DocTypeFilter"), docTypeLabel(filters.docType)]]
         : []),
     ],
     summary: [
@@ -335,13 +361,52 @@ export default function ZatcaDocumentsView({
         <Row gutter={[12, 12]} align="bottom">
           {/* السنة المالية ← من / إلى بتواريخها */}
           <Col xs={12} md={3}>
-            <FiscalYearPicker style={{ width: "100%" }} onPick={(from, to) => set({ from, to })} />
+            <FiscalYearPicker
+              style={{ width: "100%" }}
+              onPick={(from, to) => {
+                setYear(null);
+                setQtr(null);
+                set({ from, to });
+              }}
+            />
+          </Col>
+          {/* السنة + الربع (زي التقارير) */}
+          <Col xs={12} md={3}>
+            <div className="zatca-muted">{tReports("Year")}</div>
+            <Select
+              allowClear
+              style={{ width: "100%" }}
+              placeholder={tReports("Year")}
+              value={year ?? undefined}
+              onChange={(v) => pickYear(v ?? null, qtr)}
+              options={Array.from({ length: 6 }, (_, i) => ({
+                value: thisYear - i,
+                label: String(thisYear - i),
+              }))}
+            />
+          </Col>
+          <Col xs={24} md={5}>
+            <div className="zatca-muted">{tReports("Quarter")}</div>
+            <Select
+              allowClear
+              style={{ width: "100%" }}
+              popupMatchSelectWidth={false}
+              placeholder={tReports("WholeYear")}
+              disabled={!year}
+              value={qtr ?? undefined}
+              onChange={(v) => pickYear(year, v ?? null)}
+              options={[1, 2, 3, 4].map((n) => ({
+                value: n,
+                label: tReports(`quarters.q${n}`),
+              }))}
+            />
           </Col>
           <Col xs={12} md={4}>
             <div className="zatca-muted">{t("From")}</div>
             <DayPicker
               value={filters.from}
               max={filters.to}
+              disabled={Boolean(year)}
               onChange={(v) => v && set({ from: v })}
             />
           </Col>
@@ -350,6 +415,7 @@ export default function ZatcaDocumentsView({
             <DayPicker
               value={filters.to}
               min={filters.from}
+              disabled={Boolean(year)}
               onChange={(v) => v && set({ to: v })}
             />
           </Col>
@@ -389,6 +455,17 @@ export default function ZatcaDocumentsView({
                 value: k,
                 label: t(`kind.${k}`),
               }))}
+            />
+          </Col>
+          {/* نوع المستند: فواتير / إشعارات دائنة / مدينة / فواتير التصدير */}
+          <Col xs={12} md={4}>
+            <div className="zatca-muted">{t("DocTypeFilter")}</div>
+            <Select
+              allowClear
+              style={{ width: "100%" }}
+              value={filters.docType ?? undefined}
+              onChange={(v) => set({ docType: v ?? null })}
+              options={DOC_TYPES.map((k) => ({ value: k, label: docTypeLabel(k) }))}
             />
           </Col>
           <Col xs={24} md={4}>

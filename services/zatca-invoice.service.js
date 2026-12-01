@@ -687,9 +687,13 @@ export async function listZatcaDocuments(filters, user) {
     ...scopeOf(user, filters.branchId),
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.kind ? { kind: filters.kind } : {}),
-    ...(filters.docType ? { docType: filters.docType } : {}),
+    ...(filters.docType && filters.docType !== "export"
+      ? { docType: filters.docType }
+      : {}),
     sale: {
       date: { gte: dayStart(filters.from), lte: dayEnd(filters.to) },
+      // فواتير التصدير وإشعاراتها
+      ...(filters.docType === "export" ? { isExport: true } : {}),
     },
   };
   const rows = await prisma.zatcaDocument.findMany({

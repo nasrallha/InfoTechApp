@@ -64,7 +64,8 @@ export const zatcaDocsFilterSchema = z.object({
     .enum(["pending", "reported", "cleared", "rejected", "error"])
     .nullish(),
   kind: z.enum(["simplified", "standard"]).nullish(),
-  docType: z.enum(["invoice", "credit", "debit"]).nullish(),
+  // نوع المستند: فاتورة / إشعار دائن / إشعار مدين / export = فواتير التصدير وإشعاراتها
+  docType: z.enum(["invoice", "credit", "debit", "export"]).nullish(),
 });
 
 export const zatcaSaleSchema = z.object({ saleId: idField });
