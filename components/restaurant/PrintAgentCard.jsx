@@ -30,7 +30,8 @@ import {
 import { formatDateTime } from "@/lib/dates";
 import { C } from "@/lib/theme";
 
-const AGENT_FILE = "/downloads/InfoTech-Print-Agent.exe";
+// بيتقري من السيرفر وقت الطلب (مش من ملفات public وقت الـ build)
+const AGENT_FILE = "/api/downloads/print-agent";
 
 // ============================================================
 // وسيط الطباعة (لفرع): التحميل + كود الربط + الأجهزة المربوطة
