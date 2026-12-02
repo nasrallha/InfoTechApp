@@ -210,7 +210,8 @@ export default function NotesList({
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h1 className="font-bold text-xl">{t(`list.${side}`)}</h1>
         {canCreate && (
-          <Space wrap>
+          // مسافة واضحة بين زرار الدائن والمدين
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <Link href={`${base}/new?type=credit`}>
               <Button
                 type="primary"
@@ -225,7 +226,7 @@ export default function NotesList({
                 {t("new.debit")}
               </Button>
             </Link>
-          </Space>
+          </div>
         )}
       </div>
 
