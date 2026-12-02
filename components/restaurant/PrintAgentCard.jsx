@@ -98,7 +98,7 @@ export default function PrintAgentCard({ branchId, agents, canManage }) {
     <Card size="small" className="print-agent-card" style={{ marginBottom: 16 }} title={t("Title")}>
       <div style={{ color: C.muted, fontSize: 13, marginBottom: 10 }}>{t("Hint")}</div>
       <Space wrap style={{ marginBottom: 12 }}>
-        <Button type="primary" icon={<CloudDownloadOutlined />} href={AGENT_FILE} download>
+        <Button type="primary" icon={<CloudDownloadOutlined />} href={AGENT_FILE} download="InfoTech-Print-Agent.exe">
           {t("Download")}
         </Button>
         {canManage && (
