@@ -1487,7 +1487,8 @@
     "TooManyVariants": "عدد المقاسات × الألوان كبير جدًا (الحد {max})",
     "SalesRepInvalid": "المندوب المختار غير صحيح أو موقوف",
     "PrinterNotFound": "الطابعة غير موجودة أو موقوفة في هذا الفرع",
-    "PrinterA4NeedsWindows": "طابعة A4 تُضاف بتوصيل «ويندوز» أو «المتصفح»، ونوعها كاشير"
+    "PrinterA4NeedsWindows": "طابعة A4 تُضاف بتوصيل «ويندوز» أو «المتصفح»، ونوعها كاشير",
+    "ProductsPartlyDeleted": "حُذف {deleted} من الأصناف، ولم يُحذف {kept} لوجود حركات عليها: {names}. يمكنك إيقافها بدلاً من حذفها."
   },
   "Headings": {
     "UserPermissionsHeading": "صلاحيات المستخدم",

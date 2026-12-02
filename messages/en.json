@@ -1487,7 +1487,8 @@
     "TooManyVariants": "Too many sizes × colors (max {max})",
     "SalesRepInvalid": "The selected sales rep is invalid or inactive",
     "PrinterNotFound": "The printer was not found or is inactive in this branch",
-    "PrinterA4NeedsWindows": "An A4 printer must use the «Windows» or «Browser» connection, with the cashier type"
+    "PrinterA4NeedsWindows": "An A4 printer must use the «Windows» or «Browser» connection, with the cashier type",
+    "ProductsPartlyDeleted": "{deleted} items deleted. {kept} were kept because they have transactions: {names}. You can deactivate them instead."
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",

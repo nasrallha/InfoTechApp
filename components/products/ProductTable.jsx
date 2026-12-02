@@ -94,7 +94,18 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       return;
     }
 
-    message.success(tAlerts("ProductDeleted"));
+    // أصناف عليها حركات ماتحذفتش (والباقي اتحذف)
+    const kept = res.data?.kept ?? [];
+    if (kept.length)
+      message.warning({
+        duration: 10,
+        content: tAlerts("ProductsPartlyDeleted", {
+          deleted: res.data.deleted,
+          kept: kept.length,
+          names: kept.slice(0, 10).map(nameOf).join("، ") + (kept.length > 10 ? " ..." : ""),
+        }),
+      });
+    else message.success(tAlerts("ProductDeleted"));
     setSelectedRows([]);
   };
 

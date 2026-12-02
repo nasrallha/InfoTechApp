@@ -744,34 +744,46 @@ export async function updateProduct(
 // الحذف
 // ------------------------------------------------------------
 
+// الحذف الجماعي: الأصناف اللي مالهاش أي حركة بتتحذف، واللي عليها حركات بتفضل
+// (فواتير، مرتجعات، عروض أسعار، تحويلات، توالف، جرد، سيريالات، ضمان، مغسلة)
+// يرجّع { deleted, kept: [{ arName, enName }] }، ولو مفيش ولا صنف اتحذف ← خطأ
 export async function deleteProducts(ids) {
-  // لا نحذف منتجاً عليه فواتير (مشتريات، ولاحقاً المبيعات)
   const used = await prisma.product.findMany({
     where: {
       id: { in: ids },
       OR: [
         { purchaseItems: { some: {} } },
         { transferItems: { some: {} } },
+        { adjustmentItems: { some: {} } },
         { countItems: { some: {} } },
         { saleItems: { some: {} } },
         { quotationItems: { some: {} } },
+        { serials: { some: {} } },
+        { warrantyClaims: { some: {} } },
+        { claimItems: { some: {} } },
+        { laundryOrderItems: { some: {} } },
       ],
     },
-    select: { arName: true, enName: true },
+    select: { id: true, arName: true, enName: true },
   });
-  if (used.length > 0) throw new AppError("ProductHasInvoices", used);
+  const usedIds = new Set(used.map((p) => p.id));
+  const free = ids.filter((id) => !usedIds.has(id));
+  if (!free.length) throw new AppError("ProductHasInvoices", used);
 
   const images = await prisma.product.findMany({
-    where: { id: { in: ids }, image: { not: null } },
+    where: { id: { in: free }, image: { not: null } },
     select: { image: true },
   });
 
-  // الوحدات الإضافية تُحذف تلقائياً (onDelete: Cascade في الـ schema)
+  // الوحدات الإضافية والأرصدة والأسعار تُحذف تلقائياً (onDelete: Cascade في الـ schema)
   const { count } = await prisma.product.deleteMany({
-    where: { id: { in: ids } },
+    where: { id: { in: free } },
   });
 
   for (const p of new Set(images.map((x) => x.image))) await dropImage(p);
 
-  return { deleted: count };
+  return {
+    deleted: count,
+    kept: used.map((p) => ({ arName: p.arName, enName: p.enName })),
+  };
 }
