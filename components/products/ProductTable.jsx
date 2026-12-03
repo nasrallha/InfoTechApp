@@ -141,6 +141,11 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       width: 160,
       ellipsis: true,
       align: "center",
+      // ترتيب طبيعي: 2 قبل 10، والأكواد اللي فيها حروف كمان (A2 قبل A10)
+      sorter: (a, b) =>
+        String(a.code ?? "").localeCompare(String(b.code ?? ""), undefined, {
+          numeric: true,
+        }),
       ...textFilter({
         getValue: (r) => r.code,
         placeholder: tTable("Code"),
