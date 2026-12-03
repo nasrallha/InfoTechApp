@@ -323,17 +323,8 @@ export default function PurchaseForm({
   };
 
   // ---------- المورد ----------
-  // fresh: المورد الجديد (من الإضافة السريعة) قبل ما يدخل القائمة
-  const onSupplierChange = (id, fresh) => {
-    const s = fresh ?? suppliers.find((x) => x.id === id);
-    // مورد بدون رقم ضريبي ← بدون ضريبة
-    if (s && !s.taxNo && taxMode !== "none") {
-      setTaxMode("none");
-      message.info(t("NoTaxSupplier"));
-    } else if (s?.taxNo && taxMode === "none" && defaultTaxMode !== "none") {
-      setTaxMode(defaultTaxMode);
-    }
-  };
+  // وضع الضريبة مش بيتغير مع المورد: بيبدأ بالإعداد العام، والمستخدم يغيّره بإيده
+  // (المورد اللي مالوش رقم ضريبي: «بدون ضريبة» متاحة له حتى من غير صلاحية التغيير)
 
   // ---------- الحفظ ----------
   // مسح كل ما تم إدخاله والبدء من جديد
@@ -653,8 +644,6 @@ export default function PurchaseForm({
                       optionFilterProp="label"
                       placeholder={t("ChooseSupplier")}
                       style={{ width: "100%" }}
-                      // (الـ Select بيبعت الاختيار كباراميتر تاني: منبعتهوش كمورد)
-                      onChange={(id) => onSupplierChange(id)}
                       options={suppliers.map((s) => ({
                         value: s.id,
                         label: `${s.code} - ${nameOf(s)}`,
@@ -667,7 +656,6 @@ export default function PurchaseForm({
                     onCreated={(s) => {
                       setAddedParties((prev) => [...prev, s]);
                       form.setFieldValue("supplierId", s.id);
-                      onSupplierChange(s.id, s);
                     }}
                   />
                 </Space.Compact>
