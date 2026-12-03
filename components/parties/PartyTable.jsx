@@ -40,7 +40,7 @@ const PartyTable = ({
   }, [selectedRows, onSelectionChange]);
   const [deleting, setDeleting] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(50);
 
   const locale = useLocale();
   const tTable = useTranslations("Table");
@@ -270,11 +270,14 @@ const PartyTable = ({
         loading={deleting}
         /* عرض ثابت لكل عمود حتى يتطابق الهيدر مع الصفوف (مهم مع scroll.y) */
         tableLayout="fixed"
-        scroll={{ x: TABLE_WIDTH, y: 500 }}
+        // الارتفاع: الشاشة كلها ناقص الرأس والترقيم (بحد أدنى على الشاشات الصغيرة) - زي الأصناف
+        scroll={{ x: TABLE_WIDTH, y: "max(420px, calc(100vh - 300px))" }}
         size="small"
         pagination={{
           current: page,
           pageSize,
+          showSizeChanger: true,
+          pageSizeOptions: [20, 50, 100, 200],
           onChange: (p, ps) => {
             setPage(p);
             setPageSize(ps);
