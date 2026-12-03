@@ -1488,7 +1488,8 @@
     "SalesRepInvalid": "المندوب المختار غير صحيح أو موقوف",
     "PrinterNotFound": "الطابعة غير موجودة أو موقوفة في هذا الفرع",
     "PrinterA4NeedsWindows": "طابعة A4 تُضاف بتوصيل «ويندوز» أو «المتصفح»، ونوعها كاشير",
-    "ProductsPartlyDeleted": "حُذف {deleted} من الأصناف، ولم يُحذف {kept} لوجود حركات عليها: {names}. يمكنك إيقافها بدلاً من حذفها."
+    "ProductsPartlyDeleted": "حُذف {deleted} من الأصناف، ولم يُحذف {kept} لوجود حركات عليها: {names}. يمكنك إيقافها بدلاً من حذفها.",
+    "PartiesPartlyDeleted": "حُذف {deleted}، ولم يُحذف {kept} لوجود فواتير أو حركات عليهم: {names}. يمكنك إيقافهم بدلاً من حذفهم."
   },
   "Headings": {
     "UserPermissionsHeading": "صلاحيات المستخدم",

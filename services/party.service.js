@@ -216,17 +216,35 @@ export function createPartyService(modelName, codes, extraSelect = {}) {
       }
     },
 
+    // الحذف الجماعي: اللي مالوش حركات بيتحذف، واللي عليه (فواتير، سندات، عقود ...)
+    // بيفضل - قاعدة البيانات بترفضه (P2003). يرجّع { deleted, kept: [{ arName, enName }] }
+    // ولو مفيش ولا واحد اتحذف ← خطأ
     async remove(ids, user) {
-      // لا نحذف عميلاً/مورداً عليه فواتير (قاعدة البيانات ترفض بـ P2003)
+      const where = { id: { in: ids }, ...partyBranchWhere(user) };
       try {
-        const { count } = await model.deleteMany({
-          where: { id: { in: ids }, ...partyBranchWhere(user) },
-        });
-        return { deleted: count };
+        const { count } = await model.deleteMany({ where });
+        return { deleted: count, kept: [] };
       } catch (error) {
-        if (error?.code === "P2003") throw new AppError("PartyHasInvoices");
-        throw error;
+        if (error?.code !== "P2003") throw error;
       }
+      // فيه واحد على الأقل عليه حركات ← واحد واحد
+      const rows = await model.findMany({
+        where,
+        select: { id: true, arName: true, enName: true },
+      });
+      let deleted = 0;
+      const kept = [];
+      for (const r of rows) {
+        try {
+          await model.delete({ where: { id: r.id } });
+          deleted++;
+        } catch (error) {
+          if (error?.code !== "P2003") throw error;
+          kept.push({ arName: r.arName, enName: r.enName });
+        }
+      }
+      if (!deleted) throw new AppError("PartyHasInvoices");
+      return { deleted, kept };
     },
   };
 }

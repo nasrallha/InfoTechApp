@@ -65,7 +65,18 @@ const PartyTable = ({
       return;
     }
 
-    message.success(tAlerts(config.deleted));
+    // اللي عليهم حركات ماتحذفوش (والباقي اتحذف)
+    const kept = res.data?.kept ?? [];
+    if (kept.length)
+      message.warning({
+        duration: 10,
+        content: tAlerts("PartiesPartlyDeleted", {
+          deleted: res.data.deleted,
+          kept: kept.length,
+          names: kept.slice(0, 10).map(nameOf).join("، ") + (kept.length > 10 ? " ..." : ""),
+        }),
+      });
+    else message.success(tAlerts(config.deleted));
     setSelectedRows([]);
   };
 
