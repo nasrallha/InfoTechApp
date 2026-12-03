@@ -839,6 +839,9 @@ async function prepareParties(kind, rows, user, options) {
     const x = { row: r.r, dup: r.d ?? [], ...readRow(fields, r.v) };
     if (x.values.phone) x.values.phone = fixPhone(x.values.phone, rule);
     if (x.values.idScheme) x.values.idScheme = x.values.idScheme.toUpperCase();
+    // العميل: رقم معرّف من غير نوع ← سجل تجاري (CRN) افتراضياً
+    if (kind === "customers" && x.values.idNumber && !x.values.idScheme)
+      x.values.idScheme = "CRN";
     if (x.values.countryCode)
       x.values.countryCode = x.values.countryCode.toUpperCase();
     return x;
