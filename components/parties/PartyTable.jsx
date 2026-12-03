@@ -69,6 +69,10 @@ const PartyTable = ({
     setSelectedRows([]);
   };
 
+  // رقم السجل التجاري للعرض
+  const crOf = (r) =>
+    (r.idScheme === "CRN" ? r.idNumber : null) ?? r.registrationNo ?? "";
+
   const columns = [
     {
       title: tTable("Code"),
@@ -119,6 +123,19 @@ const PartyTable = ({
       ...textFilter({
         getValue: (r) => r.taxNo,
         placeholder: tTable("TaxNo"),
+        tButtons,
+      }),
+    },
+    {
+      // السجل التجاري: العميل من المعرّف (CRN) أو الحقل القديم، والمورد من حقله
+      title: tTable("RegistrationNo"),
+      key: "registrationNo",
+      width: 150,
+      align: "center",
+      render: (_, r) => crOf(r) || "-",
+      ...textFilter({
+        getValue: (r) => crOf(r),
+        placeholder: tTable("RegistrationNo"),
         tButtons,
       }),
     },

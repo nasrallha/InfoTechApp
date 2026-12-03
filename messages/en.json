@@ -1553,7 +1553,8 @@
     "FixedRole": "Fixed",
     "AllowDecimals": "Allows fractions",
     "WholeOnly": "Whole only",
-    "TotalProducts": "Total products: {n}"
+    "TotalProducts": "Total products: {n}",
+    "RegistrationNo": "CR No."
   },
   "Placeholders": {
     "UnitName": "Unit name",

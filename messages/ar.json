@@ -1553,7 +1553,8 @@
     "FixedRole": "ثابت",
     "AllowDecimals": "تقبل كسورًا",
     "WholeOnly": "أعداد صحيحة فقط",
-    "TotalProducts": "إجمالي المنتجات: {n}"
+    "TotalProducts": "إجمالي المنتجات: {n}",
+    "RegistrationNo": "السجل التجاري"
   },
   "Placeholders": {
     "UnitName": "اسم الوحدة",
