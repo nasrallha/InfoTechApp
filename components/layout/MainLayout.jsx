@@ -197,6 +197,7 @@ const MainLayout = ({
     "/reports/profit",
     "/follow-ups",
     "/vehicles",
+    "/car-rental",
     "/bookings",
     "/restaurant",
     // كل صفحات المغسلة تلوّن زر "المغسلة"
@@ -327,6 +328,8 @@ const MainLayout = ({
     !laundryOn && !realEstateOn && !tailoringOn && !contractingOn && link("/pos", <DesktopOutlined />, "Pos", "sales.pos"),
     // الحجوزات (وحدة bookings - الكوافير / الحلاق / المساج)
     link("/bookings", <CalendarOutlined />, "Bookings", "bookings.view"),
+    // تأجير السيارات (وحدة carRental): حالة السيارات والاستلام وسجل التأجير
+    link("/car-rental", <CarOutlined />, "CarRental", "carRental.view"),
     // المطعم / المقهى (وحدة restaurant): المنيو والأحجام والإضافات والسائقين
     link("/restaurant", <CoffeeOutlined />, "Restaurant", "restaurant.view"),
     // المغسلة (وحدة laundry): زر واحد يفتح نافذة شاشاتها (الاستلام، الطلبات، القطع والأسعار...)

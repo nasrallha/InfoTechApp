@@ -100,6 +100,7 @@ const ProductForm = ({
   const tAlerts = useTranslations("Alerts");
   const tHeadings = useTranslations("Headings");
   const tSerial = useTranslations("Serials");
+  const tCar = useTranslations("CarRental");
   // الأرقام التسلسلية والضمان (لو الوحدة مفعّلة للشركة)
   const serialsOn = useModule("serials");
   // المتابعة الدورية (وحدة followUps)
@@ -121,6 +122,12 @@ const ProductForm = ({
   const serialCount = Form.useWatch("serialCount", form) ?? 0;
   // خدمة (مصنعية، تركيب...): من غير رصيد افتتاحي ولا أرقام تسلسلية
   const isService = Form.useWatch("isService", form) ?? false;
+  // سيارة تأجير (وحدة carRental): خدمة بوحدات إيجار (ساعة / يوم / أسبوع / شهر) وأسعارها
+  const rentOn = useModule("carRental");
+  const isRentalCar = Form.useWatch("isRentalCar", form) ?? false;
+  const isCar = rentOn && isService && isRentalCar;
+  // الخدمة العادية: من غير وحدة أساسية ولا وحدات إضافية (السيارة ليها)
+  const noUnits = isService && !isCar;
   // تتبع الصلاحية (ميزة expiry من اللوحة)
   const expiryDefaults = useModuleSettings().expiry ?? null;
   const expiryOn = Boolean(expiryDefaults);
@@ -134,7 +141,7 @@ const ProductForm = ({
   // موظف الفرع: رصيد المستودع الرئيسي مش بتاعه (رصيده في جدول المستودعات)
   const branchOnly = withStores && !stores.all;
   // العمود الجنبي (جنب الصورة والسويتشات): المستودعات + الوحدات الإضافية
-  const sideColumn = withStores || !isService;
+  const sideColumn = withStores || !noUnits;
 
   // الصنف بنسبة 0: لازم فئة وسبب إعفاء (الفوترة الإلكترونية)
   const taxRateValue = Form.useWatch("taxRate", form);
@@ -170,6 +177,8 @@ const ProductForm = ({
         isPriceIncludeTax: product.isPriceIncludeTax,
         isActive: product.isActive,
         isService: product.isService ?? false,
+        isRentalCar: Boolean(product.rentalCar),
+        rentalCar: product.rentalCar ?? {},
         trackExpiry: product.trackExpiry ?? false,
         expiryAlertDays: product.expiryAlertDays ?? null,
         image: product.image
@@ -219,6 +228,8 @@ const ProductForm = ({
         taxExemptionReason: "",
         isActive: true,
         isService: false,
+        isRentalCar: false,
+        rentalCar: {},
         image: [],
         units: [],
         serialCount: 0,
@@ -251,7 +262,7 @@ const ProductForm = ({
     formData.append("arName", values.arName);
     formData.append("enName", values.enName);
     formData.append("categoryId", values.categoryId ?? "");
-    formData.append("baseUnitId", isService ? "" : (values.baseUnitId ?? ""));
+    formData.append("baseUnitId", noUnits ? "" : (values.baseUnitId ?? ""));
     formData.append("cost", values.cost ?? 0);
     formData.append("price", values.price ?? 0);
     formData.append("wholesalePrice", values.wholesalePrice ?? 0);
@@ -283,6 +294,12 @@ const ProductForm = ({
       );
     if (bookingsOn)
       formData.append("durationMin", isService ? (values.durationMin ?? 0) : 0);
+    // سيارة التأجير: بياناتها، أو null (مش سيارة)
+    if (rentOn)
+      formData.append(
+        "rentalCar",
+        JSON.stringify(isCar ? cleanCar(values.rentalCar) : null),
+      );
     if (vehiclesOn) {
       formData.append("changeKm", values.changeKm ?? 0);
       formData.append("changeMonths", values.changeMonths ?? 0);
@@ -296,7 +313,7 @@ const ProductForm = ({
     }
 
     // الوحدات الإضافية: قائمة كائنات، فنرسلها كنص JSON
-    const productUnits = (isService ? [] : (values.units ?? [])).map((u) => ({
+    const productUnits = (noUnits ? [] : (values.units ?? [])).map((u) => ({
       unitId: u.unitId,
       conversionFactor: u.conversionFactor,
       barcode: u.barcode || null,
@@ -468,6 +485,20 @@ const ProductForm = ({
               <Switch />
             </Form.Item>
           </Col>
+          {/* سيارة تأجير (وحدة carRental): للخدمة بس */}
+          {rentOn && isService && (
+            <Col xs={24} sm={12} md={8} lg={4}>
+              <Form.Item
+                name="isRentalCar"
+                label={tCar("IsRentalCar")}
+                tooltip={tCar("IsRentalCarHint")}
+                valuePropName="checked"
+              >
+                <Switch />
+              </Form.Item>
+            </Col>
+          )}
+          {isCar && <RentalCarFields tCar={tCar} />}
           <Col xs={24} sm={24} md={6} lg={4}>
             <Form.Item
               label={tForm("Category")}
@@ -511,8 +542,8 @@ const ProductForm = ({
             </Form.Item>
           </Col>
 
-          {/* الخدمة: الوحدة "خدمة" تلقائي */}
-          {!isService && (
+          {/* الخدمة: الوحدة "خدمة" تلقائي (سيارة التأجير: وحدتها الأساسية زي ساعة أو يوم) */}
+          {!noUnits && (
             <Col xs={24} sm={24} md={6} lg={4}>
               <Form.Item label={tForm("BaseUnit")} required>
                 {/* الوحدة + زرار إضافة وحدة جديدة */}
@@ -954,17 +985,26 @@ const ProductForm = ({
                   isService={isService}
                 />
               )}
-              {/* الوحدات الإضافية (علبة، كرتونة ...) - الخدمة مالهاش */}
-              {!isService && (
+              {/* الوحدات الإضافية (علبة، كرتونة ...) - الخدمة مالهاش
+                  (سيارة التأجير: مدد الإيجار التانية وأسعارها) */}
+              {!noUnits && (
                 <div style={withStores ? { marginTop: 48 } : undefined}>
-                  <b className="block mb-2">{tHeadings("MoreUnitsHeading")}</b>
+                  <b className="block mb-2">
+                    {isCar ? tCar("RentUnits") : tHeadings("MoreUnitsHeading")}
+                  </b>
+                  {isCar && (
+                    <div className="mb-2" style={{ color: C.muted, fontSize: 13 }}>
+                      {tCar("RentUnitsHint")}
+                    </div>
+                  )}
                   <AdditionalUnitsForm
                     form={form}
                     units={units}
                     hideStock={branchOnly}
+                    rental={isCar}
                     compact
                   />
-                  {!branchOnly && (
+                  {!branchOnly && !isCar && (
                     <OpeningSummary form={form} units={units} nameOf={nameOf} />
                   )}
                 </div>
@@ -1106,3 +1146,68 @@ function OpeningSummary({ form, units, nameOf }) {
 }
 
 export default ProductForm;
+
+// بيانات سيارة التأجير (وحدة carRental): اللوحة والماركة والموديل والسنة واللون والعداد
+function RentalCarFields({ tCar }) {
+  const num = { style: { width: "100%" } };
+  return (
+    <Col xs={24}>
+      <Row gutter={[16, 0]}>
+        <Col xs={12} md={6} lg={4}>
+          <Form.Item name={["rentalCar", "plateNo"]} label={tCar("PlateNo")}>
+            <Input maxLength={30} autoComplete="off" />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6} lg={4}>
+          <Form.Item name={["rentalCar", "make"]} label={tCar("Make")}>
+            <Input maxLength={60} autoComplete="off" />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6} lg={4}>
+          <Form.Item name={["rentalCar", "modelName"]} label={tCar("ModelName")}>
+            <Input maxLength={60} autoComplete="off" />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6} lg={3}>
+          <Form.Item name={["rentalCar", "modelYear"]} label={tCar("ModelYear")}>
+            <InputNumber min={1950} max={2100} precision={0} {...num} />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6} lg={3}>
+          <Form.Item name={["rentalCar", "color"]} label={tCar("Color")}>
+            <Input maxLength={40} autoComplete="off" />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6} lg={3}>
+          <Form.Item
+            name={["rentalCar", "odometer"]}
+            label={tCar("Odometer")}
+            tooltip={tCar("OdometerHint")}
+          >
+            <InputNumber min={0} precision={0} {...num} />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12} lg={3}>
+          <Form.Item name={["rentalCar", "notes"]} label={tCar("Notes")}>
+            <Input maxLength={500} autoComplete="off" />
+          </Form.Item>
+        </Col>
+      </Row>
+    </Col>
+  );
+}
+
+// الخانات الفاضية ← null (والأرقام أرقام)
+function cleanCar(v = {}) {
+  const t = (x) => (typeof x === "string" && x.trim() ? x.trim() : null);
+  const n = (x) => (x === null || x === undefined || x === "" ? null : Number(x));
+  return {
+    plateNo: t(v.plateNo),
+    make: t(v.make),
+    modelName: t(v.modelName),
+    modelYear: n(v.modelYear),
+    color: t(v.color),
+    odometer: n(v.odometer),
+    notes: t(v.notes),
+  };
+}

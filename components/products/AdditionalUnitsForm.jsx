@@ -37,11 +37,13 @@ const SortableItem = ({ id, children }) => {
 // units: كل الوحدات النشطة (من السيرفر)
 // hideStock: إخفاء الرصيد الافتتاحي (رصيد المستودع الرئيسي) لموظف الفرع
 // compact: في نص الشاشة (جنب الصورة) ← كل وحدة على سطرين في الشاشات الكبيرة
+// rental: سيارة تأجير (مدد الإيجار وأسعارها بس: من غير باركود ولا تكلفة ولا رصيد)
 const AdditionalUnitsForm = ({
   form,
   units = [],
   hideStock = false,
   compact = false,
+  rental = false,
 }) => {
   // عرض الحقل: md زي ما هو، وlg في نص الشاشة
   const sp = (md, lg) => (compact ? { md, lg } : { md });
@@ -146,7 +148,7 @@ const AdditionalUnitsForm = ({
                     </Col>
 
                     {/* باركود الوحدة (اختياري) - مش ظاهر في الأنشطة اللي من غير باركود */}
-                    {!noBarcode && (
+                    {!noBarcode && !rental && (
                     <Col xs={12} {...sp(4, 10)}>
                       <Form.Item
                         {...restField}
@@ -175,7 +177,11 @@ const AdditionalUnitsForm = ({
                     </Col>
 
                     {/* تكلفة الوحدة */}
-                    <Col xs={12} {...sp(3, 7)}>
+                    <Col
+                      xs={12}
+                      {...sp(3, 7)}
+                      style={rental ? { display: "none" } : undefined}
+                    >
                       <Form.Item
                         {...restField}
                         name={[name, "cost"]}
@@ -194,7 +200,7 @@ const AdditionalUnitsForm = ({
                     <Col
                       xs={10}
                       {...sp(5, 8)}
-                      style={hideStock ? { display: "none" } : undefined}
+                      style={hideStock || rental ? { display: "none" } : undefined}
                     >
                       <Form.Item
                         {...restField}

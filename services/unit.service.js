@@ -10,6 +10,7 @@ const unitSelect = {
   enName: true,
   isActive: true,
   allowDecimals: true,
+  rentPeriod: true,
 };
 
 // ------------------------------------------------------------

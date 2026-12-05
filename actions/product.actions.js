@@ -44,6 +44,14 @@ function readProductForm(formData) {
     stores = null;
   }
   const allWarehouses = formData.get("allWarehouses");
+  // سيارة التأجير (وحدة carRental): نص JSON، "null" = مش سيارة، مش مبعوت = متتلمسش
+  let rentalCar;
+  try {
+    const raw = formData.get("rentalCar");
+    rentalCar = raw === null ? undefined : JSON.parse(raw || "null");
+  } catch {
+    rentalCar = undefined;
+  }
 
   return {
     ...(formData.get("id") ? { id: num("id") } : {}),
@@ -88,6 +96,7 @@ function readProductForm(formData) {
     changeMonths: num("changeMonths"),
     // مدة الخدمة (الحجوزات)
     durationMin: num("durationMin"),
+    rentalCar,
   };
 }
 

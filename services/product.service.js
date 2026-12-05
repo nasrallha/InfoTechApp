@@ -209,6 +209,18 @@ export async function getProductById(id) {
       warehouses: {
         select: { warehouseId: true, openingQty: true, openingUnitId: true },
       },
+      // سيارة التأجير (وحدة carRental)
+      rentalCar: {
+        select: {
+          plateNo: true,
+          make: true,
+          modelName: true,
+          modelYear: true,
+          color: true,
+          odometer: true,
+          notes: true,
+        },
+      },
       productUnits: {
         orderBy: { id: "asc" },
         select: {
@@ -384,6 +396,9 @@ export async function withoutDisabledFields(input) {
     delete rest.changeKm;
     delete rest.changeMonths;
   }
+  // سيارة التأجير (وحدة carRental): للخدمة بس، والوحدة المقفولة: زي ما هي
+  if (!(await hasModule("carRental"))) delete rest.rentalCar;
+  else if (!rest.isService) rest.rentalCar = null;
   // مدة الخدمة (الحجوزات): للخدمة بس
   if (!(await hasModule("bookings"))) delete rest.durationMin;
   else if (!rest.isService) rest.durationMin = 0;
@@ -422,6 +437,16 @@ export async function findOrCreate(model, arName, enName) {
 // وحدات إضافية ولا تكلفة ولا رصيد ولا أرقام تسلسلية
 export async function serviceDefaults(data, rawUnits) {
   if (!data.isService) return { data, units: rawUnits };
+  // سيارة التأجير: وحدتها الأساسية ووحداتها الإضافية (مدد الإيجار) بأسعارها،
+  // ومن غير تكلفة ولا رصيد
+  if (data.rentalCar) {
+    const categoryId =
+      data.categoryId || (await findOrCreate("category", "خدمات", "Services"));
+    return {
+      data: { ...data, categoryId, cost: 0, startStock: 0 },
+      units: rawUnits.map((u) => ({ ...u, cost: 0, startStock: 0 })),
+    };
+  }
   const [baseUnitId, categoryId] = await Promise.all([
     findOrCreate("unit", "خدمة", "Service"),
     data.categoryId
@@ -610,15 +635,18 @@ export async function createProduct(
   await assertUniqueName(data);
 
   const imagePath = image ? await saveImage(image, IMAGES_FOLDER) : null;
+  const { rentalCar, ...productData } = data;
 
   try {
     // المنتج ووحداته الإضافية يُحفظون في عملية واحدة:
     // لو فشل حفظ أي وحدة لا يُحفظ المنتج
     const product = await prisma.product.create({
       data: {
-        ...data,
+        ...productData,
         image: imagePath,
         productUnits: { create: units },
+        // سيارة تأجير (وحدة carRental)
+        ...(rentalCar ? { rentalCar: { create: rentalCar } } : {}),
       },
       select: { id: true },
     });
@@ -685,6 +713,19 @@ export async function updateProduct(
   else if (removeImage) newImagePath = null;
   const imageChanged = newImagePath !== undefined;
 
+  // سيارة التأجير: بيانات جديدة ← تتحفظ | null ← تتشال (لو مالهاش عقود)
+  const { rentalCar, ...productData } = data;
+  if (rentalCar === null) {
+    const car = await prisma.rentalCar.findUnique({
+      where: { productId: id },
+      select: { _count: { select: { rentals: true } } },
+    });
+    if (car?._count.rentals)
+      throw new AppError("RentalCarHasRentals", null, {
+        isService: "RentalCarHasRentals",
+      });
+  }
+
   const unitIds = units.map((u) => u.unitId);
   // موظف فرع: رصيد المستودع الرئيسي يفضل زي ما هو
   const ownsMain = await ownsMainStock(user);
@@ -700,8 +741,15 @@ export async function updateProduct(
     const product = await prisma.product.update({
       where: { id },
       data: {
-        ...data,
+        ...productData,
         ...(imageChanged ? { image: newImagePath } : {}),
+        ...(rentalCar
+          ? {
+              rentalCar: {
+                upsert: { create: rentalCar, update: rentalCar },
+              },
+            }
+          : {}),
         productUnits: {
           // 1) نحذف الوحدات التي شالها المستخدم من القائمة
           deleteMany: { unitId: { notIn: unitIds } },
@@ -717,6 +765,8 @@ export async function updateProduct(
       select: { id: true },
     });
 
+    if (rentalCar === null)
+      await prisma.rentalCar.deleteMany({ where: { productId: id } });
     if (imageChanged) await dropImage(current.image);
     // تغيير الرصيد الافتتاحي ← تعديل حركته بالفرق (الرئيسي)
     if (ownsMain)

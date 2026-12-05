@@ -61,6 +61,11 @@ import { prepareSaleJobs } from "./technician.service";
 import { nextChange, vehicleForSale } from "./vehicle.service";
 import { linkBookingSale } from "./booking.service";
 import {
+  attachRentals,
+  prepareRentals,
+  releaseSaleRentals,
+} from "./car-rental.service";
+import {
   applyLaundryReturn,
   laundryReturnPlan,
   linkLaundrySale,
@@ -443,6 +448,18 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     })),
   );
 
+  // ---------- تأجير السيارات (وحدة carRental): السيارة لازم تكون متاحة ----------
+  const rentals = await prepareRentals(
+    items.map((it) => ({
+      productId: it.product.id,
+      unitId: it.unitId,
+      qty: it.qty,
+      arName: it.product.arName,
+      enName: it.product.enName,
+    })),
+    existing?.id ?? null,
+  );
+
   // ---------- الأرقام التسلسلية والضمان (وحدة serials) ----------
   const serialLines = prepareSaleSerials(items, await serialContext());
   // ---------- الفني والموعد لسطور الخدمات (وحدة technicians) ----------
@@ -651,6 +668,7 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     followUpLines,
     renewIds,
     logIds,
+    rentals,
     serialLines: serialLines.map((x, i) => ({
       ...x,
       productId: itemRows[i].productId,
@@ -700,6 +718,7 @@ async function createSaleNow(data, user) {
     followUpLines,
     renewIds,
     logIds,
+    rentals,
   } = await prepareSale(data, user);
   // المطعم: البيع مايقفش على الرصيد (الأكل بيتعمل وقت الطلب، والمخزون بالوصفات بعدين)
   const allowNegative =
@@ -763,6 +782,9 @@ async function createSaleNow(data, user) {
       date: header.date,
       user,
     });
+    // تأجير السيارات: السيارات تبقى مؤجرة من تاريخ الفاتورة
+    if (rentals.length)
+      await attachRentals(tx, created.id, rentals, { date: header.date });
     // طلب الصيانة ← فاتورته
     if (claim) await linkClaimSale(tx, claim.id, created.id, user);
     // الحجز ← تم (ومربوط بالفاتورة)
@@ -837,8 +859,15 @@ export async function updateSale({ id, ...data }, user) {
   });
   if (!existing) throw new AppError("SaleNotFound");
 
-  const { header, itemRows, batchPicks, payments, serialLines, followUpLines } =
-    await prepareSale(
+  const {
+    header,
+    itemRows,
+    batchPicks,
+    payments,
+    serialLines,
+    followUpLines,
+    rentals,
+  } = await prepareSale(
       { ...data, quotationId: existing.quotation?.id ?? data.quotationId },
       user,
       { ...existing, productIds: existing.items.map((i) => i.productId) },
@@ -849,6 +878,8 @@ export async function updateSale({ id, ...data }, user) {
     await assertEditable(tx, existing);
     // السنة المالية: التاريخ الجديد في نفس سنة الرقم، والسنة مش مقفلة
     await assertDocYear(tx, existing.docCode, header.date);
+    // تأجير السيارات: العقود القديمة تتشال (ومنها البداية) وتتعمل من السطور الجديدة
+    const rentStarts = await releaseSaleRentals(tx, id, { forEdit: true });
     // القطع القديمة ترجع زي ما كانت قبل الفاتورة، وبعدين نسجل الجديدة
     await releaseSaleSerials(tx, id);
     const { items: newItems, ...updated } = await tx.sale.update({
@@ -870,6 +901,11 @@ export async function updateSale({ id, ...data }, user) {
       serialLines,
       { customerId: header.customerId, date: header.date },
     );
+    if (rentals.length)
+      await attachRentals(tx, id, rentals, {
+        date: header.date,
+        starts: rentStarts,
+      });
     // المتابعات اللي اتعملت بالفاتورة: تتحدث / تتعمل / تتشال
     await syncSaleFollowUps(tx, {
       saleId: id,
@@ -913,6 +949,8 @@ export async function deleteSale(id, user) {
     await assertEditable(tx, sale);
     await releaseSaleSerials(tx, id);
     await deleteSaleFollowUps(tx, id);
+    // تأجير السيارات: السيارات المؤجرة بالفاتورة ترجع متاحة
+    await releaseSaleRentals(tx, id);
     await reverseMovements(tx, "sale", id, { allowNegative: true });
     await tx.quotation.updateMany({
       where: { saleId: id },

@@ -1,11 +1,15 @@
 "use client";
-import { Input, Form, Switch, Row, Col, Tooltip } from "antd";
+import { Input, Form, Switch, Row, Col, Tooltip, Select } from "antd";
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { C } from "@/lib/theme";
+import { useModule } from "@/components/auth/AuthProvider";
+import { RENT_PERIODS } from "@/lib/rent-period";
 
 // حقول فورم الوحدة (مشتركة بين الإضافة والتعديل)
 // الاسمين جنب بعض، والسويتشين (نشطة / تقبل كسور) في صف واحد
 export default function UnitFormFields({ tForm, tAlerts }) {
+  // تأجير السيارات: الوحدة ممكن تبقى مدة إيجار (ساعة / يوم / أسبوع / شهر)
+  const rentOn = useModule("carRental");
   const nameRules = [
     { required: true, whitespace: true, message: tAlerts("RequiredField") },
     { min: 3, message: tAlerts("MinCharcters") },
@@ -63,6 +67,24 @@ export default function UnitFormFields({ tForm, tAlerts }) {
             <Switch />
           </Form.Item>
         </Col>
+        {rentOn && (
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="rentPeriod"
+              label={tForm("RentPeriod")}
+              tooltip={tForm("RentPeriodHint")}
+            >
+              <Select
+                allowClear
+                placeholder={tForm("RentPeriodNone")}
+                options={RENT_PERIODS.map((v) => ({
+                  value: v,
+                  label: tForm(`RentPeriods.${v}`),
+                }))}
+              />
+            </Form.Item>
+          </Col>
+        )}
       </Row>
 
       <hr />

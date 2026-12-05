@@ -315,6 +315,14 @@ export async function resetData({ keys, resetNumbers }, user) {
         await tx.rentContract.deleteMany({});
       }
       if (has("tailorOrders")) await tx.tailorOrder.deleteMany({});
+      // تأجير السيارات: العقود مربوطة بفواتير البيع ← تتمسح والسيارات ترجع متاحة
+      if (has("sales")) {
+        await tx.carRental.deleteMany({});
+        await tx.rentalCar.updateMany({
+          where: { carStatus: "rented" },
+          data: { carStatus: "available" },
+        });
+      }
 
       // ---------- 3) مرتجعات المبيعات ----------
       if (has("saleReturns")) {

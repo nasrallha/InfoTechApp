@@ -90,6 +90,20 @@ const productFields = {
 
   units: z.array(productUnitSchema).default([]),
 
+  // سيارة تأجير (وحدة carRental): خدمة بوحدات إيجار (ساعة / يوم / أسبوع / شهر)
+  // undefined = الشاشة مبعتتهاش (متتلمسش) | null = مش سيارة تأجير
+  rentalCar: z
+    .object({
+      plateNo: optionalText(30),
+      make: optionalText(60),
+      modelName: optionalText(60),
+      modelYear: z.number().int().min(1950).max(2100).nullish(),
+      color: optionalText(40),
+      odometer: z.number().int().min(0).max(10_000_000).nullish(),
+      notes: optionalText(500),
+    })
+    .nullish(),
+
   // المستودعات (الفروع): الصنف متاح في كلها، ولا في المحددة بس (stores.available)
   // + الرصيد الافتتاحي في كل مستودع بالوحدة المختارة (فاضية = الأساسية)
   allWarehouses: z.boolean().optional(),
@@ -158,13 +172,17 @@ const productFields = {
 
 // قواعد على الوحدات كلها مع بعض (لا يمكن كتابتها على حقل واحد)
 function checkUnits(product, ctx) {
+  // سيارة التأجير: خدمة ليها وحدة أساسية ووحدات إضافية (مدد الإيجار وأسعارها)
+  const isCar = Boolean(product.isService && product.rentalCar);
+  if (isCar && !product.baseUnitId)
+    ctx.addIssue({ code: "custom", path: ["baseUnitId"], message: "RequiredField" });
   // الصنف العادي: القسم والوحدة الأساسية إلزاميين
   if (!product.isService) {
     for (const f of ["categoryId", "baseUnitId"])
       if (!product[f])
         ctx.addIssue({ code: "custom", path: [f], message: "RequiredField" });
   }
-  if (product.isService) return; // الخدمة مالهاش وحدات إضافية
+  if (product.isService && !isCar) return; // الخدمة مالهاش وحدات إضافية
   const seenUnits = new Set();
   const seenBarcodes = new Set([product.code]);
 

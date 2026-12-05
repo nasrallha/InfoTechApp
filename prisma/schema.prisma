@@ -381,6 +381,9 @@ model Unit {
   isActive Boolean @default(true)
   // تقبل كسور (كيلو 0.250) ولا لأ (حبة): البيع والشراء والمخزون بيتأكدوا منها
   allowDecimals Boolean @default(true)
+  // مدة الإيجار (وحدة carRental): hour | day | week | month - فاضي = مش وحدة إيجار
+  rentPeriod    String? @db.VarChar(10)
+  carRentals    CarRental[]
 
   products     Product[] // المنتجات التي هذه الوحدة هي وحدتها الأساسية
   productUnits ProductUnit[] // استخدام الوحدة كوحدة إضافية لمنتج
@@ -528,6 +531,9 @@ model Product {
   @@index([categoryId])
   @@index([baseUnitId])
   @@index([modelId])
+  // سيارة تأجير (وحدة carRental)
+  rentalCar RentalCar?
+
   @@map("products")
 }
 
@@ -1823,6 +1829,9 @@ model Sale {
   @@index([salesRepId])
   @@index([promotionId])
   @@index([vehicleId])
+  // تأجير السيارات (وحدة carRental)
+  carRentals CarRental[]
+
   @@map("sales")
 }
 
@@ -4462,4 +4471,62 @@ model ConstructionPayment {
   @@index([contractId])
   @@index([createdById])
   @@map("construction_payments")
+}
+
+// ============================================================
+// تأجير السيارات (وحدة carRental)
+// - السيارة = صنف خدمة (isService) بوحدات إيجار (ساعة/يوم/أسبوع/شهر) وكل وحدة بسعرها
+// - فاتورة البيع عليها ← عقد تأجير (car_rentals) والسيارة تبقى مؤجرة
+// - ترجع متاحة بـ «تم الاستلام» يدوي بس، وطول ما هي مش متاحة ممنوع بيعها
+// carStatus: available متاحة | rented مؤجرة | maintenance صيانة
+// ============================================================
+model RentalCar {
+  id        Int     @id @default(autoincrement())
+  productId Int     @unique
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  plateNo   String? @db.VarChar(30)
+  // الماركة (تويوتا) والموديل (كامري) وسنة الصنع
+  make      String? @db.VarChar(60)
+  modelName String? @db.VarChar(60)
+  modelYear Int?
+  color     String? @db.VarChar(40)
+  odometer  Int?
+  carStatus String  @default("available") @db.VarChar(12)
+  notes     String? @db.VarChar(500)
+
+  rentals CarRental[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([carStatus])
+  @@map("rental_cars")
+}
+
+// عقد تأجير: سطر سيارة في فاتورة بيع (الفاتورة فيها العميل والفرع والمبالغ)
+// rentalStatus: active مؤجرة | returned اتسلمت
+model CarRental {
+  id           Int       @id @default(autoincrement())
+  carId        Int
+  car          RentalCar @relation(fields: [carId], references: [id], onDelete: Cascade)
+  saleId       Int
+  sale         Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  unitId       Int
+  unit         Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  qty          Decimal   @db.Decimal(18, 3)
+  startAt      DateTime
+  // نهاية المدة المدفوعة (بعدها السيارة «متأخرة» لحد الاستلام)
+  endAt        DateTime
+  rentalStatus String    @default("active") @db.VarChar(10)
+  returnedAt   DateTime?
+  returnedById Int?
+  odometerIn   Int?
+  returnNote   String?   @db.VarChar(500)
+  createdAt    DateTime  @default(now())
+
+  @@index([carId, rentalStatus])
+  @@index([saleId])
+  @@index([unitId])
+  @@index([startAt])
+  @@map("car_rentals")
 }

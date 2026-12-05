@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { updateUnitAction } from "@/actions/unit.actions";
 import { applyFieldErrors } from "@/lib/form-errors";
 import UnitFormFields from "./UnitFormFields";
+import { useModule } from "@/components/auth/AuthProvider";
 import "./unitForm.css";
 import { actionErrorText } from "@/components/common/actionError";
 
@@ -15,6 +16,7 @@ const EditUnitForm = ({ unit, onSuccess, setLoading }) => {
   const [form] = Form.useForm();
   const tForm = useTranslations("Form");
   const tAlerts = useTranslations("Alerts");
+  const rentOn = useModule("carRental");
 
   // تعبئة الفورم ببيانات الوحدة المختارة
   useEffect(() => {
@@ -24,6 +26,7 @@ const EditUnitForm = ({ unit, onSuccess, setLoading }) => {
         enName: unit.enName,
         isActive: unit.isActive,
         allowDecimals: unit.allowDecimals ?? true,
+        rentPeriod: unit.rentPeriod ?? null,
       });
     }
   }, [unit, form]);
@@ -36,6 +39,8 @@ const EditUnitForm = ({ unit, onSuccess, setLoading }) => {
       enName: values.enName,
       isActive: values.isActive,
       allowDecimals: values.allowDecimals,
+      // مدة الإيجار: بس لو الحقل ظاهر (وحدة carRental)
+      ...(rentOn ? { rentPeriod: values.rentPeriod ?? null } : {}),
     });
     setLoading?.(false);
 
