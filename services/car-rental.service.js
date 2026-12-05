@@ -6,6 +6,11 @@ import { runTx } from "@/lib/transaction";
 import { endOfRent } from "@/lib/rent-period";
 import { saleDocNo } from "@/lib/doc-number";
 import { dayStart, dayEnd } from "@/lib/dates";
+import {
+  getBranchSaleContext,
+  saleProductSelect,
+  toSaleProduct,
+} from "./sale-catalog.service";
 
 // ============================================================
 // تأجير السيارات (وحدة carRental)
@@ -171,6 +176,25 @@ const rentalRow = (r) =>
         ? { arName: r.sale.customerArName, enName: r.sale.customerEnName }
         : null,
   };
+
+// ------------------------------------------------------------
+// زرار «تأجير» في شاشة السيارات ← فاتورة بيع جديدة والسيارة فيها (?car=رقم الصنف)
+// السيارة لازم تكون متاحة وصنفها نشط، وإلا الفاتورة بتفتح فاضية
+// ------------------------------------------------------------
+export async function carForSale(productId, user) {
+  if (!(await hasModule("carRental"))) return null;
+  const car = await prisma.rentalCar.findUnique({
+    where: { productId },
+    select: { carStatus: true },
+  });
+  if (car?.carStatus !== "available") return null;
+  const ctx = await getBranchSaleContext(user.branch.id);
+  const product = await prisma.product.findFirst({
+    where: { id: productId, isActive: true },
+    select: saleProductSelect(ctx),
+  });
+  return product ? { product: toSaleProduct(product) } : null;
+}
 
 export async function listCars({ q = "", status = null } = {}) {
   const s = q.trim();

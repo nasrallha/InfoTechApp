@@ -1,4 +1,5 @@
-// Server Component: فاتورة بيع جديدة (?quotation=ID ← تحويل عرض سعر لفاتورة، ?export=1 ← فاتورة تصدير)
+// Server Component: فاتورة بيع جديدة (?quotation=ID ← تحويل عرض سعر لفاتورة، ?export=1 ← فاتورة تصدير
+// ?car=ID ← تأجير سيارة من شاشة تأجير السيارات)
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -15,6 +16,7 @@ import { getQuotationForForm } from "@/services/quotation.service";
 import { getClaimForSale } from "@/services/warranty-claim.service";
 import { getFollowUpForSale } from "@/services/follow-up.service";
 import { bookingForSale } from "@/services/booking.service";
+import { carForSale } from "@/services/car-rental.service";
 import { getOpenShift } from "@/services/shift.service";
 import SaleForm from "@/components/sales/SaleForm";
 import { listSalesReps } from "@/services/sales-rep.service";
@@ -36,7 +38,10 @@ async function Content({ searchParams }) {
     claim: cl,
     followUp: fu,
     booking: bk,
+    car: cr,
   } = await searchParams;
+  // تأجير سيارة من شاشة تأجير السيارات (?car=رقم الصنف): السيارة سطر جاهز
+  const carId = parseId(cr);
   // فاتورة من حجز (?booking=ID): الخدمات بمقدم الخدمة + العميل
   const bookingId = parseId(bk);
   // فاتورة صيانة من شاشة المتابعات (?followUp=ID): العميل + تجديد المتابعة
@@ -60,6 +65,7 @@ async function Content({ searchParams }) {
     claim,
     followUp,
     booking,
+    rentCar,
   ] = await Promise.all([
     getSaleCustomers(user),
     getSaleCategories(),
@@ -76,6 +82,9 @@ async function Content({ searchParams }) {
       : null,
     bookingId && !quotationId && !claimId
       ? bookingForSale(bookingId, user).catch(() => null)
+      : null,
+    carId && !quotationId && !claimId && !bookingId
+      ? carForSale(carId, user).catch(() => null)
       : null,
   ]);
   if (claimId && !quotationId && !claim) notFound();
@@ -96,7 +105,9 @@ async function Content({ searchParams }) {
             ? `followup-${followUp.id}`
             : booking
               ? `booking-${booking.id}`
-              : isExport
+              : rentCar
+                ? `car-${carId}`
+                : isExport
                 ? "export"
                 : "new")
       }
@@ -112,6 +123,7 @@ async function Content({ searchParams }) {
       claim={claim}
       followUp={followUp}
       booking={booking}
+      rentCar={rentCar}
       isExport={isExport}
       shift={shift?.branchId === user.branch.id ? shift : null}
       salesReps={salesReps}

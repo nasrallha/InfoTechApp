@@ -19,6 +19,7 @@ import {
   Tag,
 } from "antd";
 import {
+  CarOutlined,
   CheckCircleOutlined,
   HistoryOutlined,
   ToolOutlined,
@@ -244,6 +245,16 @@ export default function CarRentalView({ initialCars }) {
             width: 230,
             render: (_, r) => (
               <Space wrap size={6}>
+                {/* تأجير: فاتورة بيع جديدة والسيارة فيها (المتاحة بس) */}
+                {r.carStatus === "available" &&
+                  r.isActive &&
+                  can("sales.create") && (
+                    <Link href={`/invoices/sales/new?car=${r.productId}`}>
+                      <Button size="small" type="primary" icon={<CarOutlined />}>
+                        {t("Rent")}
+                      </Button>
+                    </Link>
+                  )}
                 {r.rental && can("carRental.receive") && (
                   <Button
                     size="small"

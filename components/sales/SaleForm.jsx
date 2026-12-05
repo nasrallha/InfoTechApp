@@ -269,6 +269,8 @@ export default function SaleForm({
   followUp = null,
   // فاتورة من حجز: { id, number, customerId, items: [{ product, technicianId }] }
   booking = null,
+  // تأجير سيارة من شاشة تأجير السيارات: { product } (السيارة بالوحدة الأساسية)
+  rentCar = null,
   shift = null,
   promotions = [],
   zatca = null, // { active, sendOnSave } لو الفرع مربوط بالزكاة
@@ -314,7 +316,11 @@ export default function SaleForm({
   // المقاسات (وحدة variants): رقم الموديل اللي شبكة مقاساته مفتوحة
   const [sizePick, setSizePick] = useState(null);
   const [items, setItems] = useState(() =>
-    booking && !source ? bookingLines(booking) : savedLines(source),
+    booking && !source
+      ? bookingLines(booking)
+      : rentCar && !source
+        ? [lineFromProduct(rentCar.product, rentCar.product.units[0].unit.id, 1)]
+        : savedLines(source),
   );
   const [discount, setDiscount] = useState(() =>
     source

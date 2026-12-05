@@ -4654,7 +4654,8 @@
   },
   "CarRental": {
     "Title": "Car rental",
-    "Subtitle": "Car status, returns and rental log. Rent through a sales invoice or the POS on the car item with a period unit",
+    "Subtitle": "Rent and receive cars, and the rental log. The «Rent» button issues a sales invoice on the car with a period unit",
+    "Rent": "Rent",
     "CarsTab": "Car status",
     "LogTab": "Rental log",
     "State_all": "All",
