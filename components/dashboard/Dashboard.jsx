@@ -228,14 +228,14 @@ export default function Dashboard({ data }) {
   const noPos = useNoPos();
   // المقاولات: الفواتير من المستخلصات ← من غير «فاتورة بيع جديدة» و«عرض سعر جديد»
   const contractingOn = useModule("contracting");
-  // تأجير السيارات: من غير «عرض سعر جديد» ولا المخزون
+  // تأجير السيارات: من غير اختصار المخزون
   const carRentalOn = useModule("carRental");
   const actions = QUICK_ACTIONS.filter(
     (a) =>
       can(a.perm) &&
       !(noPos && a.key === "pos") &&
       !(contractingOn && ["newSale", "newQuotation"].includes(a.key)) &&
-      !(carRentalOn && ["newQuotation", "stock"].includes(a.key)),
+      !(carRentalOn && ["stock"].includes(a.key)),
   );
 
   // التحية حسب الوقت
