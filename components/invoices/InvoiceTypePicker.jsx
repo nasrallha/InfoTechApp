@@ -101,11 +101,14 @@ export const INVOICE_TYPES = [
 const LAUNDRY_HIDDEN = ["SalesInvoice", "ExportInvoice", "Quotation"];
 // تأجير العقارات: مفيش مشتريات
 const REAL_ESTATE_HIDDEN = ["PurchaseInvoice", "PurchaseReturn", "PurchaseNotes"];
+// تأجير السيارات: مفيش عروض أسعار
+const CAR_RENTAL_HIDDEN = ["Quotation"];
 
 export function useVisibleInvoiceTypes() {
   const can = useCan();
   const laundryOn = useModule("laundry");
   const realEstateOn = useModule("realEstate");
+  const carRentalOn = useModule("carRental");
   // فاتورة التصدير: ميزة إضافية للشركة (وحدة exportInvoices)
   const exportOn = useModule("exportInvoices");
   return INVOICE_TYPES.filter(
@@ -113,7 +116,8 @@ export function useVisibleInvoiceTypes() {
       can(type.permission) &&
       (type.key !== "ExportInvoice" || exportOn) &&
       !(laundryOn && LAUNDRY_HIDDEN.includes(type.key)) &&
-      !(realEstateOn && REAL_ESTATE_HIDDEN.includes(type.key)),
+      !(realEstateOn && REAL_ESTATE_HIDDEN.includes(type.key)) &&
+      !(carRentalOn && CAR_RENTAL_HIDDEN.includes(type.key)),
   ).map((type) =>
     // اللي يقدر ينشئ: شاشة الإنشاء على طول / غير كده: القايمة (عرض بس)
     type.newHref && can(type.createPermission) ? { ...type, href: type.newHref } : type,

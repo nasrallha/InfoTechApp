@@ -133,6 +133,8 @@ const MainLayout = ({
   const tailoringOn = useModule("tailoring");
   // المقاولات: العقود والمقايسات والمستخلصات (من غير كاشير ولا ورديات ولا خدمات ما بعد البيع)
   const contractingOn = useModule("contracting");
+  // تأجير السيارات: البيع بالفواتير بس (من غير كاشير ولا ورديات ولا عروض ولا مخازن ولا ما بعد البيع)
+  const carRentalOn = useModule("carRental");
   const simpleMode = laundryOn  //|| restaurantOn;
   // أنشطة من غير باركود (المطعم / المغسلة / تأجير العقارات - والمقاولات لما تتعمل):
   // إعدادات الباركود وطباعته مش ظاهرة
@@ -293,7 +295,8 @@ const MainLayout = ({
     // العروض والخصومات: في كل الأنشطة (والمغسلة كمان)
     // (تأجير العقارات: مفيش عروض ولا خصومات أصناف)
     // (المقاولات: مفيش عروض ولا خصومات)
-    !realEstateOn && !contractingOn &&
+    // (تأجير السيارات: مفيش عروض)
+    !realEstateOn && !contractingOn && !carRentalOn &&
       link("/promotions", <GiftOutlined />, "Promotions", "promotions.view"),
     // الفواتير: زر واحد يفتح نافذة لاختيار نوع الفاتورة (يظهر لو يقدر يفتح نوع واحد على الأقل)
     // (تأجير العقارات: الفواتير من العقود، والإشعارات لينك في مجموعته)
@@ -325,7 +328,7 @@ const MainLayout = ({
     // الكاشير والورديات
     // نظام المغسلة: الكاشير بيتفتح من نافذة المغسلة (استلام الملابس)
     // تأجير العقارات والخياط: مفيش كاشير ولا ورديات
-    !laundryOn && !realEstateOn && !tailoringOn && !contractingOn && link("/pos", <DesktopOutlined />, "Pos", "sales.pos"),
+    !laundryOn && !realEstateOn && !tailoringOn && !contractingOn && !carRentalOn && link("/pos", <DesktopOutlined />, "Pos", "sales.pos"),
     // الحجوزات (وحدة bookings - الكوافير / الحلاق / المساج)
     link("/bookings", <CalendarOutlined />, "Bookings", "bookings.view"),
     // تأجير السيارات (وحدة carRental): حالة السيارات والاستلام وسجل التأجير
@@ -341,7 +344,7 @@ const MainLayout = ({
           onClick: () => setLaundryOpen(true),
         }
       : null,
-    !realEstateOn && !tailoringOn && !contractingOn && (can("shifts.view") || can("sales.pos"))
+    !realEstateOn && !tailoringOn && !contractingOn && !carRentalOn && (can("shifts.view") || can("sales.pos"))
       ? link("/sales/shifts", <FieldTimeOutlined />, "Shifts")
       : null,
     // تأجير العقارات (وحدة realEstate): الوحدات والعقارات والملّاك ونماذج العقود
@@ -430,7 +433,7 @@ const MainLayout = ({
     // خدمات ما بعد البيع (وحدات الأنشطة): الأرقام التسلسلية، الضمان والصيانة،
     // الفنيون ومواعيدهم، عقود الصيانة الدورية
     // الخياط: مفيش خدمات ما بعد البيع (الخياطين في مجموعته)
-    group("afterSales", <ToolOutlined />, "AfterSales", tailoringOn || contractingOn ? [] : [
+    group("afterSales", <ToolOutlined />, "AfterSales", tailoringOn || contractingOn || carRentalOn ? [] : [
       // السيارات (وحدة vehicles - الورش)
       link("/vehicles", <CarOutlined />, "Vehicles", "vehicles.view"),
       link("/serials", <NumberOutlined />, "SerialSearch", "serials.view"),
@@ -479,7 +482,7 @@ const MainLayout = ({
     // المخزون: المستودعات، الأرصدة، التحويلات، الجرد
     // نظام المغسلة: مفيش مخازن
     // تأجير العقارات: مفيش مخزون ولا مستودعات
-    group("inventory", <InboxOutlined />, "Inventory", simpleMode || realEstateOn || contractingOn ? [] : [
+    group("inventory", <InboxOutlined />, "Inventory", simpleMode || realEstateOn || contractingOn || carRentalOn ? [] : [
       link("/inventory/stock", <BarChartOutlined />, "Stock", "stock.view"),
       // الصلاحية والدفعات (ميزة expiry): الصلاحية مقفولة لو الميزة مش في الباقة
       link(
