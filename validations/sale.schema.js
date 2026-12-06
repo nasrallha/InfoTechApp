@@ -263,4 +263,6 @@ export const saleBrowseSchema = z.object({
   categoryId: idField.optional(),
   page: z.number().int().min(1).max(10_000).default(1),
   pageSize: z.number().int().min(10).max(200).default(20),
+  // الأصناف السريعة (ظاهرة في شريطها) ← متتكررش في شبكة الأصناف
+  excludeIds: z.array(idField).max(50).default([]),
 });

@@ -148,6 +148,8 @@ export function useLaundryPos({
   initialOrders = [],
   // الطلب اللي بيتعدل (من شاشة الطلبات)
   editOrder = null,
+  // الأصناف السريعة (في شريط الكاشير) ← متتكررش في القطع
+  hiddenIds = [],
   items,
   setItems,
   setCustomerId,
@@ -724,12 +726,15 @@ export function useLaundryPos({
   // الأصناف السريعة (شريط الكاشير): القطعة ← نافذة خدماتها
   const pieceById = new Map((laundry?.items ?? []).map((i) => [i.productId, i]));
   const minPrice = (i) => Math.min(...i.prices.map((p) => p.price));
+  const pieces = (laundry?.items ?? []).filter(
+    (i) => !hiddenIds.includes(i.productId),
+  );
 
   const catalog = on && (
     <div className="pos-catalog">
       <div className="pos-grid">
-        {laundry.items.length ? (
-          laundry.items.map((i) => {
+        {pieces.length ? (
+          pieces.map((i) => {
             const min = Math.min(...i.prices.map((p) => p.price));
             return (
               <div

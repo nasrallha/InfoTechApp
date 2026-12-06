@@ -114,6 +114,8 @@ export function useRestaurantPos({
   shift,
   printSettings,
   categories = [],
+  // الأصناف السريعة (في شريط الكاشير) ← متتكررش في المنيو
+  hiddenIds = [],
   // إعادة طباعة فاتورة طلب مدفوع (الكاشير بيجيبها ويطبعها)
   reprintSale,
   // عميل جديد من الكاشير (بيظهر في القائمة على طول)
@@ -946,11 +948,15 @@ export function useRestaurantPos({
     const used = new Set((restaurant?.items ?? []).map((i) => i.categoryId));
     return categories.filter((c) => used.has(c.id));
   }, [restaurant, categories]);
+  // نص ثابت (مش مصفوفة جديدة كل رسم)
+  const hiddenKey = hiddenIds.join(",");
   const shown = useMemo(() => {
     // الفلترة وانت بتكتب (من أول حرف)
     const s = q.trim().toLowerCase();
+    const hidden = new Set(hiddenKey ? hiddenKey.split(",").map(Number) : []);
     return (restaurant?.items ?? []).filter(
       (i) =>
+        !hidden.has(i.productId) &&
         (cat === "all" || i.categoryId === cat) &&
         (!s ||
           [i.product.code, i.product.arName, i.product.enName].some((v) =>
@@ -959,7 +965,7 @@ export function useRestaurantPos({
               .includes(s),
           )),
     );
-  }, [restaurant, cat, q]);
+  }, [restaurant, cat, q, hiddenKey]);
 
   // الأصناف السريعة (شريط الكاشير): الصنف من المنيو بأحجامه وإضافاته
   const menuByProduct = useMemo(

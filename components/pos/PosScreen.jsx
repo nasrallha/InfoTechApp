@@ -287,6 +287,7 @@ export default function PosScreen({
 
   // وضع المغسلة: الكاشير بيبقى شاشة المغسلة (القطع، الطلبات، الجوال)
   const lp = useLaundryPos({
+    hiddenIds: quick.map((x) => x.id),
     laundry,
     initialOrders: laundryOrders,
     editOrder: laundryEdit,
@@ -301,6 +302,7 @@ export default function PosScreen({
 
   // وضع المطعم: نوع الطلب والمنيو والرسوم (كله على وردية الكاشير)
   const rp = useRestaurantPos({
+    hiddenIds: quick.map((x) => x.id),
     restaurant,
     items,
     setItems,
@@ -1401,7 +1403,11 @@ export default function PosScreen({
             </div>
           </>
         ) : (
-          <Catalog categories={categories} onPick={addFromTile} />
+          <Catalog
+            categories={categories}
+            hiddenIds={quick.map((x) => x.id)}
+            onPick={addFromTile}
+          />
         )}
 
         {/* ============ الأصناف السريعة: شريط تحت بعرض الشاشة (كل شاشات الكاشير) ============ */}
@@ -1664,7 +1670,8 @@ export default function PosScreen({
 // ============================================================
 // الأقسام والأصناف: الرئيسي ← الفرعي ← الأصناف (بالصور والأسعار)
 // ============================================================
-function Catalog({ categories, onPick }) {
+// hiddenIds: الأصناف السريعة (ظاهرة في الشريط تحت) ← متتكررش هنا
+function Catalog({ categories, hiddenIds = [], onPick }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
   const tAlerts = useTranslations("Alerts");
@@ -1683,6 +1690,8 @@ function Catalog({ categories, onPick }) {
   const [loading, setLoading] = useState(false);
   const req = useRef(0);
 
+  // نص ثابت (مش مصفوفة جديدة كل رسم) ← الشبكة تتحمّل تاني لما الأصناف السريعة تتغير بس
+  const hiddenKey = hiddenIds.join(",");
   const load = useCallback(
     async (p) => {
       const id = ++req.current;
@@ -1691,6 +1700,7 @@ function Catalog({ categories, onPick }) {
         categoryId,
         page: p,
         pageSize: PAGE_SIZE,
+        excludeIds: hiddenKey ? hiddenKey.split(",").map(Number) : [],
       });
       if (id !== req.current) return;
       setLoading(false);
@@ -1701,7 +1711,7 @@ function Catalog({ categories, onPick }) {
         p === 1 ? res.data.rows : [...prev, ...res.data.rows],
       );
     },
-    [categoryId, tAlerts],
+    [categoryId, hiddenKey, tAlerts],
   );
 
   useEffect(() => {

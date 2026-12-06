@@ -331,7 +331,7 @@ export async function searchSaleProducts(query, user, { models = false } = {}) {
 
 // تصفح: بحث + قسم (وأقسامه الفرعية) + صفحات
 export async function browseSaleProducts(
-  { q = "", categoryId, page = 1, pageSize = 20 },
+  { q = "", categoryId, page = 1, pageSize = 20, excludeIds = [] },
   user,
   { models = false } = {},
 ) {
@@ -348,6 +348,7 @@ export async function browseSaleProducts(
   const variantsOn = models && (await variantsEnabled());
   if (variantsOn) conditions.push(await modelHeadsWhere());
   if (ctx.available?.OR) conditions.push(ctx.available);
+  if (excludeIds.length) conditions.push({ id: { notIn: excludeIds } });
   const where = {
     isActive: true,
     ...(conditions.length ? { AND: conditions } : {}),
