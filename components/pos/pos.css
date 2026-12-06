@@ -585,3 +585,126 @@
     width: 100%;
   }
 }
+
+/* ---------- وضع الباركود: العمود الجانبي (الإجمالي والدفع والأزرار) ---------- */
+.pos-side {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  min-height: 0;
+  padding: 10px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.pos-side__sum .pos-sum__grand {
+  font-size: 30px;
+}
+/* أزرار الدفع: كبيرة وواضحة للتاتش */
+.scan-pay {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.scan-pay__btn {
+  height: 68px !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  background: var(--c-primary) !important;
+  touch-action: manipulation;
+}
+.scan-pay__btn .anticon {
+  font-size: 22px;
+}
+.scan-pay__btn:disabled {
+  opacity: 0.45;
+}
+.scan-pay__btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+.scan-pay__btn--cash {
+  background: var(--c-success) !important;
+}
+.scan-pay__btn--card {
+  background: var(--c-info) !important;
+}
+.scan-pay__btn--transfer {
+  background: var(--c-accent) !important;
+}
+.scan-pay__btn--multi {
+  background: var(--c-navy) !important;
+}
+/* النقدي: المستلم والباقي */
+.scan-cash {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid var(--c-success-border);
+  background: var(--c-success-soft);
+  border-radius: 12px;
+}
+.scan-cash__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 18px;
+}
+.scan-cash__label {
+  color: var(--c-text2);
+}
+.scan-cash__bills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.scan-cash__bills .ant-btn {
+  height: 48px;
+  font-weight: 700;
+}
+.scan-cash__change {
+  display: flex;
+  justify-content: space-between;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--c-success-text);
+}
+.scan-pay__done {
+  height: 60px !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  background: var(--c-success) !important;
+  border-color: var(--c-success) !important;
+}
+/* تعليق / معاينة / خصم / بند حر / مسح: أزرار كبيرة */
+.pos-side__actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pos-side__actions .ant-btn {
+  width: 100%;
+  height: 54px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.pos-side__quick {
+  border-top: 1px dashed var(--c-border);
+  padding-top: 10px;
+}
+.pos-side__quick .pos-quick__tile {
+  min-height: 80px;
+}
+@media (max-width: 900px) {
+  .pos-side {
+    width: 100%;
+  }
+}
+

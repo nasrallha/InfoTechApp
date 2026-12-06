@@ -80,6 +80,9 @@ import {
   OpenShiftModal,
 } from "@/components/sales/ShiftModals";
 import PayModal from "./PayModal";
+import ScanPay from "./ScanPay";
+import PosFreeLine from "./PosFreeLine";
+import { isFreeLine } from "@/lib/free-line";
 import {
   editLines,
   isEditableOrder,
@@ -432,6 +435,18 @@ export default function PosScreen({
           options?.batch ?? null,
         );
 
+  // البند الحر: سطر جديد دايماً (بوصفه وسعره) على صنف البند الحر الداخلي
+  const addFreeLine = (product, { name, price, qty }) => {
+    const line = {
+      ...lineFromProduct(product, product.units[0].unit.id, qty, price),
+      arName: name || product.arName,
+      enName: name || product.enName,
+    };
+    setLastKey(line.key);
+    setItems((prev) => [...prev, line]);
+    focusSearch();
+  };
+
   // من كارت الصنف: لو له أكثر من وحدة نسأل عن الوحدة
   const addFromTile = (product) => {
     if (product.sizePick) return setSizePick(product.sizePick);
@@ -544,31 +559,51 @@ export default function PosScreen({
     };
   };
 
-  const openPay = async () => {
-    if (!items.length) return;
-    if (!shift) return message.warning(t("OpenShiftFirst"));
+  // فحوصات قبل الدفع (نافذة الدفع والدفع المباشر): true = جاهز
+  const readyToPay = () => {
+    if (!items.length) return false;
+    if (!shift) {
+      message.warning(t("OpenShiftFirst"));
+      return false;
+    }
     // المغسلة: القطع الجديدة لازم لها جوال العميل
     const laundryErr = lp.on ? lp.customerError() : null;
-    if (laundryErr) return message.warning(laundryErr);
+    if (laundryErr) {
+      message.warning(laundryErr);
+      return false;
+    }
     // المطعم: نوع الطلب وبياناته (التطبيق / رقم الطاولة)
     const restErr = rp.on ? rp.validate() : null;
-    if (restErr) return message.warning(restErr);
-    if (items.some((l) => !(l.qty > 0)))
-      return message.warning(t("QtyRequired"));
+    if (restErr) {
+      message.warning(restErr);
+      return false;
+    }
+    if (items.some((l) => !(l.qty > 0))) {
+      message.warning(t("QtyRequired"));
+      return false;
+    }
     // الوحدة متقبلش كسور (حبة) والكمية فيها كسر
     const badQty = items.find((l) => lineQtyProblem(l));
-    if (badQty)
-      return message.warning(
+    if (badQty) {
+      message.warning(
         `${tAlerts(qtyProblemKey(lineQtyProblem(badQty)))}: ${nameOf(badQty)}`,
       );
+      return false;
+    }
     // الأرقام التسلسلية ناقصة (الإلزام مفعّل) ← نفتح نافذة أول سطر ناقص
     const short = items.find((l) =>
       serialsShort(l, factorOfLine(l), serialRequired),
     );
     if (short) {
       message.warning(tSerial("MissingForItem", { name: nameOf(short) }));
-      return setSerialKey(short.key);
+      setSerialKey(short.key);
+      return false;
     }
+    return true;
+  };
+
+  const openPay = async () => {
+    if (!readyToPay()) return;
     // المغسلة: العميل عنده رصيد اشتراك ← يتخصم تلقائي (والمكافأة خصم)
     if (lp.on) {
       const plan = await lp.prepareWallet({
@@ -628,6 +663,8 @@ export default function PosScreen({
           items: items.map((l) => ({
             productId: l.productId,
             unitId: l.unitId,
+            // البند الحر: الوصف اسم السطر
+            ...(isFreeLine(l) ? { name: l.arName?.trim() || null } : {}),
             qty: Number(l.qty),
             price: Number(l.price) || 0,
             discountType: l.discountType,
@@ -746,6 +783,96 @@ export default function PosScreen({
       /* المتصفح لا يدعم */
     }
   };
+
+
+  // وضع الباركود (الأصناف مخفية من الإعدادات): السلة بالعرض كله، والملخص والدفع والأزرار على الجنب
+  const scanMode = !lp.on && !rp.on && !showCatalog;
+  // ملخص الفاتورة (تحت السلة، أو فوق العمود الجانبي في وضع الباركود)
+  const sumBlock = (
+            <div className="pos-sum">
+              <div>
+                <span>
+                  {t("Items")}: {lines.length} · {t("Pieces")}:{" "}
+                  {Number(count.toFixed(3))}
+                </span>
+                <bdi>{money(totals.subtotal)}</bdi>
+              </div>
+              {invoicePromo && (
+                <div style={{ color: C.magenta }}>
+                  <span>
+                    <GiftOutlined /> {nameOf(invoicePromo)}
+                  </span>
+                  <bdi>
+                    {invoicePromo.discountType === "percent"
+                      ? `${invoicePromo.value}%`
+                      : money(invoicePromo.value)}
+                  </bdi>
+                </div>
+              )}
+              {totals.itemsDiscount + totals.invoiceDiscount > 0 && (
+                <div style={{ color: C.dangerText }}>
+                  <span>{tS("Discount")}</span>
+                  <bdi>
+                    -{money(totals.itemsDiscount + totals.invoiceDiscount)}
+                  </bdi>
+                </div>
+              )}
+              <div>
+                <span>{tS("NetBeforeTax")}</span>
+                <bdi>{money(totals.net)}</bdi>
+              </div>
+              <div>
+                <span>{tS("VAT")}</span>
+                <bdi>{money(totals.tax)}</bdi>
+              </div>
+              <div className="pos-sum__grand">
+                <span>{tS("Total")}</span>
+                <bdi>
+                  {money(totals.total)} {symbol}
+                </bdi>
+              </div>
+            </div>
+  );
+  // تعليق / معاينة / خصم / بند حر / مسح
+  const actionButtons = (
+    <>
+              <Button
+                icon={<PauseCircleOutlined />}
+                disabled={!items.length || lp.on}
+                onClick={hold}
+              >
+                {t("Hold")} (F4)
+              </Button>
+              <PreviewBeforeSave
+                kind="sale"
+                size="middle"
+                buildDoc={buildPreview}
+              />
+              <Button
+                icon={<TagOutlined />}
+                disabled={
+                  !items.length || !perms.discount || Boolean(invoicePromo)
+                }
+                onClick={() => setDiscountOpen(true)}
+              >
+                {tS("Discount")}
+              </Button>
+              <Popconfirm
+                title={t("ClearConfirm")}
+                onConfirm={clearCart}
+                disabled={!items.length}
+              >
+                <Button
+                  danger
+                  icon={<ClearOutlined />}
+                  disabled={!items.length}
+                >
+                  {t("Clear")}
+                </Button>
+              </Popconfirm>
+      {!lp.on && !rp.on && <PosFreeLine onAdd={addFreeLine} />}
+    </>
+  );
 
   return (
     <div className={`pos${rp.on ? " pos--restaurant" : ""}`}>
@@ -1151,85 +1278,12 @@ export default function PosScreen({
             )}
           </div>
 
+          {/* وضع الباركود: الملخص والدفع في العمود الجانبي */}
+          {!scanMode && (
           <div className="pos-cart__foot">
-            <div className="pos-sum">
-              <div>
-                <span>
-                  {t("Items")}: {lines.length} · {t("Pieces")}:{" "}
-                  {Number(count.toFixed(3))}
-                </span>
-                <bdi>{money(totals.subtotal)}</bdi>
-              </div>
-              {invoicePromo && (
-                <div style={{ color: C.magenta }}>
-                  <span>
-                    <GiftOutlined /> {nameOf(invoicePromo)}
-                  </span>
-                  <bdi>
-                    {invoicePromo.discountType === "percent"
-                      ? `${invoicePromo.value}%`
-                      : money(invoicePromo.value)}
-                  </bdi>
-                </div>
-              )}
-              {totals.itemsDiscount + totals.invoiceDiscount > 0 && (
-                <div style={{ color: C.dangerText }}>
-                  <span>{tS("Discount")}</span>
-                  <bdi>
-                    -{money(totals.itemsDiscount + totals.invoiceDiscount)}
-                  </bdi>
-                </div>
-              )}
-              <div>
-                <span>{tS("NetBeforeTax")}</span>
-                <bdi>{money(totals.net)}</bdi>
-              </div>
-              <div>
-                <span>{tS("VAT")}</span>
-                <bdi>{money(totals.tax)}</bdi>
-              </div>
-              <div className="pos-sum__grand">
-                <span>{tS("Total")}</span>
-                <bdi>
-                  {money(totals.total)} {symbol}
-                </bdi>
-              </div>
-            </div>
+            {sumBlock}
             <div className="pos-actions">
-              <Button
-                icon={<PauseCircleOutlined />}
-                disabled={!items.length || lp.on}
-                onClick={hold}
-              >
-                {t("Hold")} (F4)
-              </Button>
-              <PreviewBeforeSave
-                kind="sale"
-                size="middle"
-                buildDoc={buildPreview}
-              />
-              <Button
-                icon={<TagOutlined />}
-                disabled={
-                  !items.length || !perms.discount || Boolean(invoicePromo)
-                }
-                onClick={() => setDiscountOpen(true)}
-              >
-                {tS("Discount")}
-              </Button>
-              <Popconfirm
-                title={t("ClearConfirm")}
-                onConfirm={clearCart}
-                disabled={!items.length}
-              >
-                <Button
-                  danger
-                  icon={<ClearOutlined />}
-                  disabled={!items.length}
-                >
-                  {t("Clear")}
-                </Button>
-              </Popconfirm>
+              {actionButtons}
             </div>
             {/* المغسلة: طلب من غير فاتورة (العميل هيدفع وقت الاستلام) */}
             {lp.on && (
@@ -1281,6 +1335,7 @@ export default function PosScreen({
               {t("Pay")} (F9) — {money(totals.total)}
             </Button>
           </div>
+          )}
         </div>
 
         {/* ============ الأقسام والأصناف ============ */}
@@ -1288,13 +1343,28 @@ export default function PosScreen({
           lp.catalog
         ) : rp.on ? (
           rp.catalog
-        ) : !showCatalog ? (
-          quickItems.length > 0 && (
-            <div className="pos-quick-panel">
-              <div className="pos-quick-title">{t("QuickItems")}</div>
-              <QuickTiles items={quickItems} onPick={addFromTile} />
-            </div>
-          )
+        ) : scanMode ? (
+          // وضع الباركود: الإجمالي ← الدفع المباشر ← الأزرار ← الأصناف السريعة
+          <div className="pos-side">
+            <div className="pos-side__sum">{sumBlock}</div>
+            <ScanPay
+              methods={methods}
+              total={totals.total}
+              disabled={!items.length || !shift}
+              loading={paying}
+              printLabel={t(printSettings ? "CompleteAndPrint" : "Complete")}
+              ready={readyToPay}
+              onPay={pay}
+              onMulti={openPay}
+            />
+            <div className="pos-side__actions">{actionButtons}</div>
+            {quickItems.length > 0 && (
+              <div className="pos-side__quick">
+                <div className="pos-quick-title">{t("QuickItems")}</div>
+                <QuickTiles items={quickItems} onPick={addFromTile} />
+              </div>
+            )}
+          </div>
         ) : (
           <Catalog
             categories={categories}
