@@ -63,7 +63,7 @@ export default function ShiftPrint({ shift, company, settings }) {
           </>
         ) : (
           <>
-            {L("تقرير تسليم درج", "Drawer handover report")}{" "}
+            {L("تقرير تسليم وردية", "Shift handover report")}{" "}
             <bdi>{formatDocNo("shift", shift.number, shift.docCode)}</bdi>
           </>
         )}
