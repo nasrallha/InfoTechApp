@@ -33,43 +33,17 @@ export async function getPosSettings() {
   };
 }
 
-// شاشة الإعدادات: الإعدادات + أسماء الأصناف السريعة (الموقوف بيظهر عشان يتشال)
+// شاشة الإعدادات: عرض الأصناف بس (الأصناف السريعة من الكاشير نفسه)
 export async function getPosSettingsForm() {
   const s = await getPosSettings();
-  const rows = s.quickIds.length
-    ? await prisma.product.findMany({
-        where: { id: { in: s.quickIds } },
-        select: { id: true, code: true, arName: true, enName: true, isActive: true },
-      })
-    : [];
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  return {
-    showCatalog: s.showCatalog,
-    quickItems: s.quickIds.map((id) => byId.get(id)).filter(Boolean),
-  };
+  return { showCatalog: s.showCatalog };
 }
 
-export async function savePosSettings({ showCatalog, quickIds }) {
-  const ids = cleanIds(quickIds);
-  // الأصناف الموجودة بس (رقم صنف اتمسح بيتشال)
-  const found = ids.length
-    ? new Set(
-        (
-          await prisma.product.findMany({
-            where: { id: { in: ids } },
-            select: { id: true },
-          })
-        ).map((r) => r.id),
-      )
-    : new Set();
-  const data = {
-    posShowCatalog: showCatalog,
-    posQuickItems: ids.filter((id) => found.has(id)),
-  };
+export async function savePosSettings({ showCatalog }) {
   await prisma.systemSettings.upsert({
     where: { id: 1 },
-    create: { id: 1, ...data },
-    update: data,
+    create: { id: 1, posShowCatalog: showCatalog },
+    update: { posShowCatalog: showCatalog },
   });
   return getPosSettingsForm();
 }
@@ -94,26 +68,6 @@ export async function saveQuickItems(quickIds, user) {
     update: { posQuickItems: list },
   });
   return getPosQuickItems(user, list);
-}
-
-// الشاشة: اختيار صنف سريع (بحث بالكود أو الاسم أو الباركود)
-export async function searchQuickCandidates(q) {
-  const s = q.trim();
-  if (!s) return [];
-  return prisma.product.findMany({
-    where: {
-      isActive: true,
-      OR: [
-        { code: { contains: s } },
-        { arName: { contains: s } },
-        { enName: { contains: s } },
-        { productUnits: { some: { barcode: s } } },
-      ],
-    },
-    orderBy: { arName: "asc" },
-    take: 20,
-    select: { id: true, code: true, arName: true, enName: true, isActive: true },
-  });
 }
 
 // الكاشير: الأصناف السريعة بسعر ورصيد فرع المستخدم (النشطة والمتاحة في الفرع بس)
