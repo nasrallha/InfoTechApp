@@ -708,3 +708,33 @@
   }
 }
 
+/* عنوان الأصناف السريعة + زرار التعديل */
+.pos-quick-title--edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* نافذة تعديل الأصناف السريعة */
+.quick-edit__results {
+  max-height: 240px;
+  overflow: auto;
+  margin-bottom: 10px;
+  padding: 4px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.quick-edit__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--c-border);
+}
+.quick-edit__btns {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+

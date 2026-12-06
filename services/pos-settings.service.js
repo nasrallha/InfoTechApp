@@ -74,6 +74,28 @@ export async function savePosSettings({ showCatalog, quickIds }) {
   return getPosSettingsForm();
 }
 
+// من الكاشير نفسه: الأصناف السريعة بس ← ترجع بسعر ورصيد فرع المستخدم
+export async function saveQuickItems(quickIds, user) {
+  const ids = cleanIds(quickIds);
+  const found = ids.length
+    ? new Set(
+        (
+          await prisma.product.findMany({
+            where: { id: { in: ids } },
+            select: { id: true },
+          })
+        ).map((r) => r.id),
+      )
+    : new Set();
+  const list = ids.filter((id) => found.has(id));
+  await prisma.systemSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1, posQuickItems: list },
+    update: { posQuickItems: list },
+  });
+  return getPosQuickItems(user, list);
+}
+
 // الشاشة: اختيار صنف سريع (بحث بالكود أو الاسم أو الباركود)
 export async function searchQuickCandidates(q) {
   const s = q.trim();

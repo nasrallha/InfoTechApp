@@ -20,6 +20,7 @@ import {
   CalendarOutlined,
   ClearOutlined,
   DeleteOutlined,
+  EditOutlined,
   FullscreenOutlined,
   HistoryOutlined,
   LockOutlined,
@@ -82,6 +83,7 @@ import {
 import PayModal from "./PayModal";
 import ScanPay from "./ScanPay";
 import PosFreeLine from "./PosFreeLine";
+import QuickItemsEditor from "./QuickItemsEditor";
 import { isFreeLine } from "@/lib/free-line";
 import {
   editLines,
@@ -254,6 +256,9 @@ export default function PosScreen({
   const [discountOpen, setDiscountOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+  // الأصناف السريعة: الكاشير بيعدّلها من الشاشة نفسها (زرار ✎ جنب العنوان)
+  const [quick, setQuick] = useState(quickItems);
+  const [quickEdit, setQuickEdit] = useState(false);
   const [unitPick, setUnitPick] = useState(null);
   // المقاسات (وحدة variants): رقم الموديل اللي شبكة مقاساته مفتوحة
   const [sizePick, setSizePick] = useState(null);
@@ -1358,23 +1363,45 @@ export default function PosScreen({
               onMulti={openPay}
             />
             <div className="pos-side__actions">{actionButtons}</div>
-            {quickItems.length > 0 && (
-              <div className="pos-side__quick">
-                <div className="pos-quick-title">{t("QuickItems")}</div>
-                <QuickTiles items={quickItems} onPick={addFromTile} />
-              </div>
-            )}
+            <div className="pos-side__quick">
+              <QuickTitle onEdit={() => setQuickEdit(true)} />
+              {quick.length > 0 ? (
+                <QuickTiles items={quick} onPick={addFromTile} />
+              ) : (
+                <Button
+                  block
+                  size="large"
+                  icon={<PlusOutlined />}
+                  onClick={() => setQuickEdit(true)}
+                >
+                  {t("AddQuickItems")}
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
           <Catalog
             categories={categories}
-            quickItems={quickItems}
+            quickItems={quick}
+            onEditQuick={() => setQuickEdit(true)}
             onPick={addFromTile}
           />
         )}
       </div>
 
       {/* ============ النوافذ ============ */}
+      {quickEdit && (
+        <QuickItemsEditor
+          open
+          items={quick}
+          onClose={() => setQuickEdit(false)}
+          onSaved={(list) => {
+            setQuick(list);
+            setQuickEdit(false);
+            focusSearch();
+          }}
+        />
+      )}
       {lp.modals}
       {rp.modals}
       {returnOpen && (
@@ -1601,7 +1628,7 @@ export default function PosScreen({
 // ============================================================
 // الأقسام والأصناف: الرئيسي ← الفرعي ← الأصناف (بالصور والأسعار)
 // ============================================================
-function Catalog({ categories, quickItems = [], onPick }) {
+function Catalog({ categories, quickItems = [], onEditQuick, onPick }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
   const tAlerts = useTranslations("Alerts");
@@ -1668,12 +1695,13 @@ function Catalog({ categories, quickItems = [], onPick }) {
   return (
     <div className="pos-catalog">
       {/* الأصناف السريعة فوق الأقسام */}
-      {quickItems.length > 0 && (
-        <div className="pos-quick-strip">
-          <div className="pos-quick-title">{t("QuickItems")}</div>
+      {/* فاضية: العنوان وزرار التعديل بس (عشان الكاشير يضيف) */}
+      <div className="pos-quick-strip">
+        <QuickTitle onEdit={onEditQuick} />
+        {quickItems.length > 0 && (
           <QuickTiles items={quickItems} onPick={onPick} />
-        </div>
-      )}
+        )}
+      </div>
       <div className="pos-cats">
         {catTile(null, !mainId, () => {
           setMainId(null);
@@ -1780,6 +1808,21 @@ function QuickTiles({ items, onPick }) {
           <span className="pos-quick__price">{money(p.units[0].price)}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+// عنوان «أصناف سريعة» + زرار التعديل (الكاشير بيضيف ويشيل بنفسه)
+function QuickTitle({ onEdit }) {
+  const t = useTranslations("Pos");
+  return (
+    <div className="pos-quick-title pos-quick-title--edit">
+      <span>{t("QuickItems")}</span>
+      {onEdit && (
+        <Button size="small" icon={<EditOutlined />} onClick={onEdit}>
+          {t("EditQuickItems")}
+        </Button>
+      )}
     </div>
   );
 }
