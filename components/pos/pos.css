@@ -831,3 +831,85 @@
   margin-top: 8px;
 }
 
+/* ---------- وضع عرض الأصناف (كل شاشات الكاشير): السلة بالطول كله،
+   والأصناف السريعة تحت الأصناف بس، وسطر السلة في صف واحد مضغوط ---------- */
+@media (min-width: 901px) {
+  .pos-body:not(.is-scan) {
+    grid-template-columns: min(620px, 48vw) minmax(0, 1fr);
+  }
+  .pos-body:not(.is-scan) > .pos-cart {
+    grid-row: 1 / span 2;
+  }
+  .pos-body:not(.is-scan) .pos-quick-bar {
+    grid-column: 2;
+  }
+  /* السطر: الصنف | الكمية والوحدة والسعر والحذف | الإجمالي */
+  .pos-body:not(.is-scan) .pos-line {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 5px 8px;
+    margin-bottom: 4px;
+  }
+  .pos-body:not(.is-scan) .pos-line__controls {
+    grid-column: auto;
+    order: 1;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  /* المطعم / المغسلة: وصف الحجم والإضافات جوه السطر ← يلف */
+  .pos-body:not(.is-scan) .pos-line__controls:has(> .pos-line__meta) {
+    flex-wrap: wrap;
+  }
+  .pos-body:not(.is-scan) .pos-line__total {
+    order: 2;
+    min-width: 64px;
+    font-size: 14px;
+  }
+  .pos-body:not(.is-scan) .pos-line__name {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .pos-body:not(.is-scan) .pos-line__meta {
+    font-size: 11px;
+  }
+  .pos-body:not(.is-scan) .pos-line__spacer {
+    display: none;
+  }
+  .pos-body:not(.is-scan) .pos-qty {
+    gap: 4px;
+  }
+  /* الزيادة والنقص: كبار للتاتش (أهم حاجة في السطر) */
+  .pos-body:not(.is-scan) .pos-qty .ant-btn {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 10px !important;
+  }
+  .pos-body:not(.is-scan) .pos-qty .ant-btn .anticon {
+    font-size: 17px;
+  }
+  .pos-body:not(.is-scan) .pos-qty .ant-input-number {
+    width: 56px;
+    height: 42px;
+  }
+  .pos-body:not(.is-scan) .pos-qty .ant-input-number-input {
+    font-size: 16px;
+  }
+  .pos-body:not(.is-scan) .pos-line__unit {
+    width: 72px;
+  }
+  /* السعر */
+  .pos-body:not(.is-scan) .pos-line__controls > .ant-input-number {
+    width: 72px !important;
+  }
+  /* الحذف: أيقونة بس */
+  .pos-body:not(.is-scan) .pos-line__delete {
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+  }
+  .pos-body:not(.is-scan) .pos-line__delete > span:not(.anticon) {
+    display: none;
+  }
+}
+
