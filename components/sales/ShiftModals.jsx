@@ -350,6 +350,8 @@ export function CloseShiftModal({ shiftId, open, onClose, onClosed }) {
   const [data, setData] = useState(null);
   const [den, setDen] = useState(emptyDen);
   const [card, setCard] = useState(null);
+  // إجمالي النقدية مكتوب مرة واحدة (بديل الفئات): null = متكتبش
+  const [cashTotal, setCashTotal] = useState(null);
   const [deposited, setDeposited] = useState(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -364,6 +366,7 @@ export function CloseShiftModal({ shiftId, open, onClose, onClosed }) {
     setData(null);
     setDen(emptyDen());
     setCard(null);
+    setCashTotal(null);
     setDeposited(null);
     getShiftAction(shiftId).then((res) => {
       if (!alive) return;
@@ -380,14 +383,20 @@ export function CloseShiftModal({ shiftId, open, onClose, onClosed }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, shiftId]);
 
-  const counted = round(
+  const denTotal = round(
     DENOMINATIONS.reduce((s, d) => s + d * (den[d] || 0), 0) + (den.coins || 0),
     decimals,
   );
+  // المعدود: من الفئات لو اتكتب فيها حاجة، وإلا الإجمالي المكتوب (null = لسه متعدّش)
+  const byDen = denTotal > 0;
+  const countedOrNull = byDen ? denTotal : cashTotal;
+  const counted = countedOrNull ?? 0;
   const blind = data?.blind;
   const expected = data?.summary.expectedCash;
   const diff =
-    blind || expected == null ? null : round(counted - expected, decimals);
+    blind || expected == null || countedOrNull == null
+      ? null
+      : round(counted - expected, decimals);
   const cardExpected = data?.summary.cardExpected;
   const cardDiff =
     blind || card == null || cardExpected == null
@@ -397,14 +406,20 @@ export function CloseShiftModal({ shiftId, open, onClose, onClosed }) {
   const left = round(counted - dep, decimals);
 
   const submit = async () => {
+    // ممنوع الإغلاق من غير عدّ (بالفئات أو الإجمالي)
+    if (countedOrNull == null)
+      return message.error(tAlerts("CashCountRequired"));
     if (dep > counted) return message.error(tAlerts("DepositExceedsCash"));
     setSaving(true);
-    const denominations = Object.fromEntries(
-      [...DENOMINATIONS.map(String), "coins"].map((k) => [k, den[k] || 0]),
-    );
+    const denominations = byDen
+      ? Object.fromEntries(
+          [...DENOMINATIONS.map(String), "coins"].map((k) => [k, den[k] || 0]),
+        )
+      : undefined;
     const res = await closeShiftAction({
       id: shiftId,
       denominations,
+      countedCash: byDen ? undefined : cashTotal,
       cardCounted: card,
       depositedCash: dep,
       notes,
@@ -459,6 +474,20 @@ export function CloseShiftModal({ shiftId, open, onClose, onClosed }) {
               />
             )}
             <DenominationCounter value={den} onChange={setDen} />
+            {/* أو الإجمالي مرة واحدة (بيتقفل لو الفئات فيها حاجة) */}
+            <div className="mb-1 mt-3">{t("CashTotal")}</div>
+            <InputNumber
+              size="large"
+              style={{ width: "100%" }}
+              min={0}
+              precision={decimals}
+              suffix={symbol}
+              disabled={byDen}
+              value={byDen ? denTotal : cashTotal}
+              placeholder={t("CashTotalHint")}
+              onFocus={(e) => e.target.select()}
+              onChange={(v) => setCashTotal(v)}
+            />
             {diff != null && (
               <Alert
                 className="mt-2"

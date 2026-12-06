@@ -244,10 +244,14 @@ export const closeShiftSchema = z
     depositedCash: amountField.default(0),
     notes: optionalText(500),
   })
-  .refine((d) => d.denominations || d.countedCash != null, {
-    message: "RequiredField",
-    path: ["countedCash"],
-  });
+  // لازم النقدية المعدودة تتكتب (فئات فيها حاجة أو إجمالي، حتى لو صفر مكتوب)
+  // من غيرها الدرج كان بيتقفل بصفر والمتوقع كله عجز
+  .refine(
+    (d) =>
+      d.countedCash != null ||
+      Object.values(d.denominations ?? {}).some((v) => Number(v) > 0),
+    { message: "CashCountRequired", path: ["countedCash"] },
+  );
 
 // ------------------------------------------------------------
 // الأصناف في شاشات البيع
