@@ -1352,21 +1352,23 @@ export default function PosScreen({
         ) : rp.on ? (
           rp.catalog
         ) : scanMode ? (
-          // وضع الباركود: الإجمالي ← الدفع المباشر ← الأزرار ← الأصناف السريعة
-          <div className="pos-side">
-            <div className="pos-side__sum">{sumBlock}</div>
-            <ScanPay
-              methods={methods}
-              total={totals.total}
-              disabled={!items.length || !shift}
-              loading={paying}
-              printLabel={t(printSettings ? "CompleteAndPrint" : "Complete")}
-              ready={readyToPay}
-              onPay={pay}
-              onMulti={openPay}
-            />
-            <div className="pos-side__actions">{actionButtons}</div>
-            <div className="pos-side__quick">
+          // وضع الباركود: الإجمالي ← الدفع المباشر ← الأزرار (والأصناف السريعة شريط تحت بعرض الشاشة)
+          <>
+            <div className="pos-side">
+              <div className="pos-side__sum">{sumBlock}</div>
+              <ScanPay
+                methods={methods}
+                total={totals.total}
+                disabled={!items.length || !shift}
+                loading={paying}
+                printLabel={t(printSettings ? "CompleteAndPrint" : "Complete")}
+                ready={readyToPay}
+                onPay={pay}
+                onMulti={openPay}
+              />
+              <div className="pos-side__actions">{actionButtons}</div>
+            </div>
+            <div className="pos-quick-bar">
               <QuickTitle onEdit={() => setQuickEdit(true)} />
               {quick.length > 0 ? (
                 <QuickTiles items={quick} onPick={addFromTile} />
@@ -1381,7 +1383,7 @@ export default function PosScreen({
                 </Button>
               )}
             </div>
-          </div>
+          </>
         ) : (
           <Catalog
             categories={categories}

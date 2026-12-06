@@ -562,6 +562,20 @@
   width: auto;
   max-width: none;
 }
+/* الشاشة الكبيرة: السلة | العمود الجانبي، وتحتهم شريط الأصناف السريعة بالعرض كله */
+@media (min-width: 901px) {
+  .pos-body.is-scan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(440px, 40vw, 660px);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .pos-body.is-scan .pos-side {
+    width: auto;
+  }
+  .pos-body.is-scan .pos-quick-bar {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 901px) {
   /* البحث جنب العميل */
   .pos-body.is-scan .pos-cart__head {
@@ -718,25 +732,30 @@
   font-weight: 700;
   border-radius: 10px;
 }
-.pos-side__quick {
-  padding: 10px;
+/* الأصناف السريعة: شريط تحت بعرض الشاشة كلها (من غير سكرول) */
+.pos-quick-bar {
+  padding: 8px 10px;
   border-radius: 12px;
   background: var(--c-info-soft);
   border: 1px solid var(--c-border);
 }
-/* الأصناف السريعة في العمود: أزرار كبيرة بخلفية */
-.pos-side__quick .pos-quick {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
+.pos-quick-bar .pos-quick {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
 }
-.pos-side__quick .pos-quick__tile {
-  min-height: 100px;
+.pos-quick-bar .pos-quick__tile {
+  min-height: 58px;
+  padding: 4px 6px;
+  gap: 2px;
 }
-.pos-side__quick .pos-quick__name {
-  font-size: 17px;
+.pos-quick-bar .pos-quick__name {
+  font-size: 15px;
 }
-.pos-side__quick .pos-quick__price {
-  font-size: 18px;
+.pos-quick-bar .pos-quick__price {
+  font-size: 15px;
+}
+.pos-quick-bar .pos-quick-title {
+  margin-bottom: 6px;
 }
 @media (max-width: 900px) {
   .pos-side {
