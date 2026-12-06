@@ -69,3 +69,14 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
+/* تسجيل الخروج: زرار كبير في آخر القائمة الجانبية */
+.sider-logout {
+  padding: 12px;
+}
+.sider-logout__btn {
+  height: 48px !important;
+  font-weight: 700;
+  border-radius: 10px !important;
+}
+

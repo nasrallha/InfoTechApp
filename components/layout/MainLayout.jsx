@@ -69,6 +69,7 @@ import { useLocale, useTranslations } from "next-intl";
 import UserAvatar from "./UserAvatar";
 import BranchSwitcher from "./BranchSwitcher";
 import { BranchListContext } from "./BranchList";
+import SiderLogout from "./SiderLogout";
 import HeaderMenu from "./HeaderMenu";
 import NotificationBell from "./NotificationBell";
 import InvoiceTypePicker, {
@@ -691,6 +692,8 @@ const MainLayout = ({
           onClick={closeOnMobile}
           items={menuItems}
         />
+        {/* تسجيل الخروج: زرار كبير في آخر القائمة (غير النقاط الثلاث) */}
+        <SiderLogout collapsed={collapsed} />
         {/* تنفيذ: تكنولوجيا المعلومات */}
         <PoweredBy vendor={vendor} variant="sider" collapsed={collapsed} />
       </Sider>
