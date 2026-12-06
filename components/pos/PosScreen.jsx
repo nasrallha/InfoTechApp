@@ -176,6 +176,9 @@ export default function PosScreen({
   laundryEdit = null,
   // المطعم (وحدة restaurant): المنيو بأحجامه وإضافاته والتطبيقات والسائقين والرسوم
   restaurant = null,
+  // عرض الأصناف بالأقسام (false ← وضع الباركود: السلة بالعرض كله) + الأصناف السريعة
+  showCatalog = true,
+  quickItems = [],
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -887,7 +890,10 @@ export default function PosScreen({
         </Link>
       </div>
 
-      <div className="pos-body">
+      {/* وضع الباركود (الأصناف مخفية من الإعدادات): السلة بالعرض كله + الأصناف السريعة على الجنب */}
+      <div
+        className={`pos-body${!lp.on && !rp.on && !showCatalog ? " is-scan" : ""}`}
+      >
         {/* ============ السلة ============ */}
         <div className="pos-cart">
           <div className="pos-cart__head">
@@ -1282,8 +1288,19 @@ export default function PosScreen({
           lp.catalog
         ) : rp.on ? (
           rp.catalog
+        ) : !showCatalog ? (
+          quickItems.length > 0 && (
+            <div className="pos-quick-panel">
+              <div className="pos-quick-title">{t("QuickItems")}</div>
+              <QuickTiles items={quickItems} onPick={addFromTile} />
+            </div>
+          )
         ) : (
-          <Catalog categories={categories} onPick={addFromTile} />
+          <Catalog
+            categories={categories}
+            quickItems={quickItems}
+            onPick={addFromTile}
+          />
         )}
       </div>
 
@@ -1514,7 +1531,7 @@ export default function PosScreen({
 // ============================================================
 // الأقسام والأصناف: الرئيسي ← الفرعي ← الأصناف (بالصور والأسعار)
 // ============================================================
-function Catalog({ categories, onPick }) {
+function Catalog({ categories, quickItems = [], onPick }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
   const tAlerts = useTranslations("Alerts");
@@ -1580,6 +1597,13 @@ function Catalog({ categories, onPick }) {
 
   return (
     <div className="pos-catalog">
+      {/* الأصناف السريعة فوق الأقسام */}
+      {quickItems.length > 0 && (
+        <div className="pos-quick-strip">
+          <div className="pos-quick-title">{t("QuickItems")}</div>
+          <QuickTiles items={quickItems} onPick={onPick} />
+        </div>
+      )}
       <div className="pos-cats">
         {catTile(null, !mainId, () => {
           setMainId(null);
@@ -1662,6 +1686,30 @@ function Catalog({ categories, onPick }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// ============================================================
+// الأصناف السريعة (من الإعدادات): أزرار بالاسم والسعر
+// ============================================================
+function QuickTiles({ items, onPick }) {
+  const locale = useLocale();
+  const { amount: money } = useCurrency();
+  const nameOf = (x) => (locale === "ar" ? x.arName : x.enName) || x.arName;
+  return (
+    <div className="pos-quick">
+      {items.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          className="pos-quick__tile"
+          onClick={() => onPick(p)}
+        >
+          <span className="pos-quick__name">{nameOf(p)}</span>
+          <span className="pos-quick__price">{money(p.units[0].price)}</span>
+        </button>
+      ))}
     </div>
   );
 }

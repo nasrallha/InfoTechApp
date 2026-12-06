@@ -24,6 +24,7 @@ import {
 import NoAccess from "@/components/common/NoAccess";
 import { getRestaurantPosCatalog } from "@/services/restaurant-pos.service";
 import FullPageLoader from "@/components/common/FullPageLoader";
+import { getPosQuickItems, getPosSettings } from "@/services/pos-settings.service";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("sales.pos");
@@ -79,6 +80,12 @@ async function Content({ searchParams }) {
   // المطعم (وحدة restaurant): الكاشير بالمنيو (الأحجام والإضافات والتطبيقات والرسوم)
   const restaurant =
     restaurantOn ? await getRestaurantPosCatalog(user) : null;
+  // عرض الأصناف أو وضع الباركود + الأصناف السريعة (مش للمطعم والمغسلة: ليهم شاشتهم)
+  const posSettings =
+    restaurantOn || laundryOn
+      ? { showCatalog: true, quickIds: [] }
+      : await getPosSettings();
+  const quickItems = await getPosQuickItems(user, posSettings.quickIds);
 
   return (
     <PosScreen
@@ -111,6 +118,8 @@ async function Content({ searchParams }) {
       laundryOrders={laundryOrders}
       laundryEdit={laundryEdit}
       restaurant={restaurant}
+      showCatalog={posSettings.showCatalog}
+      quickItems={quickItems}
     />
   );
 }

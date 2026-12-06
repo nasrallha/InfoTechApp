@@ -38,6 +38,7 @@ import {
   HourglassOutlined,
   BankOutlined,
   QuestionCircleOutlined,
+  DesktopOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
@@ -46,6 +47,7 @@ import PageHeader from "@/components/common/PageHeader";
 import { useCan, useModule, useModuleSettings, useNoBarcode } from "@/components/auth/AuthProvider";
 import { setFreeLinesAction } from "@/actions/free-line.actions";
 import ShiftSettingsCard from "./ShiftSettingsCard";
+import PosSettingsCard from "./PosSettingsCard";
 import ModulesCard from "./ModulesCard";
 import { saveSystemSettingsAction } from "@/actions/system-settings.actions";
 import { STAFF_TITLES, TAX_MODES } from "@/validations/system-settings.schema";
@@ -56,6 +58,8 @@ import { actionErrorText } from "@/components/common/actionError";
 export default function SystemSettingsForm({
   settings,
   shiftSettings = null,
+  // شاشة الكاشير: عرض الأصناف + الأصناف السريعة (null = النشاط من غير كاشير بالأصناف)
+  posSettings = null,
   modules = null, // وضع القاعدة الواحدة: وحدات النشاط { enabled, fromEnv }
   canEdit,
   bookingCode = "main",
@@ -356,6 +360,15 @@ export default function SystemSettingsForm({
             <ShiftSettingsCard
               initial={shiftSettings}
               title={section(<FieldTimeOutlined />, t("ShiftSettings"))}
+            />
+          )}
+
+          {/* ============ شاشة الكاشير: عرض الأصناف والأصناف السريعة ============ */}
+          {posSettings && (
+            <PosSettingsCard
+              initial={posSettings}
+              canEdit={canEdit}
+              title={section(<DesktopOutlined />, t("PosSettings"))}
             />
           )}
 
