@@ -721,6 +721,10 @@ export function useLaundryPos({
     </>
   );
 
+  // الأصناف السريعة (شريط الكاشير): القطعة ← نافذة خدماتها
+  const pieceById = new Map((laundry?.items ?? []).map((i) => [i.productId, i]));
+  const minPrice = (i) => Math.min(...i.prices.map((p) => p.price));
+
   const catalog = on && (
     <div className="pos-catalog">
       <div className="pos-grid">
@@ -869,6 +873,15 @@ export function useLaundryPos({
 
   return {
     on,
+    hasProduct: (productId) => pieceById.has(productId),
+    pickProduct: (productId) => {
+      const i = pieceById.get(productId);
+      if (i) setPicking({ item: i, key: null, line: null });
+    },
+    quickPrice: (productId) => {
+      const i = pieceById.get(productId);
+      return i ? `${t("FromPrice")} ${money(minPrice(i))}` : "";
+    },
     editing,
     saveEdit,
     walletBalance,

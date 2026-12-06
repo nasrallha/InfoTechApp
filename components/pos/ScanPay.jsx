@@ -32,6 +32,8 @@ const ICON = {
 // onPay({ payments, tendered }) | onMulti()
 // ============================================================
 export default function ScanPay({
+  // compact: تحت السلة (وضع عرض الأصناف) - 3 في الصف وأقصر
+  compact = false,
   methods,
   total,
   disabled,
@@ -142,7 +144,7 @@ export default function ScanPay({
   }
 
   return (
-    <div className="scan-pay">
+    <div className={`scan-pay${compact ? " scan-pay--compact" : ""}`}>
       {methods.map((m) => (
         <Button
           key={m.id}

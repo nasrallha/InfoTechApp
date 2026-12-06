@@ -961,6 +961,17 @@ export function useRestaurantPos({
     );
   }, [restaurant, cat, q]);
 
+  // الأصناف السريعة (شريط الكاشير): الصنف من المنيو بأحجامه وإضافاته
+  const menuByProduct = useMemo(
+    () => new Map((restaurant?.items ?? []).map((i) => [i.productId, i])),
+    [restaurant],
+  );
+  const hasProduct = (productId) => menuByProduct.has(productId);
+  const pickProduct = (productId) => {
+    const i = menuByProduct.get(productId);
+    if (i) pickItem(i);
+  };
+
   const tilePrice = (i) => {
     const prices = i.sizes.length ? i.sizes.map((s) => s.price) : [i.price];
     const min = Math.min(
@@ -1107,6 +1118,12 @@ export function useRestaurantPos({
     head,
     catalog,
     modals,
+    hasProduct,
+    pickProduct,
+    quickPrice: (productId) => {
+      const i = menuByProduct.get(productId);
+      return i ? tilePrice(i) : "";
+    },
     renderLine,
     feeLines,
     checkoutPayload,

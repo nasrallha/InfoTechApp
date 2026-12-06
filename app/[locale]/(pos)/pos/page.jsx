@@ -80,11 +80,11 @@ async function Content({ searchParams }) {
   // المطعم (وحدة restaurant): الكاشير بالمنيو (الأحجام والإضافات والتطبيقات والرسوم)
   const restaurant =
     restaurantOn ? await getRestaurantPosCatalog(user) : null;
-  // عرض الأصناف أو وضع الباركود + الأصناف السريعة (مش للمطعم والمغسلة: ليهم شاشتهم)
+  // عرض الأصناف أو وضع الباركود + الأصناف السريعة (كل شاشات الكاشير)
+  // المطعم والمغسلة: الأصناف ظاهرة دايماً (المنيو / القطع)
+  const saved = await getPosSettings();
   const posSettings =
-    restaurantOn || laundryOn
-      ? { showCatalog: true, quickIds: [] }
-      : await getPosSettings();
+    restaurantOn || laundryOn ? { ...saved, showCatalog: true } : saved;
   const quickItems = await getPosQuickItems(user, posSettings.quickIds);
 
   return (

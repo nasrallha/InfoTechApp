@@ -440,6 +440,25 @@ export default function PosScreen({
           options?.batch ?? null,
         );
 
+  // الأصناف السريعة حسب الشاشة: المطعم (من المنيو بأحجامه وإضافاته) / المغسلة (القطعة وخدماتها)
+  // اللي مش في المنيو / القطع بيستخبى
+  const quickShown = rp.on
+    ? quick.filter((p) => rp.hasProduct(p.id))
+    : lp.on
+      ? quick.filter((p) => lp.hasProduct(p.id))
+      : quick;
+  const pickQuick = (p) =>
+    rp.on
+      ? rp.pickProduct(p.id)
+      : lp.on
+        ? lp.pickProduct(p.id)
+        : addFromTile(p);
+  const quickPriceOf = rp.on
+    ? (p) => rp.quickPrice(p.id)
+    : lp.on
+      ? (p) => lp.quickPrice(p.id)
+      : undefined;
+
   // البند الحر: سطر جديد دايماً (بوصفه وسعره) على صنف البند الحر الداخلي
   const addFreeLine = (product, { name, price, qty }) => {
     const line = {
@@ -605,6 +624,15 @@ export default function PosScreen({
       return false;
     }
     return true;
+  };
+
+  // الدفع المباشر (أزرار طرق الدفع): عميل المغسلة اللي له رصيد اشتراك ← نافذة الدفع
+  const readyDirect = () => {
+    if (lp.on && lp.walletBalance > 0) {
+      openPay();
+      return false;
+    }
+    return readyToPay();
   };
 
   const openPay = async () => {
@@ -1290,6 +1318,18 @@ export default function PosScreen({
           {!scanMode && (
           <div className="pos-cart__foot">
             {sumBlock}
+            {/* الدفع المباشر: زرار لكل طريقة دفع (بدل زرار «دفع» الطويل) */}
+            <ScanPay
+              compact
+              methods={methods}
+              total={totals.total}
+              disabled={!items.length || !shift}
+              loading={paying}
+              printLabel={t(printSettings ? "CompleteAndPrint" : "Complete")}
+              ready={readyDirect}
+              onPay={pay}
+              onMulti={openPay}
+            />
             <div className="pos-actions">
               {actionButtons}
             </div>
@@ -1333,15 +1373,6 @@ export default function PosScreen({
                 (F10)
               </Button>
             )}
-            <Button
-              type="primary"
-              block
-              className="pos-pay-btn"
-              disabled={!items.length || !shift}
-              onClick={openPay}
-            >
-              {t("Pay")} (F9) — {money(totals.total)}
-            </Button>
           </div>
           )}
         </div>
@@ -1362,36 +1393,36 @@ export default function PosScreen({
                 disabled={!items.length || !shift}
                 loading={paying}
                 printLabel={t(printSettings ? "CompleteAndPrint" : "Complete")}
-                ready={readyToPay}
+                ready={readyDirect}
                 onPay={pay}
                 onMulti={openPay}
               />
               <div className="pos-side__actions">{actionButtons}</div>
             </div>
-            <div className="pos-quick-bar">
-              <QuickTitle onEdit={() => setQuickEdit(true)} />
-              {quick.length > 0 ? (
-                <QuickTiles items={quick} onPick={addFromTile} />
-              ) : (
-                <Button
-                  block
-                  size="large"
-                  icon={<PlusOutlined />}
-                  onClick={() => setQuickEdit(true)}
-                >
-                  {t("AddQuickItems")}
-                </Button>
-              )}
-            </div>
           </>
         ) : (
-          <Catalog
-            categories={categories}
-            quickItems={quick}
-            onEditQuick={() => setQuickEdit(true)}
-            onPick={addFromTile}
-          />
+          <Catalog categories={categories} onPick={addFromTile} />
         )}
+
+        {/* ============ الأصناف السريعة: شريط تحت بعرض الشاشة (كل شاشات الكاشير) ============ */}
+        <div className="pos-quick-bar">
+          <QuickTitle onEdit={() => setQuickEdit(true)} />
+          {quickShown.length > 0 ? (
+            <QuickTiles
+              items={quickShown}
+              onPick={pickQuick}
+              priceOf={quickPriceOf}
+            />
+          ) : (
+            <Button
+              size="large"
+              icon={<PlusOutlined />}
+              onClick={() => setQuickEdit(true)}
+            >
+              {t("AddQuickItems")}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* ============ النوافذ ============ */}
@@ -1633,7 +1664,7 @@ export default function PosScreen({
 // ============================================================
 // الأقسام والأصناف: الرئيسي ← الفرعي ← الأصناف (بالصور والأسعار)
 // ============================================================
-function Catalog({ categories, quickItems = [], onEditQuick, onPick }) {
+function Catalog({ categories, onPick }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
   const tAlerts = useTranslations("Alerts");
@@ -1700,13 +1731,6 @@ function Catalog({ categories, quickItems = [], onEditQuick, onPick }) {
   return (
     <div className="pos-catalog">
       {/* الأصناف السريعة فوق الأقسام */}
-      {/* فاضية: العنوان وزرار التعديل بس (عشان الكاشير يضيف) */}
-      <div className="pos-quick-strip">
-        <QuickTitle onEdit={onEditQuick} />
-        {quickItems.length > 0 && (
-          <QuickTiles items={quickItems} onPick={onPick} />
-        )}
-      </div>
       <div className="pos-cats">
         {catTile(null, !mainId, () => {
           setMainId(null);
@@ -1796,7 +1820,8 @@ function Catalog({ categories, quickItems = [], onEditQuick, onPick }) {
 // ============================================================
 // الأصناف السريعة (من الإعدادات): أزرار بالاسم والسعر
 // ============================================================
-function QuickTiles({ items, onPick }) {
+// priceOf(p): نص السعر (المطعم «من ..» / المغسلة) - من غيرها سعر الوحدة الأولى
+function QuickTiles({ items, onPick, priceOf }) {
   const locale = useLocale();
   const { amount: money } = useCurrency();
   const nameOf = (x) => (locale === "ar" ? x.arName : x.enName) || x.arName;
@@ -1811,7 +1836,9 @@ function QuickTiles({ items, onPick }) {
           onClick={() => onPick(p)}
         >
           <span className="pos-quick__name">{nameOf(p)}</span>
-          <span className="pos-quick__price">{money(p.units[0].price)}</span>
+          <span className="pos-quick__price">
+            {priceOf ? priceOf(p) : money(p.units[0].price)}
+          </span>
         </button>
       ))}
     </div>

@@ -562,17 +562,25 @@
   width: auto;
   max-width: none;
 }
-/* الشاشة الكبيرة: السلة | العمود الجانبي، وتحتهم شريط الأصناف السريعة بالعرض كله */
+/* الشاشة الكبيرة (كل شاشات الكاشير): السلة | الأصناف، وتحتهم شريط الأصناف السريعة بالعرض كله
+   وضع الباركود: السلة | العمود الجانبي (الإجمالي والدفع) */
 @media (min-width: 901px) {
-  .pos-body.is-scan {
+  .pos-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(440px, 40vw, 660px);
+    grid-template-columns: min(560px, 46vw) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .pos-body > .pos-cart {
+    width: auto;
+    max-width: none;
+  }
+  .pos-body.is-scan {
+    grid-template-columns: minmax(0, 1fr) clamp(440px, 40vw, 660px);
   }
   .pos-body.is-scan .pos-side {
     width: auto;
   }
-  .pos-body.is-scan .pos-quick-bar {
+  .pos-body .pos-quick-bar {
     grid-column: 1 / -1;
   }
 }
@@ -805,3 +813,21 @@
 .pos-line__spacer {
   flex: 1;
 }
+
+/* الدفع المباشر تحت السلة (وضع عرض الأصناف): 3 في الصف وأقصر */
+.scan-pay--compact {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.scan-pay--compact .scan-pay__btn {
+  height: 54px !important;
+  font-size: 16px !important;
+}
+.scan-pay--compact .scan-pay__btn .anticon {
+  font-size: 20px;
+}
+.pos-cart__foot .scan-cash {
+  margin-top: 8px;
+}
+
