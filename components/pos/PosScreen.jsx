@@ -1228,20 +1228,23 @@ export default function PosScreen({
                           }
                         />
                       </span>
-                      {l.units.length > 1 ? (
-                        <Select
-                          size="small"
-                          style={{ minWidth: 90 }}
-                          value={l.unitId}
-                          onChange={(v) => changeUnit(l, v)}
-                          options={l.units.map((u) => ({
-                            value: u.unit.id,
-                            label: nameOf(u.unit),
-                          }))}
-                        />
-                      ) : (
-                        <Tag>{nameOf(l.units[0].unit)}</Tag>
-                      )}
+                      {/* الوحدة بعرض ثابت (اختيار أو اسم) عشان السطور تتساوى */}
+                      <span className="pos-line__unit">
+                        {l.units.length > 1 ? (
+                          <Select
+                            size="small"
+                            style={{ width: "100%" }}
+                            value={l.unitId}
+                            onChange={(v) => changeUnit(l, v)}
+                            options={l.units.map((u) => ({
+                              value: u.unit.id,
+                              label: nameOf(u.unit),
+                            }))}
+                          />
+                        ) : (
+                          <Tag>{nameOf(l.units[0].unit)}</Tag>
+                        )}
+                      </span>
                       {perms.changePrice && (
                         <ScanSafeNumber
                           field="price"
@@ -1266,7 +1269,7 @@ export default function PosScreen({
                           }
                         />
                       )}
-                      <span style={{ flex: 1 }} />
+                      <span className="pos-line__spacer" />
                       <Tooltip title={t("RemoveItem")}>
                         <Button
                           className="pos-line__delete"
@@ -1801,7 +1804,8 @@ function QuickTiles({ items, onPick }) {
         <button
           key={p.id}
           type="button"
-          className="pos-quick__tile"
+          // لون ثابت لكل صنف (من رقمه) عشان الأزرار تبان ومتتلخبطش
+          className={`pos-quick__tile pos-quick__tile--c${p.id % 6}`}
           onClick={() => onPick(p)}
         >
           <span className="pos-quick__name">{nameOf(p)}</span>
