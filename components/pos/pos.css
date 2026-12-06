@@ -908,8 +908,12 @@
     height: 32px;
     padding: 0 !important;
   }
-  .pos-body:not(.is-scan) .pos-line__delete > span:not(.anticon) {
+  /* الكلمة بس (الأيقونة جوه ant-btn-icon) */
+  .pos-body:not(.is-scan) .pos-line__delete > span:not(.ant-btn-icon):not(.anticon) {
     display: none;
+  }
+  .pos-body:not(.is-scan) .pos-line__delete .anticon {
+    font-size: 16px;
   }
 }
 
