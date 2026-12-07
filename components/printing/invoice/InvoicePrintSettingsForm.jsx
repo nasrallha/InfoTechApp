@@ -55,6 +55,7 @@ import AndroidPrintCard from "../AndroidPrintCard";
 import DevicePrinterCard from "../DevicePrinterCard";
 import { sampleA4Doc, sampleInvoice } from "./sampleInvoice";
 import "../printing.css";
+import { useModule } from "@/components/auth/AuthProvider";
 import { actionErrorText } from "@/components/common/actionError";
 
 const PX_PER_MM = 96 / 25.4;
@@ -115,6 +116,7 @@ export default function InvoicePrintSettingsForm({
   const [resetting, setResetting] = useState(false);
   const locale = useLocale();
   const t = useTranslations("InvoicePrint");
+  const restaurantOn = useModule("restaurant");
   const tSidebar = useTranslations("Sidebar");
   const tAlerts = useTranslations("Alerts");
   const tButtons = useTranslations("Buttons");
@@ -574,6 +576,18 @@ export default function InvoicePrintSettingsForm({
                       <Switch />
                     </Form.Item>
                   </Col>
+                  {restaurantOn && (
+                    <Col xs={24} sm={12}>
+                      <Form.Item
+                        name="kitchenTicket"
+                        label={t("kitchenTicket")}
+                        tooltip={t("KitchenTicketHint")}
+                        valuePropName="checked"
+                      >
+                        <Switch />
+                      </Form.Item>
+                    </Col>
+                  )}
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="copies"

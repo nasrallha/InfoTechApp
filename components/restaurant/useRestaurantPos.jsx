@@ -582,7 +582,8 @@ export function useRestaurantPos({
   // كل تذكرة على طابعتها: الوسيط (شبكة / ويندوز) أو المتصفح
   // + الكاشير: تذكرة كاملة بكل الأصناف (لو متفعّلة)
   // + مفيش طابعات تحضير: التذكرة على طابعة الكاشير
-  const routeTickets = (tk) => {
+  // manual: طباعة يدوية (من «الطلبات») ← بتتطبع حتى لو الطباعة التلقائية للتذكرة مقفولة
+  const routeTickets = (tk, { manual = false } = {}) => {
     let parts = splitTicket(tk);
     if (!kitchenPrinters.length && cashierPrinter)
       parts = [{ ...tk, ...printerFields(cashierPrinter) }];
@@ -591,7 +592,8 @@ export function useRestaurantPos({
     const agentItems = [];
     for (const part of parts) {
       if (!viaAgent(part)) {
-        toBrowser(part);
+        // إعداد الطباعة على الجهاز: «طباعة تذكرة التحضير تلقائياً» مقفول ← الفاتورة بس
+        if (manual || printSettings?.kitchenTicket !== false) toBrowser(part);
         continue;
       }
       const paper = part.paperSize === "58mm" ? "58mm" : "80mm";
@@ -631,7 +633,7 @@ export function useRestaurantPos({
 
   // إعادة طباعة تذكرة المطبخ لأي طلب
   const printOrderTicket = (o, lines) =>
-    setTicket({
+    routeTickets({
       dailyNo: o.dailyNo,
       orderType: o.orderType,
       tableNo: o.tableNo,
@@ -639,7 +641,7 @@ export function useRestaurantPos({
       at: new Date().toISOString(),
       added: false,
       lines,
-    });
+    }, { manual: true });
 
   const flushTicket = () => {
     if (queuedTicket.current) setTicket(queuedTicket.current);

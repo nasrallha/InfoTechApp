@@ -34,6 +34,8 @@ export const DEFAULT_INVOICE_PRINT = {
   footerTextEn: null,
   autoPrint: false,
   copies: 1,
+  // المطعم: تذكرة التحضير تلقائياً على طابعة الجهاز (المتصفح)
+  kitchenTicket: true,
   // نموذج A4 + الورق الجاهز
   a4Template: "classic",
   showSignatures: true,

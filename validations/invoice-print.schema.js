@@ -53,6 +53,7 @@ export const invoicePrintSchema = z.object({
   letterBottom: z.number().int("MustBeInteger").min(0, "ValueOutOfRange").max(150, "ValueOutOfRange").default(0),
 
   autoPrint: z.boolean(),
+  kitchenTicket: z.boolean().default(true),
   copies: z
     .number({ error: "RequiredField" })
     .int("MustBeInteger")

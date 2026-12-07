@@ -1942,6 +1942,8 @@
     "Behavior": "Printing",
     "autoPrint": "Auto print after saving",
     "AutoPrintHint": "Printing starts right after a sales invoice is saved",
+    "kitchenTicket": "Print the kitchen ticket automatically",
+    "KitchenTicketHint": "When off, only the invoice prints on this device's printer after an order, without the kitchen ticket. Kitchen printers connected through the print agent print as usual, and the ticket can be printed manually from Orders.",
     "copies": "Copies",
     "SilentPrintHint": "For silent printing: make the receipt printer the Windows default and open the app from a Chrome shortcut with --kiosk-printing",
     "LivePreview": "Live preview",

@@ -917,6 +917,8 @@ model InvoicePrintSettings {
   // التشغيل
   autoPrint Boolean @default(false) // طباعة تلقائية بعد حفظ الفاتورة
   copies    Int     @default(1) // عدد النسخ
+  // المطعم: تذكرة التحضير تتطبع تلقائياً على طابعة الجهاز (المتصفح) بعد الطلب
+  kitchenTicket Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
