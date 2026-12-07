@@ -76,24 +76,35 @@ export default function usePosPlans({ on, customerId, items, onPickBucket, activ
   const planLines = items.filter((l) => l.plan);
   const excludedLines = items.filter((l) => isExcluded(l));
 
-  // زرار «من الباقة» على السطر
+  // زرار صغير (أيقونة) على السطر اللي الباقة بتغطيه ← يتحوّل «من الباقة»
+  // (السطر اللي من الباقة: مكتوب تحت اسمه، وللرجوع يتمسح السطر)
   const lineButton = (l, onToggle) =>
-    data && (l.plan || covers(l)) ? (
-      <Button
-        className={`mp-line-toggle${l.plan ? " is-on" : ""}`}
-        icon={<GiftOutlined />}
-        onClick={() => onToggle(l)}
-      >
-        {t("FromPlan")}
-      </Button>
+    data && !l.plan && covers(l) ? (
+      <Tooltip title={t("FromPlan")}>
+        <Button
+          type="text"
+          className="mp-line-toggle"
+          icon={<GiftOutlined />}
+          aria-label={t("FromPlan")}
+          onClick={() => onToggle(l)}
+        />
+      </Tooltip>
     ) : null;
-  // علامات السطر: ممنوع للعميل
-  const lineTags = (l) =>
-    isExcluded(l) ? (
-      <Tag color="red" className="ms-1" icon={<WarningOutlined />}>
-        {t("Excluded")}
-      </Tag>
-    ) : null;
+  // تحت اسم الصنف: «من الباقة» بخط صغير + تنبيه الممنوع للعميل
+  const lineTags = (l) => (
+    <>
+      {isExcluded(l) && (
+        <Tag color="red" className="ms-1" icon={<WarningOutlined />}>
+          {t("Excluded")}
+        </Tag>
+      )}
+      {l.plan && (
+        <div className="mp-line-note">
+          <GiftOutlined /> {t("FromPlan")}
+        </div>
+      )}
+    </>
+  );
 
   // الشريط فوق السلة: الرصيد + التنبيهات
   const bar =

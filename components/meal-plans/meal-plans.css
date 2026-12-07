@@ -39,14 +39,14 @@
 
 /* زرار «من الباقة» على سطر السلة */
 .pos-line__controls .mp-line-toggle {
-  height: 36px;
-  border-color: var(--c-success);
   color: var(--c-success);
 }
-.pos-line__controls .mp-line-toggle.is-on {
-  background: var(--c-success);
-  border-color: var(--c-success);
-  color: var(--c-on-dark);
+/* «من الباقة» تحت اسم الصنف: خط صغير خفيف */
+.mp-line-note {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--c-success-text);
 }
 .mp-line-tag {
   margin-inline-start: 4px;

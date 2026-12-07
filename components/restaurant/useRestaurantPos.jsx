@@ -955,10 +955,14 @@ export function useRestaurantPos({
               onClick={() => onQty(l.key, qtyStep(l.qty, 1))}
             />
           </span>
-          <span className="pos-line__meta">
-            × <bdi>{money(l.price)}</bdi>
-          </span>
+          {/* من الباقة من غير فرق: مفيش سعر يتعرض */}
+          {!(l.plan && !planLinePrice(l)) && (
+            <span className="pos-line__meta">
+              × <bdi>{money(l.plan ? planLinePrice(l) : l.price)}</bdi>
+            </span>
+          )}
           <Button
+            type="text"
             icon={<EditOutlined />}
             aria-label={t("EditLine")}
             title={t("EditLine")}
