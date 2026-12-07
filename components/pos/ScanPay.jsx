@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Button, InputNumber, Modal } from "antd";
+import { Button, Input, InputNumber, Modal } from "antd";
 import {
   BankOutlined,
   CheckOutlined,
@@ -51,6 +51,10 @@ export default function ScanPay({
   const [cashFor, setCashFor] = useState(null);
   const [tendered, setTendered] = useState(null);
   const cashInput = useRef(null);
+  // طريقة بتطلب رقم العملية (مدى، تحويل ...): نافذة صغيرة لرقم العملية
+  const [refFor, setRefFor] = useState(null);
+  const [reference, setReference] = useState("");
+  const refInput = useRef(null);
 
   // فئات سريعة للمبلغ المستلم
   const bills = useMemo(() => {
@@ -64,20 +68,33 @@ export default function ScanPay({
     return list.sort((a, b) => a - b).slice(0, 4);
   }, [total]);
 
-  const payAll = (m, cash) =>
+  const payAll = (m, cash, ref) =>
     onPay({
-      payments: [{ paymentMethodId: m.id, amount: total }],
+      payments: [
+        { paymentMethodId: m.id, amount: total, reference: ref || undefined },
+      ],
       tendered: cash ?? undefined,
     });
 
   const choose = (m) => {
     if (!ready()) return;
+    if (m.requiresReference) {
+      setRefFor(m);
+      setReference("");
+      return;
+    }
     if (m.type === "cash") {
       setCashFor(m);
       setTendered(null);
       return;
     }
     payAll(m);
+  };
+
+  const confirmRef = () => {
+    if (!reference.trim()) return message.warning(t("ReferenceRequired"));
+    payAll(refFor, null, reference.trim());
+    setRefFor(null);
   };
 
   const confirmCash = () => {
@@ -172,6 +189,48 @@ export default function ScanPay({
       >
         {t("MultiPay")} (F9)
       </Button>
+      {/* رقم العملية للطرق اللي بتطلبه */}
+      <Modal
+        open={Boolean(refFor)}
+        centered
+        width={400}
+        footer={null}
+        destroyOnHidden
+        title={
+          refFor && (
+            <span>
+              {ICON[refFor.type] ?? <DollarOutlined />} {nameOf(refFor)} — {money(total)}{" "}
+              {symbol}
+            </span>
+          )
+        }
+        onCancel={() => setRefFor(null)}
+        afterOpenChange={(o) => o && refInput.current?.focus()}
+      >
+        <div className="scan-cash scan-cash--modal">
+          <div className="scan-cash__label">{t("Reference")}</div>
+          <Input
+            ref={refInput}
+            size="large"
+            dir="ltr"
+            autoComplete="off"
+            maxLength={100}
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            onPressEnter={confirmRef}
+          />
+          <Button
+            type="primary"
+            block
+            className="scan-pay__done"
+            icon={<CheckOutlined />}
+            loading={loading}
+            onClick={confirmRef}
+          >
+            {printLabel} (Enter)
+          </Button>
+        </div>
+      </Modal>
       {compact && (
         <Modal
           open={Boolean(cashFor)}

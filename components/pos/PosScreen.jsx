@@ -963,6 +963,19 @@ export default function PosScreen({
             </div>
   );
   // تعليق / معاينة / خصم / بند حر / مسح
+  // المسح: جنب زرار «حفظ الطلب» لو موجود (المطعم / المغسلة) عشان سطر أقل والسلة أكبر
+  const saveRow = lp.on || rp.canSaveTable;
+  const clearButton = (
+    <Popconfirm
+      title={t("ClearConfirm")}
+      onConfirm={clearCart}
+      disabled={!items.length}
+    >
+      <Button danger icon={<ClearOutlined />} disabled={!items.length}>
+        {t("Clear")}
+      </Button>
+    </Popconfirm>
+  );
   const actionButtons = (
     <>
               <Button
@@ -986,19 +999,7 @@ export default function PosScreen({
               >
                 {tS("Discount")}
               </Button>
-              <Popconfirm
-                title={t("ClearConfirm")}
-                onConfirm={clearCart}
-                disabled={!items.length}
-              >
-                <Button
-                  danger
-                  icon={<ClearOutlined />}
-                  disabled={!items.length}
-                >
-                  {t("Clear")}
-                </Button>
-              </Popconfirm>
+      {!saveRow && clearButton}
       {!lp.on && !rp.on && <PosFreeLine onAdd={addFreeLine} />}
     </>
   );
@@ -1461,6 +1462,8 @@ export default function PosScreen({
             <div className="pos-actions">
               {actionButtons}
             </div>
+            {saveRow && (
+              <div className="pos-save-row">
             {/* المغسلة: طلب من غير فاتورة (العميل هيدفع وقت الاستلام) */}
             {lp.on && (
               <Button
@@ -1500,6 +1503,9 @@ export default function PosScreen({
                 )}{" "}
                 (F10)
               </Button>
+            )}
+                {clearButton}
+              </div>
             )}
           </div>
           )}

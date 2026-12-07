@@ -995,3 +995,30 @@
   background: transparent;
   padding: 0;
 }
+
+/* حفظ الطلب + المسح في سطر واحد */
+.pos-save-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 6px;
+}
+.pos-save-row > .ant-btn:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pos-save-row .lp-save-order.ant-btn {
+  margin-top: 0 !important;
+}
+.pos-save-row > .ant-btn:last-child:not(:first-child) {
+  height: auto;
+  flex-shrink: 0;
+}
+@media (min-width: 901px) {
+  /* أزرار السلة (تعليق / معاينة / خصم ...): صف واحد */
+  .pos-cart__foot .pos-actions {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+}

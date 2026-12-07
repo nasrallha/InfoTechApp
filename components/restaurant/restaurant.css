@@ -747,3 +747,14 @@
     min-height: 38px;
   }
 }
+
+/* العميل والخدمة في سطر واحد */
+.rpos-cust-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.rpos-cust-row .rpos-service {
+  width: 130px;
+  flex-shrink: 0;
+}

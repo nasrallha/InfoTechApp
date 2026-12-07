@@ -701,9 +701,11 @@ export function useRestaurantPos({
       : []),
   ];
   const set = (patch) => setOrder((o) => ({ ...o, ...patch }));
+  // الخدمة: تظهر بس لو المالك محدد نسبة/مبلغ خدمة في إعدادات المطعم (أو الطلب المفتوح عليه خدمة)
   const serviceShown =
     on &&
     order.orderType !== "app" &&
+    (Number(restaurant.settings.servicePercent) > 0 || Number(servicePercent) > 0) &&
     (!restaurant.settings.serviceDineInOnly ||
       order.orderType === "local" ||
       order.orderType === "dinein");
@@ -787,7 +789,9 @@ export function useRestaurantPos({
           </>
         )}
         {order.orderType !== "app" && (
-          <Space.Compact className="rpos-wide" style={{ width: "100%" }}>
+          // العميل والخدمة في سطر واحد
+          <div className="rpos-wide rpos-cust-row">
+          <Space.Compact style={{ flex: 1, minWidth: 0 }}>
             <Select
               showSearch
               allowClear
@@ -821,6 +825,18 @@ export function useRestaurantPos({
               }}
             />
           </Space.Compact>
+          {serviceShown && (
+            <InputNumber
+              className="rpos-service"
+              min={0}
+              max={restaurant.settings.serviceType === "percent" ? 100 : undefined}
+              prefix={t("Service")}
+              suffix={restaurant.settings.serviceType === "percent" ? "%" : undefined}
+              value={servicePercent}
+              onChange={(v) => setServicePercent(v ?? 0)}
+            />
+          )}
+          </div>
         )}
         {order.orderType === "delivery" && (
           <>
@@ -866,17 +882,6 @@ export function useRestaurantPos({
               style={{ width: "100%" }}
             />
           </>
-        )}
-        {serviceShown && (
-          <InputNumber
-            min={0}
-            max={restaurant.settings.serviceType === "percent" ? 100 : undefined}
-            prefix={t("Service")}
-            suffix={restaurant.settings.serviceType === "percent" ? "%" : undefined}
-            value={servicePercent}
-            onChange={(v) => setServicePercent(v ?? 0)}
-            style={{ width: "100%" }}
-          />
         )}
       </div>
     </div>
