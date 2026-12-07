@@ -4,6 +4,7 @@ import { imageUrl } from "@/lib/image";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { formatDocNo } from "@/lib/doc-number";
 import { useCompany } from "@/components/common/CompanyProvider";
+import { BASE_FONT } from "@/components/printing/invoice/InvoiceView";
 import "@/components/laundry/laundry-receipt.css";
 import "./meal-plans.css";
 
@@ -13,9 +14,26 @@ import "./meal-plans.css";
 // - الرصيد الباقي في كل باقة بعد الصرف
 // - attached: مطبوع تحت فاتورة الإضافات في نفس الورقة (من غير هيدر الشركة)
 // u: نتيجة usageForPrint
+// settings: إعدادات طباعة الفاتورة (الشعار وحجمه، حجم الخط، اللغة) ← نفس شكل الفاتورة
 // ============================================================
-export default function PlanUsageReceipt({ usage: u, paperSize = "80mm", lang = "both", attached = false }) {
+// ارتفاع الشعار في الكاشير (نفس الفاتورة)
+const LOGO_THERMAL = { small: 12, medium: 18, large: 24 };
+
+export default function PlanUsageReceipt({
+  usage: u,
+  paperSize = "80mm",
+  settings = null,
+  lang: langProp,
+  attached = false,
+}) {
   const company = useCompany();
+  const lang = langProp ?? settings?.language ?? "both";
+  const showLogo = settings?.showLogo ?? true;
+  const logo = u.branch?.logo || company?.logo;
+  // الخط: نفس حجم خط الفاتورة (58mm أصغر)
+  const fontPt =
+    (BASE_FONT[paperSize === "A4" ? "A4" : "thermal"][settings?.fontSize] ?? 9) *
+    (paperSize === "58mm" ? 0.82 : 1);
   const dir = lang === "en" ? "ltr" : "rtl";
   const L = (ar, en) => (lang === "ar" ? ar : lang === "en" ? en : `${ar} / ${en}`);
   const nm = (x) => (lang === "en" ? x.enName || x.arName : x.arName || x.enName);
@@ -32,16 +50,24 @@ export default function PlanUsageReceipt({ usage: u, paperSize = "80mm", lang = 
 
   return (
     <div
-      className={`lrc ${thermal ? "lrc--thermal" : "lrc--a4"}${attached ? " mp-attached" : ""}`}
+      className={`lrc mp-receipt ${thermal ? "lrc--thermal" : "lrc--a4"}${attached ? " mp-attached" : ""}`}
       dir={dir}
-      style={{ width: thermal ? (paperSize === "58mm" ? "48mm" : "72mm") : undefined }}
+      style={{
+        width: thermal ? (paperSize === "58mm" ? "48mm" : "72mm") : undefined,
+        fontSize: `${fontPt}pt`,
+      }}
     >
       {!attached && (
         <header className="lrc__header">
-          {(u.branch?.logo || company?.logo) && (
+          {showLogo && logo && (
             // مستند مطبوع: <img> عادية (next/image مش بتشتغل في الطباعة)
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="lrc__logo" src={imageUrl(u.branch?.logo || company.logo)} alt="" />
+            <img
+              className="lrc__logo"
+              src={imageUrl(logo)}
+              alt=""
+              style={thermal ? { height: `${LOGO_THERMAL[settings?.logoSize] ?? 18}mm` } : undefined}
+            />
           )}
           <div className="lrc__company">
             <div className="lrc__company-name">{companyName}</div>
@@ -49,11 +75,9 @@ export default function PlanUsageReceipt({ usage: u, paperSize = "80mm", lang = 
         </header>
       )}
 
-      <div className="lrc__title">
-        {L("إيصال استهلاك من الباقة", "Plan consumption receipt")}
-        <div style={{ fontWeight: 400, fontSize: "0.85em" }}>
-          {L("ليس فاتورة ضريبية", "Not a tax invoice")}
-        </div>
+      {/* العنوان سطر واحد (بلغة واحدة) */}
+      <div className="lrc__title mp-receipt__title">
+        {lang === "en" ? "Plan consumption receipt" : "إيصال استهلاك من الباقة"}
       </div>
 
       <div className="lrc__meta">
@@ -93,8 +117,8 @@ export default function PlanUsageReceipt({ usage: u, paperSize = "80mm", lang = 
         {u.calories ? row(L("إجمالي السعرات", "Total calories"), u.calories) : null}
         {u.plans.map((p) => (
           <div key={p.id} style={{ display: "block" }}>
-            <div className="lrc__grand" style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{L("الرصيد المتبقي", "Remaining balance")}</span>
+            <div className="lrc__grand mp-receipt__plan">
+              <span>{lang === "en" ? "Remaining" : "الرصيد المتبقي"}</span>
               <b>{nm(p)}</b>
             </div>
             {p.balances.map((b, i) => (

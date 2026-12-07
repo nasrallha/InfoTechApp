@@ -164,3 +164,36 @@
 .mp-pick-bar__spacer {
   flex: 1;
 }
+
+/* إيصال الاستهلاك: خط أوضح (نفس الفاتورة) للطابعة الحرارية */
+.lrc.mp-receipt {
+  color: #000;
+  font-weight: 500;
+}
+.lrc.mp-receipt b,
+.lrc.mp-receipt th {
+  font-weight: 700;
+}
+.lrc.mp-receipt .lrc__addons {
+  color: #000;
+  font-weight: 500;
+}
+/* العنوان في سطر واحد */
+.mp-receipt__title {
+  white-space: nowrap;
+  font-size: 1.1em;
+}
+/* اسم الباقة في سطر الرصيد: أصغر شوية عشان يكفي السطر */
+.lrc .mp-receipt__plan {
+  font-size: 1em;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  white-space: nowrap;
+}
+.mp-receipt__plan b {
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

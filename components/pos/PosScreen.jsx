@@ -371,7 +371,7 @@ export default function PosScreen({
           />
           {/* إيصال الاستهلاك من الباقة تحت الفاتورة في نفس الورقة */}
           {doc.planUsage && (
-            <PlanUsageReceipt usage={doc.planUsage} paperSize={paper} attached />
+            <PlanUsageReceipt usage={doc.planUsage} paperSize={paper} settings={printSettings} attached />
           )}
         </>
       ),
@@ -390,7 +390,7 @@ export default function PosScreen({
     const viaAgent = rp.printReceipt({
       openDrawer: false,
       title: formatDocNo("planUsage", usage.number, usage.docCode),
-      render: (p) => <PlanUsageReceipt usage={usage} paperSize={p} />,
+      render: (p) => <PlanUsageReceipt usage={usage} paperSize={p} settings={printSettings} />,
       fallback: () => setReceipt(doc),
     });
     if (viaAgent) rp.flushTicket();
@@ -1805,7 +1805,7 @@ export default function PosScreen({
         >
           {receipt.planOnly ? (
             // الطلب كله من الباقة: إيصال الاستهلاك بس
-            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} />
+            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} settings={printSettings} />
           ) : receiptPaper === "A4" ? (
             <InvoiceA4 kind="sale" doc={receipt} company={company} settings={printSettings} />
           ) : (
@@ -1818,7 +1818,7 @@ export default function PosScreen({
           )}
           {/* فاتورة الإضافات + إيصال الاستهلاك في نفس الورقة */}
           {!receipt.planOnly && receipt.planUsage && (
-            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} attached />
+            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} settings={printSettings} attached />
           )}
         </PrintDocument>
       )}
