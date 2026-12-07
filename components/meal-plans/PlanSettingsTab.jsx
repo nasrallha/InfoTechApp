@@ -6,7 +6,7 @@ import { ExperimentOutlined, SaveOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
-import { useCan } from "@/components/auth/AuthProvider";
+import { useCan, useCurrentUser } from "@/components/auth/AuthProvider";
 import { C } from "@/lib/theme";
 import { EXPIRY_MODES } from "@/lib/meal-plans";
 import { savePlanSettingsAction, seedMealPlanDemoAction } from "@/actions/meal-plan.actions";
@@ -20,6 +20,8 @@ export default function PlanSettingsTab({ settings, onSaved, onDemoAdded }) {
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
   const can = useCan();
+  // البيانات التجريبية: لمالك البرنامج بس
+  const isOwner = Boolean(useCurrentUser()?.isOwner);
   const [expiry, setExpiry] = useState(settings.expiry);
   const [graceDays, setGraceDays] = useState(settings.graceDays || 7);
   const [busy, setBusy] = useState(false);
@@ -90,7 +92,7 @@ export default function PlanSettingsTab({ settings, onSaved, onDemoAdded }) {
             <li>{t("How5")}</li>
           </ul>
         </Card>
-        {can("mealPlans.manage") && (
+        {isOwner && (
           <Card size="small" title={t("DemoData")} style={{ marginTop: 16 }}>
             <div style={{ color: C.muted, marginBottom: 12 }}>{t("DemoDataHint")}</div>
             <Popconfirm title={t("DemoConfirm")} onConfirm={seed}>

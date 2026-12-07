@@ -3,6 +3,7 @@
 // الأكل الصحي والرجيم (وحدة mealPlans): الباقات والاشتراكات والملف الصحي والتقارير
 import { z } from "zod";
 import { runAction } from "@/lib/action";
+import { AppError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { assertModule } from "@/lib/modules";
 import { idField } from "@/validations/common.schema";
@@ -76,7 +77,16 @@ export const savePlanSettingsAction = async (input) =>
 
 // بيانات تجريبية: أقسام وأصناف منيو بقيمها الغذائية + 3 باقات (الموجود مش بيتكرر)
 export const seedMealPlanDemoAction = async () =>
-  runAction(z.any(), null, (_d, user) => seedMealPlanDemo(user), manage);
+  runAction(
+    z.any(),
+    null,
+    (_d, user) => {
+      // لمالك البرنامج بس
+      if (!user.isOwner) throw new AppError("Forbidden");
+      return seedMealPlanDemo(user);
+    },
+    manage,
+  );
 
 // بحث الأصناف (بنود الباقة والممنوعات): الاسم / الكود
 const qSchema = z.string().trim().max(60);
