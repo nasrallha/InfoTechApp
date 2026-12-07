@@ -738,3 +738,12 @@
     margin-bottom: 12px;
   }
 }
+
+/* شاشة كبيرة: نوع الطلب أيقونة جنب الاسم (أقصر، والسلة أكبر) */
+@media (min-width: 901px) {
+  .rpos-type {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 38px;
+  }
+}

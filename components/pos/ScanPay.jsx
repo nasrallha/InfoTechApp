@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Button, InputNumber } from "antd";
+import { useMemo, useRef, useState } from "react";
+import { Button, InputNumber, Modal } from "antd";
 import {
   BankOutlined,
   CheckOutlined,
@@ -28,6 +28,7 @@ const ICON = {
 // - النقدي: «المستلم من العميل» + فئات سريعة + الباقي ← إتمام وطباعة (Enter)
 // - باقي الطرق: ضغطة = الإجمالي كله بالطريقة دي ← إتمام وطباعة
 // - «دفع متعدد»: نافذة الدفع (تقسيم / آجل)
+// - تحت السلة (compact): النقدي بيفتح في نافذة صغيرة في نص الشاشة (من غير سكرول في السلة)
 // ready(): نفس فحوصات «دفع» (الوردية والكميات والأرقام التسلسلية)
 // onPay({ payments, tendered }) | onMulti()
 // ============================================================
@@ -49,6 +50,7 @@ export default function ScanPay({
   const nameOf = (m) => (locale === "ar" ? m.arName : m.enName) || m.arName;
   const [cashFor, setCashFor] = useState(null);
   const [tendered, setTendered] = useState(null);
+  const cashInput = useRef(null);
 
   // فئات سريعة للمبلغ المستلم
   const bills = useMemo(() => {
@@ -86,10 +88,11 @@ export default function ScanPay({
   };
 
   // النقدي: المستلم والباقي
-  if (cashFor) {
-    const change = tendered != null ? round(tendered - total, decimals) : 0;
-    return (
-      <div className="scan-cash">
+  const change =
+    cashFor && tendered != null ? round(tendered - total, decimals) : 0;
+  const cashBody = (inModal) => (
+    <div className={`scan-cash${inModal ? " scan-cash--modal" : ""}`}>
+      {!inModal && (
         <div className="scan-cash__head">
           <span>
             {ICON.cash} {nameOf(cashFor)}
@@ -101,47 +104,51 @@ export default function ScanPay({
             onClick={() => setCashFor(null)}
           />
         </div>
-        <div className="scan-cash__label">{t("Tendered")}</div>
-        <InputNumber
-          autoFocus
-          size="large"
-          min={0}
-          precision={decimals}
-          suffix={symbol}
-          placeholder={money(total)}
-          value={tendered}
-          onChange={setTendered}
-          onPressEnter={confirmCash}
-          style={{ width: "100%" }}
-        />
-        <div className="scan-cash__bills">
-          {bills.map((b) => (
-            <Button key={b} size="large" onClick={() => setTendered(b)}>
-              {money(b)}
-            </Button>
-          ))}
-        </div>
-        {change > 0 && (
-          <div className="scan-cash__change">
-            <span>{t("Change")}</span>
-            <b>
-              {money(change)} {symbol}
-            </b>
-          </div>
-        )}
-        <Button
-          type="primary"
-          block
-          className="scan-pay__done"
-          icon={<CheckOutlined />}
-          loading={loading}
-          onClick={confirmCash}
-        >
-          {printLabel} (Enter)
-        </Button>
+      )}
+      <div className="scan-cash__label">{t("Tendered")}</div>
+      <InputNumber
+        ref={cashInput}
+        autoFocus
+        size="large"
+        min={0}
+        precision={decimals}
+        suffix={symbol}
+        placeholder={money(total)}
+        value={tendered}
+        onChange={setTendered}
+        onPressEnter={confirmCash}
+        style={{ width: "100%" }}
+      />
+      <div className="scan-cash__bills">
+        {bills.map((b) => (
+          <Button key={b} size="large" onClick={() => setTendered(b)}>
+            {money(b)}
+          </Button>
+        ))}
       </div>
-    );
-  }
+      {change > 0 && (
+        <div className="scan-cash__change">
+          <span>{t("Change")}</span>
+          <b>
+            {money(change)} {symbol}
+          </b>
+        </div>
+      )}
+      <Button
+        type="primary"
+        block
+        className="scan-pay__done"
+        icon={<CheckOutlined />}
+        loading={loading}
+        onClick={confirmCash}
+      >
+        {printLabel} (Enter)
+      </Button>
+    </div>
+  );
+
+  // العمود الجانبي (وضع الباركود): النقدي مكان الأزرار
+  if (cashFor && !compact) return cashBody(false);
 
   return (
     <div className={`scan-pay${compact ? " scan-pay--compact" : ""}`}>
@@ -165,6 +172,26 @@ export default function ScanPay({
       >
         {t("MultiPay")} (F9)
       </Button>
+      {compact && (
+        <Modal
+          open={Boolean(cashFor)}
+          centered
+          width={420}
+          footer={null}
+          destroyOnHidden
+          title={
+            cashFor && (
+              <span>
+                {ICON.cash} {nameOf(cashFor)} — {money(total)} {symbol}
+              </span>
+            )
+          }
+          onCancel={() => setCashFor(null)}
+          afterOpenChange={(o) => o && cashInput.current?.focus()}
+        >
+          {cashFor && cashBody(true)}
+        </Modal>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { runAction } from "@/lib/action";
 import { prisma } from "@/lib/prisma";
 import { assertModule } from "@/lib/modules";
 import { idField } from "@/validations/common.schema";
+import { FREE_LINE_CODE } from "@/lib/free-line";
 import {
   deferredSchema,
   healthSchema,
@@ -85,6 +86,8 @@ export const searchPlanProductsAction = async (q) =>
         where: {
           isActive: true,
           mealPlan: null,
+          // استبعاد الأصناف الداخلية (رسوم المطعم والبند الحر)
+          NOT: [{ code: { startsWith: "FEE-" } }, { code: FREE_LINE_CODE }],
           OR: [
             { arName: { contains: text } },
             { enName: { contains: text } },

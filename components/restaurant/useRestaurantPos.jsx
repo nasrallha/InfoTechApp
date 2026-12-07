@@ -240,6 +240,8 @@ export function useRestaurantPos({
       ...line,
       ...(key ? { key } : {}),
       listPrice: price,
+      // قسم الصنف (بنود الباقات بالأقسام)
+      categoryId: line.categoryId ?? item.categoryId ?? null,
       plan: Boolean(plan),
       planBase,
       rest: {
