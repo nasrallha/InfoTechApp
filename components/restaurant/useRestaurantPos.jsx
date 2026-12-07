@@ -16,7 +16,9 @@ import {
 } from "antd";
 import {
   CarOutlined,
+  CloseOutlined,
   CoffeeOutlined,
+  GiftOutlined,
   MobileOutlined,
   ShopOutlined,
   ShoppingOutlined,
@@ -150,6 +152,8 @@ export function useRestaurantPos({
     restaurant?.settings.deliveryFee ?? 0,
   );
   const [cat, setCat] = useState("all");
+  // الأكل الصحي: بند باقة مختار ← المنيو يعرض أصنافه بس، واللي يتضاف منه «من الباقة»
+  const [planPick, setPlanPick] = useState(null);
   const [q, setQ] = useState("");
   // نافذة الصنف: { item, line } (line = تعديل سطر موجود)
   const [picking, setPicking] = useState(null);
@@ -300,14 +304,17 @@ export function useRestaurantPos({
         const next = buildLine(rest, channel, editing.key, editing.plan);
         return next ? prev.map((l) => (l.key === editing.key ? next : l)) : prev;
       }
-      const same = prev.find((l) => isRestaurantLine(l) && sig(l.rest) === s);
+      const fromPlan = Boolean(planPick);
+      const same = prev.find(
+        (l) => isRestaurantLine(l) && sig(l.rest) === s && Boolean(l.plan) === fromPlan,
+      );
       if (same) {
         setLastKey(same.key);
         return prev.map((l) =>
           l === same ? { ...l, qty: Math.min(999, l.qty + rest.qty) } : l,
         );
       }
-      const line = buildLine(rest, channel);
+      const line = buildLine(rest, channel, undefined, fromPlan);
       if (!line) return prev;
       setLastKey(line.key);
       return [...prev, line];
@@ -651,6 +658,7 @@ export function useRestaurantPos({
   const reset = () => {
     // بعد كل طلب: يرجع للنوع الافتراضي (والطاولة الافتراضية)
     setOrder(freshOrder());
+    setPlanPick(null);
     setServicePercent(restaurant?.settings.servicePercent ?? 0);
     setDeliveryFee(restaurant?.settings.deliveryFee ?? 0);
     setSent(null);
@@ -803,6 +811,8 @@ export function useRestaurantPos({
               value={customerId ?? undefined}
               onChange={(v) => {
                 setCustomerId(v ?? null);
+                // عميل تاني: بند الباقة المختار يتقفل
+                setPlanPick(null);
                 // التوصيل: اسم العميل وجواله بيتملوا من بياناته
                 const c = customers.find((x) => x.id === v);
                 if (c && order.orderType === "delivery")
@@ -982,10 +992,16 @@ export function useRestaurantPos({
     // الفلترة وانت بتكتب (من أول حرف)
     const s = q.trim().toLowerCase();
     const hidden = new Set(hiddenKey ? hiddenKey.split(",").map(Number) : []);
+    // بند الباقة: الأصناف اللي بيغطيها (الأقسام فيها الفرعية)
+    const inPlan = (i) =>
+      !planPick ||
+      (!planPick.productIds.size && !planPick.catSet.size) ||
+      planPick.productIds.has(i.productId) ||
+      planPick.catSet.has(i.categoryId);
     return (restaurant?.items ?? []).filter(
       (i) =>
-        !hidden.has(i.productId) &&
-        (cat === "all" || i.categoryId === cat) &&
+        (planPick ? inPlan(i) : !hidden.has(i.productId)) &&
+        (planPick || cat === "all" || i.categoryId === cat) &&
         (!s ||
           [i.product.code, i.product.arName, i.product.enName].some((v) =>
             String(v ?? "")
@@ -993,7 +1009,7 @@ export function useRestaurantPos({
               .includes(s),
           )),
     );
-  }, [restaurant, cat, q, hiddenKey]);
+  }, [restaurant, cat, q, hiddenKey, planPick]);
 
   // الأصناف السريعة (شريط الكاشير): الصنف من المنيو بأحجامه وإضافاته
   const menuByProduct = useMemo(
@@ -1026,6 +1042,18 @@ export function useRestaurantPos({
           onSearch={setQ}
         />
       </div>
+      {planPick ? (
+        <div className="mp-pick-bar">
+          <GiftOutlined />
+          <span>
+            {t("PlanPickTitle", { name: nm(planPick) })}
+          </span>
+          <span className="mp-pick-bar__spacer" />
+          <Button size="small" icon={<CloseOutlined />} onClick={() => setPlanPick(null)}>
+            {t("PlanPickExit")}
+          </Button>
+        </div>
+      ) : (
       <div className="pos-cats">
         <div
           role="button"
@@ -1049,6 +1077,7 @@ export function useRestaurantPos({
           </div>
         ))}
       </div>
+      )}
       <div className="pos-grid">
         {shown.length ? (
           shown.map((i) => (
@@ -1151,6 +1180,9 @@ export function useRestaurantPos({
     on,
     head,
     catalog,
+    // الأكل الصحي: اختيار بند الباقة (المنيو يعرض أصنافه)
+    planPick,
+    setPlanPick,
     modals,
     hasProduct,
     pickProduct,

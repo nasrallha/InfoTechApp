@@ -15,7 +15,8 @@ import "./meal-plans.css";
 // - زرار «من الباقة» على السطر اللي بند من بنود العميل بيغطيه
 // - تنبيه الأصناف الممنوعة للعميل (الملف الصحي)
 // ============================================================
-export default function usePosPlans({ on, customerId, items }) {
+// onPickBucket(bucket | null): الضغط على بند في الشريط (المطعم: المنيو يعرض أصنافه) | activeBucketId: البند المختار
+export default function usePosPlans({ on, customerId, items, onPickBucket, activeBucketId = null }) {
   const t = useTranslations("MealPlans");
   const locale = useLocale();
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "");
@@ -109,17 +110,44 @@ export default function usePosPlans({ on, customerId, items }) {
               </span>
             )}
             <span className="mp-bar__chips">
-              {p.balances.map((b) => (
-                <span
-                  key={b.id}
-                  className={`cp-chip mp-chip${b.remaining <= 0 ? " is-empty" : ""}`}
-                >
-                  {nm(b)}: <bdi>{b.remaining}</bdi>/<bdi>{b.qty}</bdi>
-                </span>
-              ))}
+              {p.balances.map((b) =>
+                onPickBucket && b.remaining > 0 ? (
+                  // بند فيه رصيد: زرار ← أصنافه في المنيو
+                  <button
+                    type="button"
+                    key={b.id}
+                    className={`cp-chip mp-chip mp-chip--btn${activeBucketId === b.id ? " is-active" : ""}`}
+                    onClick={() =>
+                      onPickBucket(
+                        activeBucketId === b.id
+                          ? null
+                          : {
+                              id: b.id,
+                              arName: b.arName,
+                              enName: b.enName,
+                              productIds: new Set(b.productIds),
+                              catSet: new Set(b.categoryIds),
+                            },
+                      )
+                    }
+                  >
+                    {nm(b)}: <bdi>{b.remaining}</bdi>/<bdi>{b.qty}</bdi>
+                  </button>
+                ) : (
+                  <span
+                    key={b.id}
+                    className={`cp-chip mp-chip${b.remaining <= 0 ? " is-empty" : ""}`}
+                  >
+                    {nm(b)}: <bdi>{b.remaining}</bdi>/<bdi>{b.qty}</bdi>
+                  </span>
+                ),
+              )}
             </span>
           </div>
         ))}
+        {onPickBucket && data.plans.length > 0 && (
+          <div className="mp-bar__muted">{t("PickBucketHint")}</div>
+        )}
         {!data.plans.length && (
           <div className="mp-bar__muted">{t("NoActivePlan")}</div>
         )}

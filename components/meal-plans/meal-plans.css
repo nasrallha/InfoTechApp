@@ -133,3 +133,34 @@
 .mp-spark circle {
   fill: var(--c-primary);
 }
+
+/* بند الباقة كزرار (المطعم): الضغط ← أصنافه في المنيو */
+.mp-chip--btn {
+  cursor: pointer;
+  border: 1px solid var(--c-success-border);
+  font: inherit;
+}
+.mp-chip--btn:hover {
+  border-color: var(--c-success);
+}
+.mp-chip--btn.is-active {
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: var(--c-on-dark);
+}
+/* المنيو وهو بيعرض أصناف بند الباقة */
+.mp-pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--c-success-soft);
+  border: 1px solid var(--c-success-border);
+  color: var(--c-success-text);
+  font-weight: 700;
+}
+.mp-pick-bar__spacer {
+  flex: 1;
+}

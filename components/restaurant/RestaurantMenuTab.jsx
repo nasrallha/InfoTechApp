@@ -183,8 +183,7 @@ export default function RestaurantMenuTab({ catalog }) {
           {
             title: t("Item"),
             // الاسم: محاذاة لبداية الخانة (الصورة والاسم تحت بعض في خط واحد)
-            onHeaderCell: () => ({ style: { textAlign: "start" } }),
-            onCell: () => ({ style: { textAlign: "start" } }),
+            className: "cell-start",
             render: (_, r) => (
               <Space align="center">
                 <Avatar

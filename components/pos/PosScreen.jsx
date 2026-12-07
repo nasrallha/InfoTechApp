@@ -336,7 +336,14 @@ export default function PosScreen({
 
   // الأكل الصحي (وحدة mealPlans): رصيد باقات العميل + «من الباقة» على السطور
   const plansOn = useModule("mealPlans");
-  const pp = usePosPlans({ on: plansOn && !lp.on, customerId, items });
+  const pp = usePosPlans({
+    on: plansOn && !lp.on,
+    customerId,
+    items,
+    // المطعم: الضغط على بند الباقة ← المنيو يعرض أصنافه، واللي يتضاف منه «من الباقة»
+    onPickBucket: rp.on ? rp.setPlanPick : undefined,
+    activeBucketId: rp.planPick?.id ?? null,
+  });
   const [sellPlanOpen, setSellPlanOpen] = useState(false);
   // السطر من الباقة ↔ عادي (من الباقة: الوجبة على الباقة والفرق بس يتدفع)
   const togglePlan = (l) => updateLine(l.key, { plan: !l.plan });

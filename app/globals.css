@@ -39,6 +39,11 @@ body {
 .ant-table-wrapper .ant-table-summary td {
   text-align: center !important;
 }
+/* استثناء: عمود (اسم بصورة) يبدأ من أول الخانة عشان الأسماء تبقى تحت بعض في خط واحد */
+.ant-table-wrapper .ant-table-thead > tr > th.cell-start,
+.ant-table-wrapper .ant-table-tbody > tr > td.cell-start {
+  text-align: start !important;
+}
 
 /* ============================================================
    الحقول والأيقونات: الأيقونة داخل الحقل بنفس حجمه ولون هادئ

@@ -5459,6 +5459,8 @@
     "PrinterNameHintCashier": "Cashier printer 1, branch printer..."
   },
   "RestaurantPos": {
+    "PlanPickTitle": "Plan item: {name} — what you pick is taken from the plan",
+    "PlanPickExit": "Show full menu",
     "SaveOrder": "Save order (pay later)",
     "UpdateOrder": "Update order",
     "OrderSaved": "Order #{n} saved; check it out from “Orders”",
@@ -6382,6 +6384,7 @@
     "AutoPrinter": "Automatic: branch printer"
   },
   "MealPlans": {
+    "PickBucketHint": "Click a plan item to show its dishes and add them from the plan",
     "DemoData": "Demo data",
     "DemoDataHint": "Adds menu categories and items with nutrition values (main meals, protein, salads, breakfast, snacks, drinks) and three ready plans for testing. Anything with the same name is not duplicated.",
     "DemoConfirm": "Add the demo data?",
