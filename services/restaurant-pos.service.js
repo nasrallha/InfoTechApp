@@ -222,6 +222,8 @@ export async function buildRestaurantSale(d, user) {
   const saleItems = [];
   const priced = [];
   const feeBase = [];
+  // الأكل الصحي: السطور المصروفة من الباقة (برّه الفاتورة)
+  const planLines = [];
   // الإجمالي التقريبي بالضريبة (للطلب الأونلاين قبل الفاتورة)
   let estimated = 0;
   const withTax = (amount, rate, inclusive) =>
@@ -287,6 +289,40 @@ export async function buildRestaurantSale(d, user) {
       mods.map((m) => m.arName),
       l.notes,
     );
+    // من الباقة: الوجبة على الباقة (بأصغر حجم من غير إضافات)، والفرق سطر في الفاتورة
+    if (l.fromPlan) {
+      if (!Number.isInteger(l.qty)) throw new AppError("MealPlanQtyWhole", [product]);
+      const covered = Math.min(
+        ...(item.sizes.length
+          ? item.sizes.map((s) => linePrice(item, s.sizeId, [], ch))
+          : [linePrice(item, 0, [], ch)]),
+      );
+      planLines.push({ productId: product.id, qty: l.qty, note: note || null });
+      const extra = Math.round((price - covered) * 100) / 100;
+      if (!(extra > 0)) continue;
+      saleItems.push({
+        productId: product.id,
+        unitId: unit.unit.id,
+        qty: l.qty,
+        price: extra,
+        discountType: "amount",
+        discountValue: 0,
+        note: lineNote(note || null, [], "فرق على الباقة") || null,
+      });
+      priced.push({ productId: product.id, price: extra });
+      estimated += withTax(extra * l.qty, product.taxRate, product.priceIncludesTax);
+      feeBase.push({
+        amount: lineGross({
+          price: extra,
+          qty: l.qty,
+          taxRate: product.taxRate,
+          inclusive: product.priceIncludesTax,
+        }),
+        qty: l.qty,
+        isTobacco: it.isTobacco,
+      });
+      continue;
+    }
     saleItems.push({
       productId: product.id,
       unitId: unit.unit.id,
@@ -354,6 +390,7 @@ export async function buildRestaurantSale(d, user) {
   }
   return {
     items: saleItems,
+    planLines,
     restaurantPrices: priced,
     // أصناف الرسوم: بره خصم الفاتورة
     feeProductIds: Object.values(feeProductIds).filter(Boolean),

@@ -113,6 +113,8 @@ const ProductForm = ({
   const hasChange = changeKm > 0 || changeMonths > 0;
   // مدة الخدمة (وحدة bookings)
   const bookingsOn = useModule("bookings");
+  // القيم الغذائية (وحدة mealPlans)
+  const nutritionOn = useModule("mealPlans");
   // المغسلة (وحدة laundry): الخدمة قطعة مغسلة (ثوب، شماغ...) + أسعارها
   const laundryOn = useModule("laundry");
   // المقاسات والألوان (وحدة variants): في الإضافة بس، والحفظ بيعمل المقاسات معاه
@@ -199,6 +201,10 @@ const ProductForm = ({
         changeKm: product.changeKm ?? 0,
         changeMonths: product.changeMonths ?? 0,
         durationMin: product.durationMin ?? 0,
+        calories: product.calories ?? null,
+        protein: product.protein == null ? null : Number(product.protein),
+        carbs: product.carbs == null ? null : Number(product.carbs),
+        fat: product.fat == null ? null : Number(product.fat),
         warrantyType: product.warrantyType ?? "store",
         units: product.productUnits.map((pu) => ({
           unitId: pu.unitId,
@@ -294,6 +300,10 @@ const ProductForm = ({
       );
     if (bookingsOn)
       formData.append("durationMin", isService ? (values.durationMin ?? 0) : 0);
+    // القيم الغذائية: فاضي = مالوش
+    if (nutritionOn)
+      for (const f of ["calories", "protein", "carbs", "fat"])
+        formData.append(f, values[f] ?? "");
     // سيارة التأجير: بياناتها، أو null (مش سيارة)
     if (rentOn)
       formData.append(
@@ -897,6 +907,27 @@ const ProductForm = ({
                       style={numberStyle}
                     />
                   </Form.Item>
+                </Col>
+              )}
+
+              {/* القيم الغذائية (وحدة mealPlans): لكل وحدة بيع (الوجبة) */}
+              {nutritionOn && (
+                <Col xs={24}>
+                  <h3 className="font-bold mb-3">{tForm("NutritionSection")}</h3>
+                  <Row gutter={[16, 0]}>
+                    {[
+                      ["calories", 0, tForm("Calories")],
+                      ["protein", 1, tForm("Protein")],
+                      ["carbs", 1, tForm("Carbs")],
+                      ["fat", 1, tForm("Fat")],
+                    ].map(([name, precision, label]) => (
+                      <Col key={name} xs={12} sm={6} lg={sideColumn ? 6 : 3}>
+                        <Form.Item name={name} label={label}>
+                          <InputNumber min={0} precision={precision} style={numberStyle} />
+                        </Form.Item>
+                      </Col>
+                    ))}
+                  </Row>
                 </Col>
               )}
 

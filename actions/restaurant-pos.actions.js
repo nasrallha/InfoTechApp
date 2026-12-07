@@ -20,6 +20,7 @@ import {
 } from "@/services/restaurant-pos.service";
 import { orderFields } from "@/services/restaurant-link.service";
 import { createSale } from "@/services/sale.service";
+import { restaurantPlanCheckout } from "@/services/customer-plan.service";
 import { afterSaleSaved } from "@/services/zatca-invoice.service";
 
 const pos = { permission: "sales.pos" };
@@ -28,6 +29,20 @@ const pos = { permission: "sales.pos" };
 export const restaurantCheckoutAction = async (input) =>
   runAction(restaurantCheckoutSchema, input, async (d, user) => {
     const built = await buildRestaurantSale(d, user);
+    // الأكل الصحي: السطور المصروفة من الباقة (لازم عميل)
+    const planLines = built.planLines;
+    if (planLines.length && !d.customerId)
+      throw new AppError("MealPlanCustomerRequired");
+    // الطلب كله من الباقة (ومفيش رسوم): طلب للمطبخ والتوصيل + إيصال استهلاك من غير فاتورة
+    if (!built.items.length) {
+      if (!planLines.length) throw new AppError("NoItems");
+      const usage = await restaurantPlanCheckout(d, planLines, user);
+      const order = await prisma.restaurantOrder.findUnique({
+        where: { id: usage.restaurantOrderId },
+        select: { id: true, dailyNo: true },
+      });
+      return { id: null, planOnly: true, planUsageId: usage.id, order };
+    }
     const parsed = createSaleSchema.safeParse({
       source: "pos",
       customerId: d.customerId ?? null,
@@ -52,6 +67,7 @@ export const restaurantCheckoutAction = async (input) =>
           orderId: d.orderId ?? null,
           total: 0,
         },
+        planUse: planLines.length ? { lines: planLines } : undefined,
       },
       user,
     );
@@ -63,7 +79,11 @@ export const restaurantCheckoutAction = async (input) =>
     if (order)
       await prisma.restaurantOrder.update({
         where: { id: order.id },
-        data: { total: Number(saved.totalAmount ?? 0) },
+        data: {
+          total: Number(saved.totalAmount ?? 0),
+          // فيه سطور من الباقة: السطور كلها تفضل مع الطلب (المطبخ وإعادة الطباعة)
+          ...(planLines.length ? { orderLines: d.lines } : {}),
+        },
       });
     const zatca = await afterSaleSaved(saved.id, { background: true });
     return { ...saved, zatca, order };

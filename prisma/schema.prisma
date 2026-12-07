@@ -533,6 +533,13 @@ model Product {
   @@index([modelId])
   // سيارة تأجير (وحدة carRental)
   rentalCar RentalCar?
+  // القيم الغذائية (وحدة mealPlans): لكل وحدة بيع
+  calories Int?
+  protein  Decimal? @db.Decimal(8, 2)
+  carbs    Decimal? @db.Decimal(8, 2)
+  fat      Decimal? @db.Decimal(8, 2)
+  // صنف باقة (وحدة mealPlans)
+  mealPlan MealPlan?
 
   @@map("products")
 }
@@ -669,6 +676,11 @@ model Customer {
   laundryOrders LaundryOrder[]
   // المغسلة (وحدة laundry): الاشتراكات
   laundryWallets LaundryWallet[]
+  // الأكل الصحي (وحدة mealPlans): الاشتراكات والاستهلاك والملف الصحي والوزن
+  customerPlans  CustomerPlan[]
+  planUsages     PlanUsage[]
+  health         CustomerHealth?
+  weights        CustomerWeight[]
   // المقاولات: عقود المالك (إحنا المقاول)
   constructionContracts ConstructionContract[]
   @@unique([idScheme, idNumber])
@@ -1007,6 +1019,9 @@ model SystemSettings {
   posShowCatalog Boolean @default(true)
   // الأصناف السريعة في الكاشير: أرقام الأصناف بالترتيب
   posQuickItems  Json?
+  // الأكل الصحي (وحدة mealPlans): انتهاء الباقة end في تاريخها | grace أيام سماح بعده | balance لحد ما الرصيد يخلص
+  mealPlanExpiry    String @default("end") @db.VarChar(10)
+  mealPlanGraceDays Int    @default(0)
   // وضع القاعدة الواحدة (من غير لوحة التحكم): وحدات النشاط المفعّلة من إعدادات النظام
   // (وضع الشركات: من نسخة الاشتراك اللي اللوحة بتكتبها)
   enabledModules Json?
@@ -1819,6 +1834,9 @@ model Sale {
   tailorOrder     TailorOrder?
   // المغسلة (وحدة laundry): الاشتراكات
   laundryWalletUses LaundryWalletUse[]
+  // الأكل الصحي (وحدة mealPlans): اشتراكات الباقات المباعة + إيصال الاستهلاك اللي معاها
+  customerPlans CustomerPlan[]
+  planUsages    PlanUsage[]
   // المقاولات: فاتورة الدفعة المقدمة / فاتورة مستخلص (عقد المالك)
   constructionAdvance     ConstructionContract?    @relation("ConstructionAdvanceSale")
   constructionCertificate ConstructionCertificate? @relation("ConstructionCertSale")
@@ -4533,4 +4551,212 @@ model CarRental {
   @@index([unitId])
   @@index([startAt])
   @@map("car_rentals")
+}
+
+// ============================================================
+// الأكل الصحي والرجيم (وحدة mealPlans)
+// - الباقة = صنف خدمة بيتباع بفاتورة بيع (الضريبة وقت البيع)، وبنودها أعداد
+//   على أقسام و/أو أصناف (20 وجبة رئيسية + 10 سناك)
+// - البيع ← اشتراك للعميل برصيد كل بند (نسخة من البنود وقت البيع)
+// - الاستهلاك في الكاشير ← إيصال استهلاك (مش فاتورة)، والإضافات فاتورة عادية
+// - قيمة الوحدة = صافي سطر الباقة ÷ عدد وحداتها (للإيراد المؤجل)
+// ============================================================
+model MealPlan {
+  id        Int     @id @default(autoincrement())
+  arName    String  @db.VarChar(150)
+  enName    String  @db.VarChar(150)
+  productId Int     @unique
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  // مدة الصلاحية بالأيام من تاريخ البيع
+  validDays Int     @default(30)
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+  notes     String? @db.VarChar(500)
+
+  buckets       MealPlanBucket[]
+  subscriptions CustomerPlan[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("meal_plans")
+}
+
+// بند الباقة: عدد على أقسام و/أو أصناف (الاتنين فاضيين = أي صنف)
+model MealPlanBucket {
+  id          Int      @id @default(autoincrement())
+  planId      Int
+  plan        MealPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  arName      String   @db.VarChar(150)
+  enName      String   @db.VarChar(150)
+  qty         Int
+  categoryIds Json?
+  productIds  Json?
+  sortOrder   Int      @default(0)
+
+  @@index([planId])
+  @@map("meal_plan_buckets")
+}
+
+// اشتراك العميل (من سطر الباقة في فاتورة البيع)
+// planStatus: active | frozen مجمّد | cancelled ملغي بمرتجع (returnId)
+model CustomerPlan {
+  id         Int       @id @default(autoincrement())
+  planId     Int
+  plan       MealPlan  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  customerId Int
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  saleId     Int
+  sale       Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  branchId   Int
+  startDate  DateTime  @db.Date
+  // نهاية الصلاحية (بتتمد بالتمديد وبأيام التجميد)
+  endDate    DateTime  @db.Date
+  planStatus String    @default("active") @db.VarChar(10)
+  frozenAt   DateTime? @db.Date
+  frozenDays Int       @default(0)
+  extendDays Int       @default(0)
+  // صافي سطر الباقة من غير ضريبة، وعدد الوحدات، وقيمة الوحدة
+  netValue   Decimal   @default(0) @db.Decimal(18, 4)
+  totalQty   Int       @default(0)
+  unitValue  Decimal   @default(0) @db.Decimal(18, 6)
+  returnId   Int?
+  notes      String?   @db.VarChar(500)
+  createdById Int
+
+  balances   CustomerPlanBalance[]
+  logs       CustomerPlanLog[]
+  usageLines PlanUsageLine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId, planStatus])
+  @@index([planId])
+  @@index([saleId])
+  @@index([endDate])
+  @@index([returnId])
+  @@map("customer_plans")
+}
+
+model CustomerPlanBalance {
+  id             Int          @id @default(autoincrement())
+  customerPlanId Int
+  customerPlan   CustomerPlan @relation(fields: [customerPlanId], references: [id], onDelete: Cascade)
+  arName         String       @db.VarChar(150)
+  enName         String       @db.VarChar(150)
+  qty            Int
+  used           Int          @default(0)
+  categoryIds    Json?
+  productIds     Json?
+  sortOrder      Int          @default(0)
+
+  usageLines PlanUsageLine[]
+
+  @@index([customerPlanId])
+  @@map("customer_plan_balances")
+}
+
+// logAction: freeze | unfreeze | extend
+model CustomerPlanLog {
+  id             Int          @id @default(autoincrement())
+  customerPlanId Int
+  customerPlan   CustomerPlan @relation(fields: [customerPlanId], references: [id], onDelete: Cascade)
+  logAction      String       @db.VarChar(12)
+  days           Int?
+  note           String?      @db.VarChar(500)
+  createdById    Int
+  createdAt      DateTime     @default(now())
+
+  @@index([customerPlanId])
+  @@map("customer_plan_logs")
+}
+
+// إيصال الاستهلاك (مش فاتورة ضريبية) - saleId: فاتورة الإضافات اللي معاه
+model PlanUsage {
+  id                Int       @id @default(autoincrement())
+  number            Int
+  docCode           String?   @db.VarChar(10)
+  branchId          Int
+  customerId        Int
+  customer          Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  saleId            Int?
+  sale              Sale?     @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  restaurantOrderId Int?
+  usageDate         DateTime  @default(now())
+  isCancelled       Boolean   @default(false)
+  // بصمة الحفظ (الصرف من غير فاتورة: الضغط مرتين مايصرفش مرتين)
+  requestId         String?   @unique @db.VarChar(36)
+  createdById       Int
+  createdAt         DateTime  @default(now())
+
+  lines PlanUsageLine[]
+
+  @@unique([branchId, docCode, number])
+  @@index([customerId])
+  @@index([saleId])
+  @@index([usageDate])
+  @@map("plan_usages")
+}
+
+model PlanUsageLine {
+  id             Int                 @id @default(autoincrement())
+  usageId        Int
+  usage          PlanUsage           @relation(fields: [usageId], references: [id], onDelete: Cascade)
+  customerPlanId Int
+  customerPlan   CustomerPlan        @relation(fields: [customerPlanId], references: [id], onDelete: Restrict)
+  balanceId      Int
+  balance        CustomerPlanBalance @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  productId      Int
+  arName         String              @db.VarChar(255)
+  enName         String              @db.VarChar(255)
+  note           String?             @db.VarChar(500)
+  qty            Int
+  lineValue      Decimal             @default(0) @db.Decimal(18, 4)
+  calories       Int?
+
+  @@index([usageId])
+  @@index([customerPlanId])
+  @@index([balanceId])
+  @@map("plan_usage_lines")
+}
+
+// الملف الصحي للعميل
+model CustomerHealth {
+  customerId          Int       @id
+  customer            Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  // male | female
+  gender              String?   @db.VarChar(6)
+  birthDate           DateTime? @db.Date
+  heightCm            Decimal?  @db.Decimal(5, 1)
+  // lose | maintain | gain
+  goal                String?   @db.VarChar(10)
+  // sedentary | light | moderate | active | veryActive
+  activityLevel       String?   @db.VarChar(12)
+  // السعرات اليومية (فاضي = المحسوبة)
+  targetCalories      Int?
+  // الأصناف والأقسام الممنوعة (تنبيه في الكاشير)
+  excludedProductIds  Json?
+  excludedCategoryIds Json?
+  allergies           String?   @db.VarChar(500)
+  notes               String?   @db.VarChar(1000)
+  updatedAt           DateTime  @updatedAt
+
+  @@map("customer_health")
+}
+
+model CustomerWeight {
+  id          Int      @id @default(autoincrement())
+  customerId  Int
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  weighDate   DateTime @db.Date
+  weightKg    Decimal  @db.Decimal(6, 2)
+  bodyFat     Decimal? @db.Decimal(5, 2)
+  waistCm     Decimal? @db.Decimal(6, 1)
+  note        String?  @db.VarChar(500)
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  @@index([customerId, weighDate])
+  @@map("customer_weights")
 }

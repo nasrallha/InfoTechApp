@@ -168,6 +168,12 @@ const productFields = {
     .min(0, "MustBePositive")
     .max(24 * 60, "ValueOutOfRange")
     .default(0),
+
+  // القيم الغذائية لكل وحدة بيع (وحدة mealPlans): السعرات بالجرام لباقي العناصر
+  calories: z.number().int("ValidationError").min(0, "MustBePositive").max(20_000, "ValueOutOfRange").nullish(),
+  protein: z.number().min(0, "MustBePositive").max(10_000, "ValueOutOfRange").nullish(),
+  carbs: z.number().min(0, "MustBePositive").max(10_000, "ValueOutOfRange").nullish(),
+  fat: z.number().min(0, "MustBePositive").max(10_000, "ValueOutOfRange").nullish(),
 };
 
 // قواعد على الوحدات كلها مع بعض (لا يمكن كتابتها على حقل واحد)

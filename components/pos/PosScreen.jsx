@@ -122,6 +122,14 @@ import StaffSelect, {
 } from "@/components/technicians/StaffSelect";
 import { C } from "@/lib/theme";
 import { useStockElsewhere } from "@/components/common/useStockElsewhere";
+import { planLinePrice } from "@/lib/meal-plans";
+import usePosPlans from "@/components/meal-plans/usePosPlans";
+import SellPlanModal from "@/components/meal-plans/SellPlanModal";
+import PlanUsageReceipt from "@/components/meal-plans/PlanUsageReceipt";
+import {
+  planCheckoutAction,
+  usagePrintAction,
+} from "@/actions/meal-plan.actions";
 
 const PAGE_SIZE = 60;
 
@@ -199,6 +207,7 @@ export default function PosScreen({
   const tButtons = useTranslations("Buttons");
   const tL = useTranslations("Laundry");
   const tR = useTranslations("RestaurantPos");
+  const tMp = useTranslations("MealPlans");
   const { amount: money, decimals, symbol } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
   const saveKey = useSaveKey();
@@ -325,6 +334,13 @@ export default function PosScreen({
     },
   });
 
+  // الأكل الصحي (وحدة mealPlans): رصيد باقات العميل + «من الباقة» على السطور
+  const plansOn = useModule("mealPlans");
+  const pp = usePosPlans({ on: plansOn && !lp.on, customerId, items });
+  const [sellPlanOpen, setSellPlanOpen] = useState(false);
+  // السطر من الباقة ↔ عادي (من الباقة: الوجبة على الباقة والفرق بس يتدفع)
+  const togglePlan = (l) => updateLine(l.key, { plan: !l.plan });
+
   // الفاتورة: المطعم على طابعة الكاشير عن طريق وسيط الطباعة (من غير نافذة)،
   // ولو مفيش وسيط / طابعة: نافذة الطباعة زي الأول
   // newSale: بيع لسه متسجل ← الدرج بيفتح حسب إعداد الجهاز (إعادة الطباعة: لأ)
@@ -339,12 +355,18 @@ export default function PosScreen({
       openDrawer: shouldOpenDrawer(device.drawerMode, pays),
       title: `${tR("Invoice")} ${doc.number ?? ""}`.trim(),
       render: (paper) => (
-        <SaleDocument
-          settings={{ ...printSettings, paperSize: paper }}
-          company={company}
-          doc={doc}
-          kind="sale"
-        />
+        <>
+          <SaleDocument
+            settings={{ ...printSettings, paperSize: paper }}
+            company={company}
+            doc={doc}
+            kind="sale"
+          />
+          {/* إيصال الاستهلاك من الباقة تحت الفاتورة في نفس الورقة */}
+          {doc.planUsage && (
+            <PlanUsageReceipt usage={doc.planUsage} paperSize={paper} attached />
+          )}
+        </>
       ),
       fallback: () => setReceipt(doc),
     });
@@ -352,14 +374,39 @@ export default function PosScreen({
     if (viaAgent) rp.flushTicket();
   };
 
+  // إيصال الاستهلاك لوحده (الطلب كله من الباقة: مفيش فاتورة)
+  const printUsage = (usage, paper = defaultPaper) => {
+    const doc = { planOnly: true, planUsage: usage };
+    setReceiptPaper(paper);
+    setReceiptDrawer(null);
+    if (!rp.on || paper === "A4") return setReceipt(doc);
+    const viaAgent = rp.printReceipt({
+      openDrawer: false,
+      title: formatDocNo("planUsage", usage.number, usage.docCode),
+      render: (p) => <PlanUsageReceipt usage={usage} paperSize={p} />,
+      fallback: () => setReceipt(doc),
+    });
+    if (viaAgent) rp.flushTicket();
+  };
+
   // عروض الولاء للعميل (كل كام مرة ← مرة مجانية)
   const loyalty = useLoyalty(customerId, promotions);
 
   // العروض الشغالة بتنزل لوحدها (نفس حساب السيرفر)
+  // الأكل الصحي: السطر المصروف من الباقة سعره صفر (المطعم: فرق الحجم والإضافات بس)
+  const pricedItems = useMemo(
+    () =>
+      items.map((l) =>
+        l.plan
+          ? { ...l, price: planLinePrice(l), listPrice: planLinePrice(l), discountValue: 0 }
+          : l,
+      ),
+    [items],
+  );
   const { lines, totals, invoicePromo, loyaltyInfo } = useMemo(() => {
     const applied = applyPromotions({
       // المطعم: سطور الرسوم (الخدمة / التوصيل / التبغ) محسوبة مع السلة
-      items: rp.feeLines.length ? [...items, ...rp.feeLines] : items,
+      items: rp.feeLines.length ? [...pricedItems, ...rp.feeLines] : pricedItems,
       promos: promotions,
       discountType: discount.type,
       discountValue: discount.value,
@@ -377,8 +424,10 @@ export default function PosScreen({
       invoicePromo: applied.invoicePromo,
       loyaltyInfo: applied.loyaltyInfo,
     };
-  }, [items, rp.feeLines, discount, decimals, promotions, loyalty]);
+  }, [pricedItems, rp.feeLines, discount, decimals, promotions, loyalty]);
   const count = items.reduce((s, l) => s + Number(l.qty || 0), 0);
+  // الطلب كله من الباقة (مفيش حاجة تتدفع): زرار «صرف من الباقة» بدل طرق الدفع
+  const consumeOnly = pp.hasPlanLines && !(totals.total > 0);
 
   const focusSearch = () =>
     setTimeout(() => document.querySelector(".pos-search input")?.focus(), 30);
@@ -592,6 +641,11 @@ export default function PosScreen({
       message.warning(t("OpenShiftFirst"));
       return false;
     }
+    // الأكل الصحي: الصرف من الباقة لازم عميل
+    if (pp.hasPlanLines && !customerId) {
+      message.warning(tAlerts("MealPlanCustomerRequired"));
+      return false;
+    }
     // المغسلة: القطع الجديدة لازم لها جوال العميل
     const laundryErr = lp.on ? lp.customerError() : null;
     if (laundryErr) {
@@ -639,6 +693,8 @@ export default function PosScreen({
 
   const openPay = async () => {
     if (!readyToPay()) return;
+    // الطلب كله من الباقة: صرف على طول
+    if (consumeOnly) return pay({ payments: [], tendered: 0 });
     // المغسلة: العميل عنده رصيد اشتراك ← يتخصم تلقائي (والمكافأة خصم)
     if (lp.on) {
       const plan = await lp.prepareWallet({
@@ -689,13 +745,22 @@ export default function PosScreen({
             payments,
             tenderedAmount: tendered || undefined,
           })
+        : !items.some((l) => !l.plan)
+          ? // الأكل الصحي: كل السطور من الباقة ← إيصال استهلاك من غير فاتورة
+            await saveKey
+              .send(planCheckoutAction, { customerId, lines: planPayload() })
+              .then((r) =>
+                r.success ? { ...r, data: { planOnly: true, planUsageId: r.data.id } } : r,
+              )
         : await saveKey.send(createSaleAction, {
           source: "pos",
           customerId,
           bookingId: bookingId ?? undefined,
           discountType: discount.type,
           discountValue: Number(discount.value) || 0,
-          items: items.map((l) => ({
+          // الأكل الصحي: المصروف من الباقة برّه الفاتورة (إيصال استهلاك معاها)
+          planLines: planPayload(),
+          items: items.filter((l) => !l.plan).map((l) => ({
             productId: l.productId,
             unitId: l.unitId,
             // البند الحر: الوصف اسم السطر
@@ -726,7 +791,11 @@ export default function PosScreen({
       return showActionError(res, tAlerts, locale);
     }
     setPayOpen(false);
-    setLastSale(res.data);
+    // الطلب كله من الباقة: مفيش فاتورة (إيصال استهلاك بس)
+    const planOnly = Boolean(res.data.planOnly);
+    if (!planOnly) setLastSale(res.data);
+    if (planOnly) message.success(tMp("PlanConsumed"));
+    if (pp.on) pp.refresh();
     // مقاس الفاتورة دي، وبعدها يرجع للافتراضي
     const salePaper = payPaper;
     setPayPaper(defaultPaper);
@@ -745,12 +814,37 @@ export default function PosScreen({
       message.warning(tZ("result.unsigned"));
     clearCart();
     // الإيصال
-    if (printSettings) {
+    if (printSettings && planOnly) {
+      const u = await usagePrintAction(res.data.planUsageId);
+      if (u.success && u.data) printUsage(u.data, salePaper);
+    } else if (printSettings) {
       const full = await getSaleAction(res.data.id);
       if (full.success && full.data) {
         printSale(full.data, salePaper, { newSale: true });
       }
     }
+  };
+
+  // سطور الصرف من الباقة (الكاشير العادي)
+  const planPayload = () =>
+    items
+      .filter((l) => l.plan)
+      .map((l) => ({
+        productId: l.productId,
+        unitId: l.unitId,
+        qty: Number(l.qty),
+        name: isFreeLine(l) ? l.arName?.trim() || null : null,
+      }));
+
+  // بعد بيع باقة: العميل يتختار في السلة + طباعة الفاتورة
+  const afterPlanSold = async (sale, cid) => {
+    setSellPlanOpen(false);
+    setCustomerId(cid);
+    setLastSale(sale);
+    pp.refresh();
+    if (!printSettings) return;
+    const full = await getSaleAction(sale.id);
+    if (full.success && full.data) printSale(full.data, defaultPaper, { newSale: true });
   };
 
   // فتح الدرج يدوي: طابعة الجهاز (الوسيط) / أندرويد (RawBT) - والفتح بيتسجل
@@ -983,6 +1077,19 @@ export default function PosScreen({
             </Button>
           </Link>
         )}
+        {/* الأكل الصحي: بيع باقة لعميل + شاشة المشتركين */}
+        {pp.on && (
+          <Button ghost icon={<GiftOutlined />} onClick={() => setSellPlanOpen(true)}>
+            <span className="pos-top__label">{tMp("SellPlan")}</span>
+          </Button>
+        )}
+        {pp.on && can("mealPlans.view") && (
+          <Link href="/meal-plans">
+            <Button ghost icon={<UnorderedListOutlined />}>
+              <span className="pos-top__label">{tMp("Subscribers")}</span>
+            </Button>
+          </Link>
+        )}
         {(lp.on || rp.on) && can("salesReturns.create") && (
           <Button ghost icon={<RollbackOutlined />} onClick={() => setReturnOpen(true)}>
             <span className="pos-top__label">{tL("ReturnTitle")}</span>
@@ -1130,6 +1237,8 @@ export default function PosScreen({
           )}
           {/* عروض الولاء: مجانية في الفاتورة دي / فاضل كام */}
           <LoyaltyHint info={loyaltyInfo} />
+          {/* الأكل الصحي: رصيد باقات العميل والممنوعات */}
+          {pp.bar}
 
           <div className="pos-cart__lines">
             {!lines.length ? (
@@ -1145,6 +1254,8 @@ export default function PosScreen({
                     lastKey,
                     onQty: (key, qty) => updateLine(key, { qty }),
                     onRemove: removeLine,
+                    extra: isFeeLine(l) ? null : pp.lineButton(l, togglePlan),
+                    tags: isFeeLine(l) ? null : pp.lineTags(l),
                   });
                 if (isLaundryLine(l))
                   return lp.renderLine(l, {
@@ -1174,6 +1285,7 @@ export default function PosScreen({
                           />
                         )}
                         {nameOf(l)}
+                        {pp.lineTags(l)}
                       </div>
                       <div className="pos-line__meta">
                         <bdi>{l.code}</bdi> ·{" "}
@@ -1275,7 +1387,8 @@ export default function PosScreen({
                           <Tag>{nameOf(l.units[0].unit)}</Tag>
                         )}
                       </span>
-                      {perms.changePrice && (
+                      {pp.lineButton(l, togglePlan)}
+                      {perms.changePrice && !l.plan && (
                         <ScanSafeNumber
                           field="price"
                           size="small"
@@ -1321,6 +1434,18 @@ export default function PosScreen({
           <div className="pos-cart__foot">
             {sumBlock}
             {/* الدفع المباشر: زرار لكل طريقة دفع (بدل زرار «دفع» الطويل) */}
+            {consumeOnly ? (
+              <Button
+                type="primary"
+                className="mp-consume-btn"
+                icon={<GiftOutlined />}
+                loading={paying}
+                disabled={!shift}
+                onClick={openPay}
+              >
+                {tMp("ConsumeFromPlan")} (F9)
+              </Button>
+            ) : (
             <ScanPay
               compact
               methods={methods}
@@ -1332,6 +1457,7 @@ export default function PosScreen({
               onPay={pay}
               onMulti={openPay}
             />
+            )}
             <div className="pos-actions">
               {actionButtons}
             </div>
@@ -1389,6 +1515,18 @@ export default function PosScreen({
           <>
             <div className="pos-side">
               <div className="pos-side__sum">{sumBlock}</div>
+              {consumeOnly ? (
+                <Button
+                  type="primary"
+                  className="mp-consume-btn"
+                  icon={<GiftOutlined />}
+                  loading={paying}
+                  disabled={!shift}
+                  onClick={openPay}
+                >
+                  {tMp("ConsumeFromPlan")} (F9)
+                </Button>
+              ) : (
               <ScanPay
                 methods={methods}
                 total={totals.total}
@@ -1399,6 +1537,7 @@ export default function PosScreen({
                 onPay={pay}
                 onMulti={openPay}
               />
+              )}
               <div className="pos-side__actions">{actionButtons}</div>
             </div>
           </>
@@ -1651,7 +1790,10 @@ export default function PosScreen({
             rp.flushTicket();
           }}
         >
-          {receiptPaper === "A4" ? (
+          {receipt.planOnly ? (
+            // الطلب كله من الباقة: إيصال الاستهلاك بس
+            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} />
+          ) : receiptPaper === "A4" ? (
             <InvoiceA4 kind="sale" doc={receipt} company={company} settings={printSettings} />
           ) : (
             <SaleDocument
@@ -1661,7 +1803,26 @@ export default function PosScreen({
               kind="sale"
             />
           )}
+          {/* فاتورة الإضافات + إيصال الاستهلاك في نفس الورقة */}
+          {!receipt.planOnly && receipt.planUsage && (
+            <PlanUsageReceipt usage={receipt.planUsage} paperSize={receiptPaper} attached />
+          )}
         </PrintDocument>
+      )}
+
+      {pp.on && (
+        <SellPlanModal
+          open={sellPlanOpen}
+          onClose={() => {
+            setSellPlanOpen(false);
+            focusSearch();
+          }}
+          customers={customers}
+          customerId={customerId}
+          methods={methods}
+          onCustomerCreated={(c) => setAddedParties((prev) => [...prev, c])}
+          onSold={afterPlanSold}
+        />
       )}
     </div>
   );

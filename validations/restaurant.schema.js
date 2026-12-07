@@ -176,6 +176,8 @@ export const posLine = z.object({
   pieces: z.number().int().min(1, "MustBePositive").max(99, "ValueOutOfRange").nullish(),
   discountType: z.enum(["amount", "percent"]).default("amount"),
   discountValue: z.number().min(0).max(1_000_000_000).default(0),
+  // الأكل الصحي: السطر مصروف من باقة العميل (فرق الحجم والإضافات بس في الفاتورة)
+  fromPlan: z.boolean().default(false),
 });
 
 // بيانات الطلب: النوع والطاولة والتطبيق والسائق والعميل والرسوم

@@ -201,6 +201,7 @@ const MainLayout = ({
     "/follow-ups",
     "/vehicles",
     "/car-rental",
+    "/meal-plans",
     "/bookings",
     "/restaurant",
     // كل صفحات المغسلة تلوّن زر "المغسلة"
@@ -334,6 +335,8 @@ const MainLayout = ({
     link("/bookings", <CalendarOutlined />, "Bookings", "bookings.view"),
     // تأجير السيارات (وحدة carRental): حالة السيارات والاستلام وسجل التأجير
     link("/car-rental", <CarOutlined />, "CarRental", "carRental.view"),
+    // الأكل الصحي (وحدة mealPlans): المشتركين والباقات والتقارير وملف العميل
+    link("/meal-plans", <GiftOutlined />, "MealPlans", "mealPlans.view"),
     // المطعم / المقهى (وحدة restaurant): المنيو والأحجام والإضافات والسائقين
     link("/restaurant", <CoffeeOutlined />, "Restaurant", "restaurant.view"),
     // المغسلة (وحدة laundry): زر واحد يفتح نافذة شاشاتها (الاستلام، الطلبات، القطع والأسعار...)

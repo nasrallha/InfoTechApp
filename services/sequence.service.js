@@ -39,6 +39,8 @@ export const SEQUENCE_KEYS = {
   tailorOrder: "tailor_order",
   constructionContract: "construction_contract",
   constructionCertificate: "construction_certificate",
+  // إيصال الاستهلاك من الباقة (وحدة mealPlans)
+  planUsage: "plan_usage",
   // الإشعارات (كل نوع بمسلسل مستقل)
   saleCredit: "sale_credit",
   saleDebit: "sale_debit",
@@ -74,6 +76,7 @@ export const BRANCH_DOCS = {
   tailorOrder: { model: "tailorOrder", type: null },
   constructionContract: { model: "constructionContract", type: null },
   constructionCertificate: { model: "constructionCertificate", type: null },
+  planUsage: { model: "planUsage", type: null },
 };
 
 // المسلسل لكل نوع وفرع وسنة مالية

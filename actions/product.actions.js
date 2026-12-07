@@ -25,6 +25,11 @@ function readProductForm(formData) {
     return v === null || v === "" ? undefined : Number(v);
   };
   const bool = (key) => formData.get(key) === "true";
+  // رقم اختياري: مش مبعوت = متتلمسش | فاضي = يتمسح
+  const optNum = (key) => {
+    const v = formData.get(key);
+    return v === null ? undefined : v === "" ? null : Number(v);
+  };
   const image = formData.get("image");
 
   // الوحدات الإضافية تُرسل كنص JSON (لأنها قائمة كائنات)
@@ -96,6 +101,11 @@ function readProductForm(formData) {
     changeMonths: num("changeMonths"),
     // مدة الخدمة (الحجوزات)
     durationMin: num("durationMin"),
+    // القيم الغذائية (وحدة mealPlans)
+    calories: optNum("calories"),
+    protein: optNum("protein"),
+    carbs: optNum("carbs"),
+    fat: optNum("fat"),
     rentalCar,
   };
 }

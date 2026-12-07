@@ -1,0 +1,135 @@
+/* ============================================================
+   الأكل الصحي والرجيم (وحدة mealPlans)
+   ============================================================ */
+
+/* شريط رصيد الباقة فوق السلة في الكاشير */
+.mp-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--c-success);
+  border-radius: 8px;
+  background: var(--c-success-soft);
+  font-size: 13px;
+}
+.mp-bar__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mp-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mp-bar__muted {
+  color: var(--c-muted);
+}
+.mp-bar__warn {
+  color: var(--c-danger);
+  font-weight: 600;
+}
+.mp-chip.is-empty {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* زرار «من الباقة» على سطر السلة */
+.pos-line__controls .mp-line-toggle {
+  height: 36px;
+  border-color: var(--c-success);
+  color: var(--c-success);
+}
+.pos-line__controls .mp-line-toggle.is-on {
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: var(--c-on-dark);
+}
+.mp-line-tag {
+  margin-inline-start: 4px;
+}
+
+/* زرار الصرف من الباقة (الطلب كله من الباقة) */
+.mp-consume-btn {
+  width: 100%;
+  height: 56px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* إيصال الاستهلاك تحت فاتورة الإضافات في نفس الورقة */
+.lrc.mp-attached {
+  margin-top: 4mm;
+  border-top: 2px dashed #111;
+}
+
+/* نافذة بيع الباقة */
+.mp-sell-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.mp-sell-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+  text-align: start;
+  cursor: pointer;
+}
+.mp-sell-plan.is-on {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 2px var(--c-primary);
+}
+.mp-sell-plan small {
+  color: var(--c-muted);
+}
+
+/* ملف العميل: الأرقام السريعة */
+.mp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.mp-stat {
+  padding: 8px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.mp-stat span {
+  display: block;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.mp-stat b {
+  font-size: 18px;
+}
+
+/* بنود الباقة في النموذج */
+.mp-bucket {
+  padding: 10px;
+  margin-bottom: 8px;
+  border: 1px dashed var(--c-border);
+  border-radius: 8px;
+}
+
+/* خط الوزن (رسم بسيط) */
+.mp-spark {
+  width: 100%;
+  height: 120px;
+}
+.mp-spark path {
+  fill: none;
+  stroke: var(--c-primary);
+  stroke-width: 2;
+}
+.mp-spark circle {
+  fill: var(--c-primary);
+}

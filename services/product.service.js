@@ -86,6 +86,11 @@ const productSelect = {
   changeKm: true,
   changeMonths: true,
   durationMin: true,
+  // القيم الغذائية (وحدة mealPlans)
+  calories: true,
+  protein: true,
+  carbs: true,
+  fat: true,
   // المقاسات والألوان (وحدة variants)
   modelId: true,
   size: true,
@@ -399,6 +404,9 @@ export async function withoutDisabledFields(input) {
   // سيارة التأجير (وحدة carRental): للخدمة بس، والوحدة المقفولة: زي ما هي
   if (!(await hasModule("carRental"))) delete rest.rentalCar;
   else if (!rest.isService) rest.rentalCar = null;
+  // القيم الغذائية (وحدة mealPlans): الوحدة المقفولة ← زي ما هي
+  if (!(await hasModule("mealPlans")))
+    for (const f of ["calories", "protein", "carbs", "fat"]) delete rest[f];
   // مدة الخدمة (الحجوزات): للخدمة بس
   if (!(await hasModule("bookings"))) delete rest.durationMin;
   else if (!rest.isService) rest.durationMin = 0;

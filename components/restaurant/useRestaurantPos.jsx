@@ -55,6 +55,7 @@ import {
   restaurantFees,
 } from "@/lib/restaurant-calc";
 import { C } from "@/lib/theme";
+import { planLinePrice } from "@/lib/meal-plans";
 import KitchenTicket from "./KitchenTicket";
 import AgentPrinter from "@/components/printing/AgentPrinter";
 import QuickAddParty from "@/components/parties/QuickAddParty";
@@ -220,11 +221,18 @@ export function useRestaurantPos({
       })
       .filter(Boolean);
 
-  const buildLine = (rest, ch, key) => {
+  // plan: السطر مصروف من باقة العميل (الأكل الصحي)
+  const buildLine = (rest, ch, key, plan = false) => {
     const item = itemById.get(rest.productId);
     if (!item) return null;
     const mods = modsOf(rest.modifierIds);
     const price = linePrice(item, rest.sizeId, mods, ch);
+    // اللي الباقة بتغطيه: أصغر حجم من غير إضافات (الفرق بيتدفع)
+    const planBase = Math.min(
+      ...(item.sizes.length
+        ? item.sizes.map((s) => linePrice(item, s.sizeId, [], ch))
+        : [linePrice(item, 0, [], ch)]),
+    );
     const unitId = item.product.units[0].unit.id;
     const line = lineFromProduct(item.product, unitId, rest.qty, price);
     const size = rest.sizeId ? sizeById.get(rest.sizeId) : null;
@@ -232,6 +240,8 @@ export function useRestaurantPos({
       ...line,
       ...(key ? { key } : {}),
       listPrice: price,
+      plan: Boolean(plan),
+      planBase,
       rest: {
         productId: rest.productId,
         sizeId: rest.sizeId || 0,
@@ -259,7 +269,7 @@ export function useRestaurantPos({
     setItems((prev) =>
       prev.map((l) =>
         isRestaurantLine(l)
-          ? (buildLine({ ...l.rest, qty: l.qty }, ch, l.key) ?? l)
+          ? (buildLine({ ...l.rest, qty: l.qty }, ch, l.key, l.plan) ?? l)
           : l,
       ),
     );
@@ -285,7 +295,7 @@ export function useRestaurantPos({
     setItems((prev) => {
       const s = sig(rest);
       if (editing) {
-        const next = buildLine(rest, channel, editing.key);
+        const next = buildLine(rest, channel, editing.key, editing.plan);
         return next ? prev.map((l) => (l.key === editing.key ? next : l)) : prev;
       }
       const same = prev.find((l) => isRestaurantLine(l) && sig(l.rest) === s);
@@ -321,13 +331,16 @@ export function useRestaurantPos({
     const base = items
       .filter(isRestaurantLine)
       .map((l) => {
-        const disc =
-          l.discountType === "percent"
-            ? (l.price * l.qty * (Number(l.discountValue) || 0)) / 100
+        // من الباقة: الفرق بس (والخصم على السطر مش عليه)
+        const price = planLinePrice(l);
+        const disc = l.plan
+          ? 0
+          : l.discountType === "percent"
+            ? (price * l.qty * (Number(l.discountValue) || 0)) / 100
             : Number(l.discountValue) || 0;
         return {
           amount: lineGross({
-            price: l.price,
+            price,
             qty: l.qty,
             taxRate: l.taxRate,
             inclusive: l.taxMode === "inclusive",
@@ -374,7 +387,8 @@ export function useRestaurantPos({
       notes: l.rest.notes || null,
       pieces: l.rest.pieces || null,
       discountType: l.discountType,
-      discountValue: Number(l.discountValue) || 0,
+      discountValue: l.plan ? 0 : Number(l.discountValue) || 0,
+      fromPlan: Boolean(l.plan),
     }));
 
   const orderPayload = () => {
@@ -644,7 +658,7 @@ export function useRestaurantPos({
       return message.warning(t("FinishCurrentFirst"));
     const ch = o.orderType === "app" ? (channelById.get(o.channelId) ?? null) : null;
     const lines = o.lines
-      .map((r) => buildLine(r, ch))
+      .map((r) => buildLine(r, ch, null, r.fromPlan))
       .filter(Boolean)
       .map((l, i) => ({
         ...l,
@@ -870,7 +884,8 @@ export function useRestaurantPos({
   const isWeighed = (l) => Boolean(itemById.get(l.rest?.productId)?.askPieces);
 
   // ---------- سطر في السلة ----------
-  const renderLine = (l, { lastKey, onQty, onRemove }) => {
+  // extra: أزرار إضافية في السطر (من الباقة)
+  const renderLine = (l, { lastKey, onQty, onRemove, extra = null, tags = null }) => {
     if (isFeeLine(l))
       return (
         <div key={l.key} className="pos-line rpos-fee">
@@ -886,7 +901,10 @@ export function useRestaurantPos({
         className={`pos-line ${l.key === lastKey ? "is-last" : ""}`}
       >
         <div>
-          <div className="pos-line__name">{nm(l)}</div>
+          <div className="pos-line__name">
+            {nm(l)}
+            {tags}
+          </div>
           {l.rest.note && <div className="pos-line__meta">{l.rest.note}</div>}
         </div>
         <div className="pos-line__total">{money(l.total)}</div>
@@ -930,6 +948,7 @@ export function useRestaurantPos({
               if (item) setPicking({ item, line: l });
             }}
           />
+          {extra}
           <span style={{ flex: 1 }} />
           <Button
             className="pos-line__delete"
@@ -1343,14 +1362,15 @@ function OrdersModal({
     setSales((m) => ({ ...m, [o.saleId]: res.data }));
     return res.data;
   };
+  // الطلب اللي فيه سطور من الباقة: سطوره محفوظة معاه (الفاتورة فيها الإضافات بس)
   const linesOf = (o) =>
-    o.status === "open" || o.status === "pending"
+    o.status === "open" || o.status === "pending" || o.lines?.length
       ? describeLines(o.lines)
       : sales[o.saleId]
         ? describeSale(sales[o.saleId])
         : null;
   const ticketFor = async (o) => {
-    if (o.status === "open" || o.status === "pending")
+    if (o.status === "open" || o.status === "pending" || o.lines?.length)
       return onPrintTicket(o, describeLines(o.lines));
     const sale = await saleOf(o);
     if (sale) onPrintTicket(o, describeSale(sale));

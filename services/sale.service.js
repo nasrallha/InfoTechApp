@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { runTx } from "@/lib/transaction";
 import { saveOnce } from "@/lib/idempotency";
 import { AppError } from "@/lib/errors";
-import { assertModule } from "@/lib/modules";
+import { assertModule, hasModule } from "@/lib/modules";
 import { resolveSalesRep } from "./sales-rep.service";
 import { assertUnitQty } from "./unit.service";
 import { isWholeQty } from "@/lib/unit-qty";
@@ -65,6 +65,17 @@ import {
   prepareRentals,
   releaseSaleRentals,
 } from "./car-rental.service";
+import {
+  assertPlanLines,
+  attachPlans,
+  consumePlan,
+  preparePlanSales,
+  releaseSalePlans,
+  releaseSaleUsages,
+  restoreReturnPlans,
+  returnSalePlans,
+  usageForSale,
+} from "./customer-plan.service";
 import {
   applyLaundryReturn,
   laundryReturnPlan,
@@ -652,9 +663,13 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     notes: data.notes,
   };
 
+  // الأكل الصحي (وحدة mealPlans): سطور الباقات ← اشتراكات للعميل (لازم عميل)
+  const planSales = preview ? [] : await preparePlanSales(itemRows, header.customerId);
+
   return {
     header,
     itemRows,
+    planSales,
     // تتبع الصلاحية: الدفعات الممسوحة لكل سطر (بالوحدة الأساسية)
     batchPicks: itemRows.map((r, i) =>
       (data.items[i]?.batchIds ?? []).map((b) => ({
@@ -719,7 +734,12 @@ async function createSaleNow(data, user) {
     renewIds,
     logIds,
     rentals,
+    planSales,
   } = await prepareSale(data, user);
+  // الأكل الصحي: سطور مصروفة من باقة العميل (برّه الفاتورة) ← إيصال استهلاك معاها
+  // (planUse من كاشير المطعم، planLines من الكاشير العادي)
+  const planLines = data.planUse?.lines ?? data.planLines ?? [];
+  if (planLines.length) await assertPlanLines(header.customerId, planLines);
   // المطعم: البيع مايقفش على الرصيد (الأكل بيتعمل وقت الطلب، والمخزون بالوصفات بعدين)
   const allowNegative =
     Boolean(data.restaurantPrices?.length) || (await isNegativeStockAllowed());
@@ -800,8 +820,27 @@ async function createSaleNow(data, user) {
         data.laundryWalletUses ?? [],
       );
     // طلب المطعم ← رقمه اليومي (الجديد) أو الطاولة المفتوحة تتقفل بالفاتورة
-    if (data.restaurantOrder)
-      await linkRestaurantSale(tx, data.restaurantOrder, created.id, user);
+    const linkedOrder = data.restaurantOrder
+      ? await linkRestaurantSale(tx, data.restaurantOrder, created.id, user)
+      : null;
+    // الأكل الصحي: الباقات المباعة ← اشتراكات، والمصروف من الباقة ← إيصال استهلاك
+    await attachPlans(tx, created.id, planSales, {
+      date: header.date,
+      customerId: header.customerId,
+      branchId: user.branch.id,
+      userId: user.id,
+    });
+    if (planLines.length) {
+      const usage = await consumePlan(tx, {
+        customerId: header.customerId,
+        lines: planLines,
+        saleId: created.id,
+        restaurantOrderId: linkedOrder?.orderId ?? null,
+        branchId: user.branch.id,
+        user,
+      });
+      created.planUsageId = usage.id;
+    }
     // عرض السعر ← تم تحويله لهذه الفاتورة
     if (quotation) {
       const { count } = await tx.quotation.updateMany({
@@ -867,6 +906,7 @@ export async function updateSale({ id, ...data }, user) {
     serialLines,
     followUpLines,
     rentals,
+    planSales,
   } = await prepareSale(
       { ...data, quotationId: existing.quotation?.id ?? data.quotationId },
       user,
@@ -880,6 +920,8 @@ export async function updateSale({ id, ...data }, user) {
     await assertDocYear(tx, existing.docCode, header.date);
     // تأجير السيارات: العقود القديمة تتشال (ومنها البداية) وتتعمل من السطور الجديدة
     const rentStarts = await releaseSaleRentals(tx, id, { forEdit: true });
+    // الأكل الصحي: اشتراكات الفاتورة تتعمل من جديد (ممنوع لو اتصرف منها)
+    await releaseSalePlans(tx, id);
     // القطع القديمة ترجع زي ما كانت قبل الفاتورة، وبعدين نسجل الجديدة
     await releaseSaleSerials(tx, id);
     const { items: newItems, ...updated } = await tx.sale.update({
@@ -906,6 +948,12 @@ export async function updateSale({ id, ...data }, user) {
         date: header.date,
         starts: rentStarts,
       });
+    await attachPlans(tx, id, planSales, {
+      date: header.date,
+      customerId: header.customerId,
+      branchId: existing.branchId,
+      userId: user.id,
+    });
     // المتابعات اللي اتعملت بالفاتورة: تتحدث / تتعمل / تتشال
     await syncSaleFollowUps(tx, {
       saleId: id,
@@ -951,6 +999,9 @@ export async function deleteSale(id, user) {
     await deleteSaleFollowUps(tx, id);
     // تأجير السيارات: السيارات المؤجرة بالفاتورة ترجع متاحة
     await releaseSaleRentals(tx, id);
+    // الأكل الصحي: اشتراكات الفاتورة (ممنوع لو اتصرف منها) + إيصال الاستهلاك اللي معاها (الرصيد يرجع)
+    await releaseSalePlans(tx, id);
+    await releaseSaleUsages(tx, id);
     await reverseMovements(tx, "sale", id, { allowNegative: true });
     await tx.quotation.updateMany({
       where: { saleId: id },
@@ -1209,6 +1260,13 @@ async function createSaleReturnNow(data, user) {
     // المغسلة: الرصيد يرجع للاشتراكات
     if (laundryRefund?.uses.length)
       await applyLaundryReturn(tx, created.id, laundryRefund.uses);
+    // الأكل الصحي: مرتجع سطر باقة ← اشتراكاتها اللي مااتصرفش منها تتلغي
+    await returnSalePlans(
+      tx,
+      original.id,
+      created.id,
+      lines.map((l) => ({ productId: l.o.productId, qty: l.qty })),
+    );
     // القطع ترجع "في المحل"
     await attachReturnSerials(
       tx,
@@ -1271,6 +1329,8 @@ export async function deleteSaleReturn(id, user) {
     // القطع المرتجعة ترجع مباعة (لو متباعتش تاني)
     await restoreReturnSerials(tx, ret.id);
     await resumeAfterReturnDelete(tx, ret.id);
+    // الأكل الصحي: الاشتراكات اللي اتلغت بالمرتجع ترجع شغالة
+    await restoreReturnPlans(tx, ret.id);
     for (const it of ret.items) {
       if (!it.returnOfItemId) continue;
       await tx.saleItem.update({
@@ -1672,6 +1732,11 @@ export async function getSale(id, type, user, { all = false } = {}) {
     // (اسم منفصل: notes = ملاحظات الفاتورة نفسها اللي بتظهر في الطباعة)
     linkedNotes: linked.filter((r) => r.type !== SALE_RETURN),
     laundry: await laundryPrintInfo(sale),
+    // الأكل الصحي: إيصال الاستهلاك اللي مع الفاتورة (بيتطبع معاها في نفس الورقة)
+    planUsage:
+      sale.type === SALE && (await hasModule("mealPlans"))
+        ? await usageForSale(sale.id)
+        : null,
     rent: rentPrintInfo(sale.rentInstallment),
     rentInstallment: undefined,
     contracting: contractingPrintInfo(sale),

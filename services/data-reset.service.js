@@ -59,6 +59,7 @@ export async function getResetCounts() {
     maintenanceContracts,
     warrantyClaims,
     followUps,
+    mealPlanUsages,
   ] = await Promise.all([
     prisma.sale.count({ where: { type: "sale" } }),
     prisma.sale.count({ where: { type: { in: ["return", "credit", "debit"] } } }),
@@ -101,6 +102,7 @@ export async function getResetCounts() {
     prisma.maintenanceContract.count(),
     prisma.warrantyClaim.count(),
     prisma.followUp.count(),
+    prisma.planUsage.count(),
   ]);
 
   return {
@@ -136,6 +138,7 @@ export async function getResetCounts() {
       maintenanceContracts,
       warrantyClaims,
       followUps,
+      mealPlanUsages,
     },
     // الفواتير الإلكترونية اللي هتتمسح مع البيع / المرتجع
     zatca: { sales: salesZatca, saleReturns: returnsZatca },
@@ -315,6 +318,12 @@ export async function resetData({ keys, resetNumbers }, user) {
         await tx.rentContract.deleteMany({});
       }
       if (has("tailorOrders")) await tx.tailorOrder.deleteMany({});
+      // الأكل الصحي: إيصالات الاستهلاك (الرصيد يرجع كامل)، والاشتراكات مع فواتير البيع
+      if (has("mealPlanUsages") || has("sales")) {
+        await tx.planUsage.deleteMany({}); // السطور Cascade
+        await tx.customerPlanBalance.updateMany({ data: { used: 0 } });
+      }
+      if (has("sales")) await tx.customerPlan.deleteMany({});
       // تأجير السيارات: العقود مربوطة بفواتير البيع ← تتمسح والسيارات ترجع متاحة
       if (has("sales")) {
         await tx.carRental.deleteMany({});

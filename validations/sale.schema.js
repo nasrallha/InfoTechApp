@@ -3,6 +3,7 @@ import { idField, optionalText, requestIdField } from "./common.schema";
 import { isDay } from "@/lib/dates";
 import { DISCOUNT_TYPES } from "./purchase.schema";
 import { saleJobSchema } from "./technician.schema";
+import { planLineSchema } from "./meal-plan.schema";
 
 // كمية: أكبر من صفر وبحد أقصى 3 خانات عشرية
 const qtyField = z
@@ -147,7 +148,12 @@ const saleFields = {
 };
 
 export const createSaleSchema = z
-  .object({ ...saleFields, requestId: requestIdField })
+  .object({
+    ...saleFields,
+    requestId: requestIdField,
+    // الأكل الصحي (الكاشير): سطور مصروفة من باقة العميل ← إيصال استهلاك مع الفاتورة
+    planLines: z.array(planLineSchema).max(100).default([]),
+  })
   .refine(percentMax, { message: "PercentMax", path: ["discountValue"] });
 
 export const updateSaleSchema = z
