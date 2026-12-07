@@ -3731,6 +3731,7 @@
       "master": "Master data"
     },
     "item": {
+      "mealPlans": "Meal plans, subscriptions and health profiles",
       "mealPlanUsages": "Plan consumption receipts",
       "restaurantOrders": "Restaurant orders",
       "bookings": "Bookings and appointments",
@@ -3765,6 +3766,7 @@
       "expenseCategories": "Expense categories"
     },
     "hint": {
+      "mealPlans": "Plan definitions and their items, customer subscriptions (with sales invoices), health profiles and weight logs",
       "mealPlanUsages": "Receipts; plan balances are fully restored (subscriptions are deleted with sales invoices)",
       "restaurantOrders": "Table, kitchen, delivery and app orders",
       "bookings": "Bookings and their services",
@@ -6380,6 +6382,11 @@
     "AutoPrinter": "Automatic: branch printer"
   },
   "MealPlans": {
+    "DemoData": "Demo data",
+    "DemoDataHint": "Adds menu categories and items with nutrition values (main meals, protein, salads, breakfast, snacks, drinks) and three ready plans for testing. Anything with the same name is not duplicated.",
+    "DemoConfirm": "Add the demo data?",
+    "AddDemoData": "Add demo data",
+    "DemoAdded": "Added {categories} categories, {items} items and {plans} plans",
     "Title": "Healthy food & diet",
     "Subscribers": "Subscribers",
     "Plans": "Plans",

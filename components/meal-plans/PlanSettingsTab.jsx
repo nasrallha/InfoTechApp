@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Col, InputNumber, Radio, Row, Space } from "antd";
-import { SaveOutlined } from "@ant-design/icons";
+import { Button, Card, Col, InputNumber, Popconfirm, Radio, Row, Space } from "antd";
+import { ExperimentOutlined, SaveOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import { C } from "@/lib/theme";
 import { EXPIRY_MODES } from "@/lib/meal-plans";
-import { savePlanSettingsAction } from "@/actions/meal-plan.actions";
+import { savePlanSettingsAction, seedMealPlanDemoAction } from "@/actions/meal-plan.actions";
 
 // ============================================================
 // إعدادات الباقات (وحدة mealPlans): انتهاء الباقة اللي لسه فيها رصيد
 // end: تنتهي في تاريخها | grace: تكمل أيام سماح بعده | balance: لحد ما الرصيد يخلص
 // ============================================================
-export default function PlanSettingsTab({ settings, onSaved }) {
+export default function PlanSettingsTab({ settings, onSaved, onDemoAdded }) {
   const t = useTranslations("MealPlans");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
@@ -23,6 +23,17 @@ export default function PlanSettingsTab({ settings, onSaved }) {
   const [expiry, setExpiry] = useState(settings.expiry);
   const [graceDays, setGraceDays] = useState(settings.graceDays || 7);
   const [busy, setBusy] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  // بيانات تجريبية (أقسام + أصناف منيو + باقات)
+  const seed = async () => {
+    setSeeding(true);
+    const res = await seedMealPlanDemoAction();
+    setSeeding(false);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    message.success(t("DemoAdded", res.data));
+    onDemoAdded?.();
+  };
 
   const save = async () => {
     setBusy(true);
@@ -79,6 +90,16 @@ export default function PlanSettingsTab({ settings, onSaved }) {
             <li>{t("How5")}</li>
           </ul>
         </Card>
+        {can("mealPlans.manage") && (
+          <Card size="small" title={t("DemoData")} style={{ marginTop: 16 }}>
+            <div style={{ color: C.muted, marginBottom: 12 }}>{t("DemoDataHint")}</div>
+            <Popconfirm title={t("DemoConfirm")} onConfirm={seed}>
+              <Button icon={<ExperimentOutlined />} loading={seeding}>
+                {t("AddDemoData")}
+              </Button>
+            </Popconfirm>
+          </Card>
+        )}
       </Col>
     </Row>
   );

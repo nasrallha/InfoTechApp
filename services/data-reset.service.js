@@ -60,6 +60,7 @@ export async function getResetCounts() {
     warrantyClaims,
     followUps,
     mealPlanUsages,
+    mealPlans,
   ] = await Promise.all([
     prisma.sale.count({ where: { type: "sale" } }),
     prisma.sale.count({ where: { type: { in: ["return", "credit", "debit"] } } }),
@@ -103,6 +104,7 @@ export async function getResetCounts() {
     prisma.warrantyClaim.count(),
     prisma.followUp.count(),
     prisma.planUsage.count(),
+    prisma.mealPlan.count().then(async (c) => c + (await prisma.customerHealth.count())),
   ]);
 
   return {
@@ -139,6 +141,7 @@ export async function getResetCounts() {
       warrantyClaims,
       followUps,
       mealPlanUsages,
+      mealPlans,
     },
     // الفواتير الإلكترونية اللي هتتمسح مع البيع / المرتجع
     zatca: { sales: salesZatca, saleReturns: returnsZatca },
@@ -161,6 +164,14 @@ export async function getResetCounts() {
 // - المحاكاة وبوابة المطورين: مش بتقفل حاجة أبداً
 // ------------------------------------------------------------
 const SENT = SENT_PRODUCTION;
+
+// الباقات وأصنافها الخدمية (البنود Cascade) - بعد الاشتراكات
+async function deleteMealPlans(tx) {
+  const plans = await tx.mealPlan.findMany({ select: { productId: true } });
+  if (!plans.length) return;
+  await tx.mealPlan.deleteMany({});
+  await tx.product.deleteMany({ where: { id: { in: plans.map((p) => p.productId) } } });
+}
 
 async function productionState() {
   const [sent, unsent] = await Promise.all([
@@ -324,6 +335,12 @@ export async function resetData({ keys, resetNumbers }, user) {
         await tx.customerPlanBalance.updateMany({ data: { used: 0 } });
       }
       if (has("sales")) await tx.customerPlan.deleteMany({});
+      // الباقات نفسها (وأصنافها) + الملفات الصحية وسجل الوزن
+      if (has("mealPlans")) {
+        await tx.customerWeight.deleteMany({});
+        await tx.customerHealth.deleteMany({});
+        await deleteMealPlans(tx);
+      }
       // تأجير السيارات: العقود مربوطة بفواتير البيع ← تتمسح والسيارات ترجع متاحة
       if (has("sales")) {
         await tx.carRental.deleteMany({});
@@ -478,6 +495,8 @@ export async function resetData({ keys, resetNumbers }, user) {
       if (has("priceLists")) await tx.priceList.deleteMany({}); // الأسعار Cascade، الفروع SetNull
       if (has("products")) {
         await tx.productSerial.deleteMany({});
+        // الباقات مربوطة بأصنافها (Restrict): تتمسح الأول (الاشتراكات اتمسحت مع فواتير البيع)
+        await deleteMealPlans(tx);
         await tx.product.deleteMany({}); // الوحدات والأرصدة والحركات Cascade
       }
       if (has("categories")) {

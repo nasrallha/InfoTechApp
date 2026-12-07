@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { assertModule } from "@/lib/modules";
 import { idField } from "@/validations/common.schema";
 import { FREE_LINE_CODE } from "@/lib/free-line";
+import { seedMealPlanDemo } from "@/services/meal-plan-demo.service";
 import {
   deferredSchema,
   healthSchema,
@@ -72,6 +73,10 @@ export const deletePlanAction = async (id) =>
 
 export const savePlanSettingsAction = async (input) =>
   runAction(planSettingsSchema, input, (d) => savePlanSettings(d), manage);
+
+// بيانات تجريبية: أقسام وأصناف منيو بقيمها الغذائية + 3 باقات (الموجود مش بيتكرر)
+export const seedMealPlanDemoAction = async () =>
+  runAction(z.any(), null, (_d, user) => seedMealPlanDemo(user), manage);
 
 // بحث الأصناف (بنود الباقة والممنوعات): الاسم / الكود
 const qSchema = z.string().trim().max(60);

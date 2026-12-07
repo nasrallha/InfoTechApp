@@ -70,7 +70,9 @@ export default function MealPlansView({ initialPlans, settings: initialSettings,
     {
       key: "settings",
       label: t("Settings"),
-      children: <PlanSettingsTab settings={settings} onSaved={setSettings} />,
+      children: (
+        <PlanSettingsTab settings={settings} onSaved={setSettings} onDemoAdded={reloadPlans} />
+      ),
     },
   ];
 
