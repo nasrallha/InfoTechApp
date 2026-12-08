@@ -9,6 +9,7 @@ import {
   CreditCardOutlined,
   DeleteOutlined,
   DollarOutlined,
+  GiftOutlined,
   MobileOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
@@ -17,6 +18,8 @@ import { round } from "@/lib/invoice-calc";
 import { message } from "@/components/common/feedback";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { C } from "@/lib/theme";
+import { showActionError } from "@/components/common/actionError";
+import { giftCardLookupAction } from "@/actions/rewards.actions";
 
 const ICON = {
   cash: <DollarOutlined />,
@@ -45,11 +48,13 @@ const row = (methodId, amount) => ({
 // - النقدي: "المستلم من العميل" بأزرار فئات سريعة ← الباقي للعميل
 // - "تقسيم" ← أكثر من طريقة (نقدي + شبكة)
 // - "آجل" (بصلاحية ومع عميل) ← المتبقي على حساب العميل
-// onPay({ payments, tendered })
+// - "كرت هدية" (وحدة giftCards): كود الكرت ← رصيده بيتخصم من الإجمالي، والباقي بالطرق العادية
+// onPay({ payments, tendered, giftCards })
 // ============================================================
 export default function PayModal({
   open,
-  total,
+  total: grandTotal,
+  giftOn = false,
   methods,
   creditMethod,
   hasCustomer,
@@ -63,6 +68,8 @@ export default function PayModal({
 }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
+  const tRw = useTranslations("Rewards");
+  const tAlerts = useTranslations("Alerts");
   const { amount: money, decimals, symbol } = useCurrency();
   const nameOf = (m) => (locale === "ar" ? m.arName : m.enName);
   const byId = useMemo(() => new Map(methods.map((m) => [m.id, m])), [methods]);
@@ -70,14 +77,48 @@ export default function PayModal({
 
   const [rows, setRows] = useState([]);
   const [tendered, setTendered] = useState(null);
+  // كروت الهدايا: [{ code, amount, remaining }] - الباقي بعدها بالطرق العادية
+  const [gifts, setGifts] = useState([]);
+  const [giftCode, setGiftCode] = useState("");
+  const [giftBusy, setGiftBusy] = useState(false);
+  const giftSum = round(gifts.reduce((s, g) => s + g.amount, 0), decimals);
+  const total = round(Math.max(0, grandTotal - giftSum), decimals);
 
   // كل فتح: دفعة واحدة نقدي بالإجمالي
   useEffect(() => {
     if (!open) return;
-    setRows(cash ? [row(cash.id, total)] : []);
+    setRows(cash ? [row(cash.id, grandTotal)] : []);
     setTendered(null);
+    setGifts([]);
+    setGiftCode("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // كرت هدية: الرصيد بيغطي اللي فاضل (أو جزء منه) والباقي نقدي
+  const addGift = async () => {
+    const code = giftCode.trim();
+    if (!code) return;
+    if (gifts.some((g) => g.code === code)) return message.warning(tRw("GiftCardAdded"));
+    if (!(total > 0)) return;
+    setGiftBusy(true);
+    const res = await giftCardLookupAction(code);
+    setGiftBusy(false);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    const amount = round(Math.min(res.data.remaining, total), decimals);
+    const next = [...gifts, { code: res.data.code, amount, remaining: res.data.remaining }];
+    setGifts(next);
+    setGiftCode("");
+    const left = round(total - amount, decimals);
+    setRows(left > 0 && cash ? [row(cash.id, left)] : []);
+    setTendered(null);
+  };
+  const removeGift = (code) => {
+    const g = gifts.find((x) => x.code === code);
+    setGifts((prev) => prev.filter((x) => x.code !== code));
+    const left = round(total + (g?.amount ?? 0), decimals);
+    setRows(cash ? [row(cash.id, left)] : []);
+    setTendered(null);
+  };
 
   const paid = round(
     rows.reduce((s, r) => s + (Number(r.amount) || 0), 0),
@@ -106,7 +147,7 @@ export default function PayModal({
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
   // فئات سريعة للمبلغ المستلم
-  const bills = useMemo(() => {
+  const bills = (() => {
     const list = [total];
     for (const step of [5, 10, 50, 100]) {
       const v = Math.ceil(total / step) * step;
@@ -115,13 +156,13 @@ export default function PayModal({
     for (const v of [100, 200, 500])
       if (v > total && !list.includes(v)) list.push(v);
     return list.sort((a, b) => a - b).slice(0, 6);
-  }, [total]);
+  })();
 
   const confirm = () => {
     if (rows.some((r) => !(Number(r.amount) > 0)))
       return message.warning(t("AmountRequired"));
     if (paid > total + 1e-9) return message.warning(t("PaidExceeds"));
-    if (remaining > 0 && !creditMethod) {
+    if (remaining > 0 && !creditMethod && !(gifts.length && total <= 0)) {
       return message.warning(
         hasCustomer ? t("CreditNotAllowed") : t("PayFullOrCustomer"),
       );
@@ -141,6 +182,7 @@ export default function PayModal({
         reference: r.reference || undefined,
       })),
       tendered: singleCash && tendered ? Number(tendered) : undefined,
+      giftCards: gifts.map((g) => ({ code: g.code, amount: g.amount })),
     });
   };
 
@@ -188,6 +230,50 @@ export default function PayModal({
       <div className="pos-paid-total mb-3">
         {money(total)} <span style={{ fontSize: 20 }}>{symbol}</span>
       </div>
+
+      {/* كروت الهدايا */}
+      {giftOn && (
+        <div className="mb-3">
+          {gifts.map((g) => (
+            <Flex key={g.code} justify="space-between" align="center" className="mb-1">
+              <span>
+                <GiftOutlined style={{ color: C.magenta }} /> {tRw("GiftCard")}{" "}
+                <bdi>{g.code}</bdi>
+                <span style={{ color: C.muted, fontSize: 12 }}>
+                  {" "}
+                  ({tRw("Balance")}: <bdi>{money(g.remaining)}</bdi>)
+                </span>
+              </span>
+              <Space>
+                <b>
+                  <bdi>{money(g.amount)}</bdi>
+                </b>
+                <Button
+                  danger
+                  size="small"
+                  icon={<DeleteOutlined />}
+                  onClick={() => removeGift(g.code)}
+                />
+              </Space>
+            </Flex>
+          ))}
+          {total > 0 && (
+            <Space.Compact block>
+              <Input
+                autoComplete="off"
+                prefix={<GiftOutlined />}
+                placeholder={tRw("GiftCardCode")}
+                value={giftCode}
+                onChange={(e) => setGiftCode(e.target.value)}
+                onPressEnter={addGift}
+              />
+              <Button loading={giftBusy} onClick={addGift}>
+                {tRw("PayByGiftCard")}
+              </Button>
+            </Space.Compact>
+          )}
+        </div>
+      )}
 
       {/* طرق الدفع */}
       <div className="pos-methods mb-3">

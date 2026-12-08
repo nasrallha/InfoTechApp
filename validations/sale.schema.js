@@ -41,6 +41,33 @@ const paymentSchema = z.object({
 });
 const paymentsField = z.array(paymentSchema).max(10).default([]);
 
+// الولاء والقسائم (وحدات coupons / cashback / giftCards) - مشتركة مع كاشير المطعم
+// couponCode: كوبون الخصم | cashbackUse: المصروف من رصيد الكاش باك (خصم)
+// giftCards: الدفع بكروت الهدايا [{ code, amount }] (السيرفر بيحوّلها لطريقة دفع «كرت هدية»)
+export const couponCodeField = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .max(30, "ValueOutOfRange")
+  .nullish()
+  .transform((v) => v || null);
+export const rewardFields = {
+  couponCode: couponCodeField,
+  cashbackUse: amountField.default(0),
+  giftCards: z
+    .array(
+      z.object({
+        code: z.string().trim().min(1, "RequiredField").max(20, "ValueOutOfRange"),
+        amount: z
+          .number({ error: "RequiredField" })
+          .positive("MustBePositive")
+          .max(1_000_000_000, "ValueOutOfRange"),
+      }),
+    )
+    .max(5)
+    .default([]),
+};
+
 // سطر صنف (فاتورة بيع أو عرض سعر)
 const saleItemSchema = z
   .object({
@@ -145,6 +172,7 @@ const saleFields = {
   logFollowUpIds: z.array(idField).max(100).default([]),
   // فاتورة تصدير (خارج المملكة): ضريبة صفرية + فاتورة ضريبية للهيئة
   isExport: z.boolean().default(false),
+  ...rewardFields,
 };
 
 export const createSaleSchema = z

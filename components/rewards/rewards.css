@@ -1,0 +1,38 @@
+/* الولاء والقسائم: سطور الكوبون والكاش باك في ملخص الفاتورة */
+.rw-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+/* كرت الهدية (الطباعة) */
+.gift-card-print {
+  font-family: var(--font-main);
+  color: #000;
+  text-align: center;
+  padding: 6px;
+}
+.gift-card-print__title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+.gift-card-print__amount {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 6px 0;
+}
+.gift-card-print__code {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  direction: ltr;
+  margin: 6px 0;
+}
+.gift-card-print__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 2px 0;
+}

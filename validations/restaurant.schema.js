@@ -6,6 +6,7 @@ import {
   nameField,
   optionalText,
 } from "./common.schema";
+import { rewardFields } from "./sale.schema";
 
 // ============================================================
 // المطعم / المقهى (وحدة restaurant): المنيو والسائقين والإعدادات
@@ -224,6 +225,8 @@ export const restaurantCheckoutSchema = z
     tenderedAmount: z.number().min(0).max(1_000_000_000).optional(),
     discountType: z.enum(["amount", "percent"]).default("amount"),
     discountValue: z.number().min(0).max(1_000_000_000).default(0),
+    // الكوبون والكاش باك وكروت الهدايا (نفس حقول فاتورة البيع)
+    ...rewardFields,
     requestId: z.uuid().nullish(),
   })
   .refine((d) => d.discountType !== "percent" || d.discountValue <= 100, {

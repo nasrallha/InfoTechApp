@@ -61,6 +61,9 @@ export async function getResetCounts() {
     followUps,
     mealPlanUsages,
     mealPlans,
+    cashback,
+    coupons,
+    giftCards,
   ] = await Promise.all([
     prisma.sale.count({ where: { type: "sale" } }),
     prisma.sale.count({ where: { type: { in: ["return", "credit", "debit"] } } }),
@@ -105,6 +108,9 @@ export async function getResetCounts() {
     prisma.followUp.count(),
     prisma.planUsage.count(),
     prisma.mealPlan.count().then(async (c) => c + (await prisma.customerHealth.count())),
+    prisma.cashbackCredit.count(),
+    prisma.coupon.count(),
+    prisma.giftCard.count(),
   ]);
 
   return {
@@ -142,6 +148,9 @@ export async function getResetCounts() {
       followUps,
       mealPlanUsages,
       mealPlans,
+      cashback,
+      coupons,
+      giftCards,
     },
     // الفواتير الإلكترونية اللي هتتمسح مع البيع / المرتجع
     zatca: { sales: salesZatca, saleReturns: returnsZatca },
@@ -341,6 +350,10 @@ export async function resetData({ keys, resetNumbers }, user) {
         await tx.customerHealth.deleteMany({});
         await deleteMealPlans(tx);
       }
+      // الولاء: الكاش باك (الحركة Cascade)، والكوبونات (الفواتير SetNull)، وكروت الهدايا (الاستخدام Cascade)
+      if (has("cashback")) await tx.cashbackCredit.deleteMany({});
+      if (has("coupons")) await tx.coupon.deleteMany({});
+      if (has("giftCards")) await tx.giftCard.deleteMany({});
       // تأجير السيارات: العقود مربوطة بفواتير البيع ← تتمسح والسيارات ترجع متاحة
       if (has("sales")) {
         await tx.carRental.deleteMany({});
@@ -399,6 +412,8 @@ export async function resetData({ keys, resetNumbers }, user) {
 
       // فواتير إنتاج اتمسحت قبل ما تتبعت: السلسلة ترجع لآخر فاتورة فاضلة
       if (has("sales") || has("saleReturns")) await rewindProductionChains(tx);
+      // الولاء: حركة الفواتير الممسوحة تتشال والأرصدة تتحسب من اللي فضل
+      if (has("sales") || has("saleReturns")) await rebuildRewards(tx);
 
       // ---------- 5) عروض الأسعار ----------
       if (has("quotations")) await tx.quotation.deleteMany({});
@@ -504,7 +519,11 @@ export async function resetData({ keys, resetNumbers }, user) {
         await tx.category.deleteMany({});
       }
       if (has("units")) await tx.unit.deleteMany({});
-      if (has("customers")) await tx.customer.deleteMany({});
+      if (has("customers")) {
+        // كروت الهدايا بتفضل من غير العميل المشتري
+        await tx.giftCard.updateMany({ where: { customerId: { not: null } }, data: { customerId: null } });
+        await tx.customer.deleteMany({});
+      }
       if (has("suppliers")) await tx.supplier.deleteMany({});
       if (has("openingBalances")) {
         await tx.customer.updateMany({
@@ -528,6 +547,10 @@ export async function resetData({ keys, resetNumbers }, user) {
         }
         if (has("branches") && k.mainBranchId) {
           const remove = await ids(tx.branch, { id: { not: k.mainBranchId } });
+          // أرصدة الكاش باك وكروت الهدايا (من غير FK) ← على الفرع الرئيسي
+          const moveTo = { where: { branchId: { in: remove } }, data: { branchId: k.mainBranchId } };
+          await tx.cashbackCredit.updateMany(moveTo);
+          await tx.giftCard.updateMany(moveTo);
           await reassignAndDelete(tx, "branches", remove, k.mainBranchId);
         }
         if (has("warehouses") && k.mainWarehouseId) {
@@ -591,6 +614,35 @@ export async function resetData({ keys, resetNumbers }, user) {
   );
 
   return { deleted: [...selected], before: before.counts };
+}
+
+// ------------------------------------------------------------
+// الولاء بعد مسح الفواتير/المرتجعات:
+// - حركة الكاش باك وكروت الهدايا للمستندات الممسوحة تتشال
+// - رصيد الفواتير/المرتجعات الممسوحة يتشال (اليدوي بيفضل)
+// - المتبقي = القيمة - الحركة اللي فضلت، وعداد الكوبونات من الفواتير اللي فضلت
+// ------------------------------------------------------------
+async function rebuildRewards(tx) {
+  await tx.$executeRaw`
+    DELETE u FROM cashback_uses u LEFT JOIN sales s ON s.id = u.saleId WHERE s.id IS NULL`;
+  await tx.$executeRaw`
+    DELETE c FROM cashback_credits c LEFT JOIN sales s ON s.id = c.saleId
+    WHERE c.creditKind IN ('sale', 'refund') AND s.id IS NULL`;
+  await tx.$executeRaw`
+    UPDATE cashback_credits c
+    SET c.remaining = GREATEST(0, c.amount - COALESCE(
+      (SELECT SUM(u.amount) FROM cashback_uses u WHERE u.creditId = c.id), 0))
+    WHERE c.creditStatus = 'active'`;
+  await tx.$executeRaw`
+    DELETE u FROM gift_card_uses u LEFT JOIN sales s ON s.id = u.saleId WHERE s.id IS NULL`;
+  await tx.$executeRaw`
+    UPDATE gift_cards g
+    SET g.remaining = GREATEST(0, g.amount - COALESCE(
+      (SELECT SUM(u.amount) FROM gift_card_uses u WHERE u.giftCardId = g.id), 0))
+    WHERE g.cardStatus <> 'cancelled'`;
+  await tx.$executeRaw`
+    UPDATE coupons c
+    SET c.usedCount = (SELECT COUNT(*) FROM sales s WHERE s.couponId = c.id AND s.type = 'sale')`;
 }
 
 // بعد مسح مرتجعات المبيعات: القطع اللي كانت راجعة "في المحل" وآخر حركة ليها

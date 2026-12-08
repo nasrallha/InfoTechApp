@@ -520,6 +520,21 @@ export default function SaleDocument({ settings, company, doc, kind }) {
             <bdi>-{money(doc.itemsDiscount + doc.invoiceDiscount)}</bdi>
           </div>
         )}
+        {/* منه: كوبون الخصم والمصروف من الكاش باك */}
+        {doc.couponDiscount > 0 && (
+          <div>
+            <span>
+              {L("منه كوبون", "Incl. coupon")} <bdi>{doc.couponCode}</bdi>
+            </span>
+            <bdi>-{money(doc.couponDiscount)}</bdi>
+          </div>
+        )}
+        {doc.cashbackUsed > 0 && (
+          <div>
+            <span>{L("منه رصيد كاش باك", "Incl. cashback")}</span>
+            <bdi>-{money(doc.cashbackUsed)}</bdi>
+          </div>
+        )}
         <div>
           <span>{L("الصافي قبل الضريبة", "Net (excl. VAT)")}</span>
           <bdi>{money(doc.netAmount)}</bdi>
@@ -537,7 +552,16 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         {!isQuotation &&
           doc.payments?.map((p) => (
             <div key={p.id}>
-              <span>{N(p.paymentMethod.arName, p.paymentMethod.enName)}</span>
+              <span>
+                {N(p.paymentMethod.arName, p.paymentMethod.enName)}
+                {/* كرت الهدية: رقمه */}
+                {p.paymentMethod.type === "gift" && p.reference && (
+                  <>
+                    {" "}
+                    <bdi>{p.reference}</bdi>
+                  </>
+                )}
+              </span>
               <bdi>{money(p.amount)}</bdi>
             </div>
           ))}
@@ -573,6 +597,21 @@ export default function SaleDocument({ settings, company, doc, kind }) {
             )}
           </>
         ) : null}
+        {/* الكاش باك: المكتسب من الفاتورة ورصيد العميل */}
+        {!isQuotation && !isReturn && doc.cashbackEarned > 0 && (
+          <div>
+            <span>{L("كاش باك مكتسب", "Cashback earned")}</span>
+            <bdi>{money(doc.cashbackEarned)}</bdi>
+          </div>
+        )}
+        {!isQuotation && !isReturn && doc.cashbackBalance != null && (
+          <div>
+            <span>{L("رصيد الكاش باك المتاح", "Available cashback")}</span>
+            <bdi>
+              {money(doc.cashbackBalance)} {symbol}
+            </bdi>
+          </div>
+        )}
         {!isQuotation && doc.changeAmount > 0 && (
           <>
             <div>

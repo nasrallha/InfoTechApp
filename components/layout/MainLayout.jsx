@@ -34,6 +34,7 @@ import {
   FieldTimeOutlined,
   WalletOutlined,
   GiftOutlined,
+  TrophyOutlined,
   PieChartOutlined,
   CalendarOutlined,
   CarOutlined,
@@ -202,6 +203,7 @@ const MainLayout = ({
     "/vehicles",
     "/car-rental",
     "/meal-plans",
+    "/rewards",
     "/bookings",
     "/restaurant",
     // كل صفحات المغسلة تلوّن زر "المغسلة"
@@ -261,6 +263,10 @@ const MainLayout = ({
   const purchaseReturnsHref = can("purchaseReturns.create")
     ? "/invoices/purchase-returns/new"
     : "/invoices/purchase-returns";
+  // الولاء والقسائم: أول صلاحية متاحة (الوحدة المقفولة صلاحياتها مقفولة)
+  const rewardsPerm = ["cashback.view", "coupons.view", "giftCards.view", "giftCards.sell"].find(
+    (p) => can(p),
+  );
   const link = (path, icon, labelKey, permission) =>
     !permission || can(permission)
       ? {
@@ -337,6 +343,8 @@ const MainLayout = ({
     link("/car-rental", <CarOutlined />, "CarRental", "carRental.view"),
     // الأكل الصحي (وحدة mealPlans): المشتركين والباقات والتقارير وملف العميل
     link("/meal-plans", <GiftOutlined />, "MealPlans", "mealPlans.view"),
+    // الولاء والقسائم (وحدات cashback / coupons / giftCards): أي صلاحية منهم
+    rewardsPerm ? link("/rewards", <TrophyOutlined />, "Rewards", rewardsPerm) : null,
     // المطعم / المقهى (وحدة restaurant): المنيو والأحجام والإضافات والسائقين
     link("/restaurant", <CoffeeOutlined />, "Restaurant", "restaurant.view"),
     // المغسلة (وحدة laundry): زر واحد يفتح نافذة شاشاتها (الاستلام، الطلبات، القطع والأسعار...)

@@ -93,6 +93,13 @@ import RenewFollowUpsModal from "@/components/follow-ups/RenewFollowUpsModal";
 import { customerActiveFollowUpsAction } from "@/actions/follow-up.actions";
 import VehiclePicker from "@/components/vehicles/VehiclePicker";
 import { LoyaltyHint, useLoyalty } from "@/components/promotions/useLoyalty";
+import {
+  RewardsButton,
+  RewardsModal,
+  RewardsSummary,
+  useSaleRewards,
+} from "@/components/rewards/useSaleRewards";
+import GiftCardsPay from "@/components/rewards/GiftCardsPay";
 import LineChange, { lineChangeValue } from "@/components/vehicles/LineChange";
 import LineSerials, {
   serialInLines,
@@ -327,9 +334,19 @@ export default function SaleForm({
       ? { type: source.discountType, value: source.discountValue }
       : { type: "amount", value: 0 },
   );
+  // كروت الهدايا (وحدة giftCards): برّه طرق الدفع العادية [{ code, amount, remaining }]
+  const [gifts, setGifts] = useState(() =>
+    sale
+      ? sale.payments
+          .filter((p) => p.paymentMethod?.type === "gift")
+          .map((p) => ({ code: p.reference, amount: p.amount, remaining: null }))
+      : [],
+  );
   const [payments, setPayments] = useState(() =>
     sale
-      ? sale.payments.map((p) => ({
+      ? sale.payments
+          .filter((p) => p.paymentMethod?.type !== "gift")
+          .map((p) => ({
           key: newPaymentKey(),
           paymentMethodId: p.paymentMethodId,
           amount: p.amount,
@@ -387,8 +404,23 @@ export default function SaleForm({
     sale?.id,
   );
 
+  // الكوبون والكاش باك (وحدات coupons / cashback) - فاتورة البيع بس
+  // (التعديل: كوبون الفاتورة والمصروف فيها من الكاش باك)
+  const rewards = useSaleRewards(
+    isQuotation ? null : customerId,
+    sale
+      ? {
+          customerId: sale.customerId,
+          coupon: sale.couponCode ? sale.coupon : null,
+          cashbackUse: sale.cashbackUsed ?? 0,
+        }
+      : null,
+  );
+  const rewardArgs = rewards.calcArgs;
+  const rewardsOn = !isQuotation;
+
   // العروض الشغالة بتنزل لوحدها (نفس حساب السيرفر)
-  const { lines, totals, invoicePromo, loyaltyInfo } = useMemo(() => {
+  const { lines, totals, invoicePromo, loyaltyInfo, cashbackMax, rewardBase } = useMemo(() => {
     const applied = applyPromotions({
       items: exportMode
         ? items.map((l) => ({ ...l, taxRate: 0, taxMode: "exclusive" }))
@@ -399,18 +431,41 @@ export default function SaleForm({
       decimals,
       loyalty,
     });
+    const args = {
+      items: applied.items,
+      taxMode: "exclusive",
+      discountType: applied.discountType,
+      discountValue: applied.discountValue,
+      decimals,
+    };
+    const plain = calcInvoice(args);
+    const base = round(plain.totals.subtotal - plain.totals.itemsDiscount, decimals);
+    const max =
+      rewardsOn && rewards.available > 0
+        ? calcInvoice({ ...args, ...rewardArgs(base, rewards.available) }).totals
+            .cashbackDiscount
+        : 0;
     return {
-      ...calcInvoice({
-        items: applied.items,
-        taxMode: "exclusive",
-        discountType: applied.discountType,
-        discountValue: applied.discountValue,
-        decimals,
-      }),
+      ...(rewardsOn ? calcInvoice({ ...args, ...rewardArgs(base) }) : plain),
       invoicePromo: applied.invoicePromo,
       loyaltyInfo: applied.loyaltyInfo,
+      cashbackMax: max,
+      rewardBase: base,
     };
-  }, [items, discount, decimals, promotions, exportMode, loyalty]);
+  }, [
+    items,
+    discount,
+    decimals,
+    promotions,
+    exportMode,
+    loyalty,
+    rewardsOn,
+    rewards.available,
+    rewardArgs,
+  ]);
+  const giftSum = round(gifts.reduce((s, g) => s + (Number(g.amount) || 0), 0), decimals);
+  // المطلوب بطرق الدفع العادية (بعد كروت الهدايا)
+  const payDue = round(Math.max(0, totals.total - giftSum), decimals);
   const hasLinePromo = lines.some((l) => l.promo);
 
   // ---------- الأصناف ----------
@@ -618,16 +673,16 @@ export default function SaleForm({
         ? await updateQuotationAction({ ...payload, id: quotation.id })
         : await createQuotationAction(payload);
     } else {
-      if (payments === null) {
+      if (payments === null && payDue > 0) {
         setSaving(null);
         return message.error(tP("ChoosePaymentMethod"));
       }
-      if (payments.some((p) => !(p.amount > 0))) {
+      if ((payments ?? []).some((p) => !(p.amount > 0))) {
         setSaving(null);
         return message.error(tP("PaymentAmountRequired"));
       }
       const paid = round(
-        payments.reduce((s, p) => s + (Number(p.amount) || 0), 0),
+        (payments ?? []).reduce((s, p) => s + (Number(p.amount) || 0), 0) + giftSum,
         decimals,
       );
       if (paid > totals.total) {
@@ -672,11 +727,14 @@ export default function SaleForm({
         claimId: claim && !sale ? claim.id : undefined,
         bookingId: booking && !sale ? booking.id : undefined,
         zatcaSend: zatcaOn ? zatcaSend : undefined,
-        payments: payments.map((p) => ({
+        payments: (payments ?? []).map((p) => ({
           paymentMethodId: p.paymentMethodId,
           amount: Number(p.amount),
           reference: p.reference,
         })),
+        // الكوبون والكاش باك وكروت الهدايا
+        ...rewards.payload(totals, rewardBase),
+        giftCards: gifts.map((g) => ({ code: g.code, amount: Number(g.amount) })),
       };
       res = sale
         ? await updateSaleAction({ ...payload, id: sale.id })
@@ -1300,11 +1358,18 @@ export default function SaleForm({
                 methods={methods}
                 creditMethod={creditMethod}
                 allowCredit={Boolean(perms.credit && customerId)}
-                total={totals.total}
+                total={payDue}
                 value={payments}
                 onChange={setPayments}
                 creditLabel={t("CreditOnCustomer")}
               />
+              {rewards.giftOn && (
+                <GiftCardsPay
+                  value={gifts}
+                  onChange={setGifts}
+                  due={payDue}
+                />
+              )}
               {!customerId && (
                 <div className="pur-line__code mt-2">
                   {t("CashCustomerHint")}
@@ -1340,6 +1405,20 @@ export default function SaleForm({
                   />
                 </div>
               )
+            )}
+            {/* الكوبون والكاش باك (فاتورة البيع) */}
+            {rewardsOn && rewards.on && (
+              <div className="mb-2">
+                <RewardsButton rewards={rewards} disabled={!items.length} />
+                <div className="rw-sum mt-2">
+                  <RewardsSummary rewards={rewards} totals={totals} base={rewardBase} />
+                </div>
+                <RewardsModal
+                  rewards={rewards}
+                  customerId={customerId}
+                  cashbackMax={cashbackMax}
+                />
+              </div>
             )}
             <TotalsSummary totals={totals} taxMode="exclusive" />
           </Card>

@@ -678,6 +678,8 @@ model Customer {
   laundryWallets LaundryWallet[]
   // الأكل الصحي (وحدة mealPlans): الاشتراكات والاستهلاك والملف الصحي والوزن
   customerPlans  CustomerPlan[]
+  // الكاش باك (وحدة cashback): أرصدة العميل
+  cashbackCredits CashbackCredit[]
   planUsages     PlanUsage[]
   health         CustomerHealth?
   weights        CustomerWeight[]
@@ -1024,6 +1026,15 @@ model SystemSettings {
   // الأكل الصحي (وحدة mealPlans): انتهاء الباقة end في تاريخها | grace أيام سماح بعده | balance لحد ما الرصيد يخلص
   mealPlanExpiry    String @default("end") @db.VarChar(10)
   mealPlanGraceDays Int    @default(0)
+  // الكاش باك (وحدة cashback): نسبة الاكتساب من صافي الفاتورة، وأقل فاتورة،
+  // والرصيد بيتفعّل بعد كام يوم وبينتهي بعد كام يوم (0 = مابينتهيش)، وأقصى نسبة من الفاتورة تتدفع بيه
+  cashbackPercent        Decimal @default(0) @db.Decimal(8, 4)
+  cashbackMinInvoice     Decimal @default(0) @db.Decimal(18, 4)
+  cashbackActivationDays Int     @default(0)
+  cashbackExpiryDays     Int     @default(0)
+  cashbackMaxUsePercent  Decimal @default(100) @db.Decimal(8, 4)
+  // كروت الهدايا (وحدة giftCards): صلاحية الكرت بالشهور (0 = مابينتهيش)
+  giftCardMonths Int @default(12)
   // وضع القاعدة الواحدة (من غير لوحة التحكم): وحدات النشاط المفعّلة من إعدادات النظام
   // (وضع الشركات: من نسخة الاشتراك اللي اللوحة بتكتبها)
   enabledModules Json?
@@ -1813,6 +1824,15 @@ model Sale {
   promotionId Int?
   promotion   Promotion? @relation(fields: [promotionId], references: [id], onDelete: SetNull)
 
+  // كوبون الخصم (وحدة coupons): الكود وقيمة خصمه (جزء من خصم الفاتورة)
+  couponId       Int?
+  coupon         Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode     String? @db.VarChar(30)
+  couponDiscount Decimal @default(0) @db.Decimal(18, 4)
+  // الكاش باك (وحدة cashback): المصروف من رصيد العميل (خصم) والمكتسب من الفاتورة
+  cashbackUsed   Decimal @default(0) @db.Decimal(18, 4)
+  cashbackEarned Decimal @default(0) @db.Decimal(18, 4)
+
   items    SaleItem[]
   // المتابعة الدورية: اللي اتعملت بالفاتورة دي + تجديداتها
   followUpsCreated FollowUp[]    @relation("FollowUpOrigin")
@@ -1852,6 +1872,7 @@ model Sale {
   @@index([createdById])
   @@index([salesRepId])
   @@index([promotionId])
+  @@index([couponId])
   @@index([vehicleId])
   // تأجير السيارات (وحدة carRental)
   carRentals CarRental[]
@@ -4761,4 +4782,125 @@ model CustomerWeight {
 
   @@index([customerId, weighDate])
   @@map("customer_weights")
+}
+
+// ============================================================
+// الولاء والقسائم (وحدات cashback / coupons / giftCards) - لكل الأنشطة
+// ============================================================
+
+// كوبون الخصم: كود بيدي خصم على الفاتورة (نسبة بحد أقصى أو مبلغ)
+// maxUses: إجمالي مرات الاستخدام | perCustomer: لكل عميل (بيحتاج عميل) - فاضي = من غير حد
+model Coupon {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique @db.VarChar(30)
+  arName       String   @db.VarChar(150)
+  enName       String   @db.VarChar(150)
+  discountType String   @db.VarChar(10)
+  value        Decimal  @db.Decimal(18, 4)
+  maxDiscount  Decimal? @db.Decimal(18, 4)
+  minInvoice   Decimal? @db.Decimal(18, 4)
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  maxUses      Int?
+  perCustomer  Int?
+  usedCount    Int      @default(0)
+  isActive     Boolean  @default(true)
+  notes        String?  @db.VarChar(500)
+  createdById  Int
+
+  sales Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([endDate])
+  @@map("coupons")
+}
+
+// رصيد كاش باك للعميل (بيتصرف بالأقدم انتهاءً)
+// creditKind: sale مكتسب من فاتورة | manual إضافة يدوية | refund رجع من مرتجع فاتورة اتصرف فيها
+// saleId: الفاتورة (أو المرتجع في refund) | availableAt: بيتفعّل من اليوم ده
+// creditStatus: active | cancelled (الفاتورة اتحذفت / اتعدلت / إلغاء يدوي)
+model CashbackCredit {
+  id           Int       @id @default(autoincrement())
+  customerId   Int
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  branchId     Int
+  creditKind   String    @db.VarChar(10)
+  saleId       Int?
+  amount       Decimal   @db.Decimal(18, 4)
+  remaining    Decimal   @db.Decimal(18, 4)
+  availableAt  DateTime  @db.Date
+  expiresAt    DateTime? @db.Date
+  creditStatus String    @default("active") @db.VarChar(10)
+  notes        String?   @db.VarChar(255)
+  createdById  Int
+
+  uses CashbackUse[]
+
+  createdAt DateTime @default(now())
+
+  @@index([customerId, creditStatus])
+  @@index([saleId])
+  @@index([expiresAt])
+  @@map("cashback_credits")
+}
+
+// الصرف من رصيد الكاش باك في فاتورة (أو الخصم منه بمرتجع: reversal)
+// useKind: use صرف في فاتورة | reversal اتشال بمرتجع الفاتورة اللي اكتسبته
+model CashbackUse {
+  id       Int            @id @default(autoincrement())
+  creditId Int
+  credit   CashbackCredit @relation(fields: [creditId], references: [id], onDelete: Cascade)
+  saleId   Int
+  useKind  String         @default("use") @db.VarChar(10)
+  amount   Decimal        @db.Decimal(18, 4)
+
+  createdAt DateTime @default(now())
+
+  @@index([creditId])
+  @@index([saleId])
+  @@map("cashback_uses")
+}
+
+// كرت هدية: بيتباع بسند قبض (من غير ضريبة) وبيتصرف كطريقة دفع في الفواتير
+// cardStatus: active | used (الرصيد خلص) | cancelled
+model GiftCard {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique @db.VarChar(20)
+  amount        Decimal   @db.Decimal(18, 4)
+  remaining     Decimal   @db.Decimal(18, 4)
+  cardStatus    String    @default("active") @db.VarChar(10)
+  expiresAt     DateTime? @db.Date
+  branchId      Int
+  customerId    Int?
+  buyerName     String?   @db.VarChar(150)
+  recipientName String?   @db.VarChar(150)
+  voucherId     Int?      @unique
+  notes         String?   @db.VarChar(255)
+  createdById   Int
+
+  uses GiftCardUse[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cardStatus])
+  @@index([customerId])
+  @@map("gift_cards")
+}
+
+// الصرف من كرت الهدية (موجب = دفع في فاتورة، سالب = رجع للكرت بمرتجع)
+model GiftCardUse {
+  id         Int      @id @default(autoincrement())
+  giftCardId Int
+  giftCard   GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  saleId     Int
+  amount     Decimal  @db.Decimal(18, 4)
+
+  createdAt DateTime @default(now())
+
+  @@index([giftCardId])
+  @@index([saleId])
+  @@map("gift_card_uses")
 }

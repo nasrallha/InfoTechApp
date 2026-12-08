@@ -95,6 +95,19 @@ import {
   assertNotSigned,
 } from "./zatca-invoice.service";
 import { activeDrawer } from "./shift.service";
+import {
+  applySaleRewards,
+  assertNoGiftMethod,
+  cashbackBalance,
+  cashbackEarnedFor,
+  giftMethodId,
+  giftPaymentRows,
+  giftReturnPlan,
+  prepareRewards,
+  releaseReturnRewards,
+  releaseSaleRewards,
+  returnSaleRewards,
+} from "./rewards.service";
 
 // ============================================================
 // المبيعات: فاتورة البيع ومرتجع البيع
@@ -491,6 +504,13 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
         (id) => !renewIds.includes(id),
       );
 
+  // ---------- الكوبون والكاش باك وكروت الهدايا (وحدات الولاء) ----------
+  await assertNoGiftMethod(data.payments);
+  const rewards = await prepareRewards(data, {
+    customerId: customer?.id ?? null,
+    existing,
+  });
+
   // ---------- العروض الشغالة يوم الفاتورة (السيرفر يحسبها بنفسه) ----------
   const promos = await getActivePromotions(
     existing?.branchId ?? user.branch.id,
@@ -530,10 +550,28 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     discountType: applied.discountType,
     discountValue: applied.discountValue,
     decimals,
+    coupon: rewards.coupon,
+    cashback: rewards.cashbackUse,
+    cashbackMaxPercent: rewards.settings.cashback.maxUsePercent,
   });
+  // الكوبون: أقل قيمة للفاتورة (قبل خصم الفاتورة)
+  if (
+    rewards.coupon?.minInvoice > 0 &&
+    round(totals.subtotal - totals.itemsDiscount, decimals) + EPS < rewards.coupon.minInvoice
+  )
+    throw new AppError(
+      "CouponMinInvoice",
+      { min: rewards.coupon.minInvoice },
+      { couponCode: "CouponMinInvoice" },
+    );
+  // الكاش باك: المطلوب أكبر من المسموح في الفاتورة دي (الشاشة بتحسب نفس الحد)
+  if (rewards.cashbackUse > totals.cashbackDiscount + EPS)
+    throw new AppError("CashbackOverMax", { max: totals.cashbackDiscount });
 
   // ---------- البيع بأقل من التكلفة ----------
-  if (!can(user, "sales.belowCost")) {
+  // (خصم الكوبون والكاش باك متحدد من الإدارة / مكتسب: مالوش دعوة بالصلاحية)
+  const rewardDiscount = Boolean(rewards.coupon) || rewards.cashbackUse > 0;
+  if (!can(user, "sales.belowCost") && !rewardDiscount) {
     // بنقارن سعر الوحدة اللي اتباعت (بعد الخصم ومن غير ضريبة) بتكلفة نفس الوحدة
     const below = lines.filter((l) => {
       const cost = lineUnitCost(l);
@@ -557,8 +595,23 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     rows: payments,
     paid,
     cashPaid,
-  } = await preparePayments(prisma, data.payments, totals.total, decimals);
+  } = await preparePayments(
+    prisma,
+    // كروت الهدايا: طريقة الدفع «كرت هدية» برقم الكرت (السيرفر بس)
+    [...data.payments, ...(await giftPaymentRows(rewards.gifts))],
+    totals.total,
+    decimals,
+  );
   const remaining = round(totals.total - paid, decimals);
+  // الكاش باك المكتسب: نسبة من الصافي بنسبة المدفوع (العميل المسجّل بس)
+  const cashbackEarned = rewards.cashbackOn
+    ? cashbackEarnedFor(rewards.settings.cashback, {
+        customerId: customer?.id ?? null,
+        netAmount: totals.net,
+        totalAmount: totals.total,
+        paidAmount: paid,
+      })
+    : 0;
   // المعاينة (previewSaleTotals): لسه مفيش دفع، فالآجل ما يتفحصش
   if (remaining > EPS && !preview) {
     if (!customer) throw new AppError("CustomerRequiredForCredit");
@@ -646,6 +699,11 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     discountType: applied.discountType,
     discountValue: applied.discountValue,
     promotionId: applied.invoicePromotionId,
+    couponId: rewards.coupon?.id ?? null,
+    couponCode: rewards.coupon?.code ?? null,
+    couponDiscount: totals.couponDiscount,
+    cashbackUsed: totals.cashbackDiscount,
+    cashbackEarned,
     subtotal: totals.subtotal,
     itemsDiscount: totals.itemsDiscount,
     invoiceDiscount: totals.invoiceDiscount,
@@ -670,6 +728,11 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     header,
     itemRows,
     planSales,
+    rewards: {
+      ...rewards,
+      cashbackUsed: totals.cashbackDiscount,
+      earned: cashbackEarned,
+    },
     // تتبع الصلاحية: الدفعات الممسوحة لكل سطر (بالوحدة الأساسية)
     batchPicks: itemRows.map((r, i) =>
       (data.items[i]?.batchIds ?? []).map((b) => ({
@@ -710,7 +773,14 @@ export function createSale(data, user) {
     "sale",
     data.requestId,
     user,
-    { id: true, number: true, docCode: true, totalAmount: true, changeAmount: true },
+    {
+      id: true,
+      number: true,
+      docCode: true,
+      totalAmount: true,
+      changeAmount: true,
+      cashbackEarned: true,
+    },
     () => createSaleNow(data, user),
   );
 }
@@ -735,6 +805,7 @@ async function createSaleNow(data, user) {
     logIds,
     rentals,
     planSales,
+    rewards,
   } = await prepareSale(data, user);
   // الأكل الصحي: سطور مصروفة من باقة العميل (برّه الفاتورة) ← إيصال استهلاك معاها
   // (planUse من كاشير المطعم، planLines من الكاشير العادي)
@@ -765,8 +836,17 @@ async function createSaleNow(data, user) {
         number: true, docCode: true,
         totalAmount: true,
         changeAmount: true,
+        cashbackEarned: true,
         items: { orderBy: { id: "asc" }, select: { id: true } },
       },
+    });
+    // الكوبون والكاش باك وكروت الهدايا
+    await applySaleRewards(tx, {
+      saleId: created.id,
+      customerId: header.customerId,
+      branchId: user.branch.id,
+      userId: user.id,
+      r: rewards,
     });
     // الأرقام التسلسلية: القطع تبقى مباعة
     await attachSaleSerials(
@@ -892,6 +972,7 @@ export async function updateSale({ id, ...data }, user) {
       exportKind: true,
       docCode: true,
       salesRepId: true,
+      couponId: true,
       items: { select: { productId: true, unitId: true, price: true } },
       quotation: { select: { id: true } },
     },
@@ -907,6 +988,7 @@ export async function updateSale({ id, ...data }, user) {
     followUpLines,
     rentals,
     planSales,
+    rewards,
   } = await prepareSale(
       { ...data, quotationId: existing.quotation?.id ?? data.quotationId },
       user,
@@ -924,6 +1006,8 @@ export async function updateSale({ id, ...data }, user) {
     await releaseSalePlans(tx, id);
     // القطع القديمة ترجع زي ما كانت قبل الفاتورة، وبعدين نسجل الجديدة
     await releaseSaleSerials(tx, id);
+    // الكوبون والكاش باك والكروت: القديم يرجع، والجديد يتسجل تحت
+    const { spent } = await releaseSaleRewards(tx, id);
     const { items: newItems, ...updated } = await tx.sale.update({
       where: { id },
       data: {
@@ -943,6 +1027,13 @@ export async function updateSale({ id, ...data }, user) {
       serialLines,
       { customerId: header.customerId, date: header.date },
     );
+    await applySaleRewards(tx, {
+      saleId: id,
+      customerId: header.customerId,
+      branchId: existing.branchId,
+      userId: user.id,
+      r: { ...rewards, spentBefore: spent },
+    });
     if (rentals.length)
       await attachRentals(tx, id, rentals, {
         date: header.date,
@@ -1002,6 +1093,8 @@ export async function deleteSale(id, user) {
     // الأكل الصحي: اشتراكات الفاتورة (ممنوع لو اتصرف منها) + إيصال الاستهلاك اللي معاها (الرصيد يرجع)
     await releaseSalePlans(tx, id);
     await releaseSaleUsages(tx, id);
+    // الكوبون والكاش باك وكروت الهدايا ترجع زي ما كانت
+    await releaseSaleRewards(tx, id);
     await reverseMovements(tx, "sale", id, { allowNegative: true });
     await tx.quotation.updateMany({
       where: { saleId: id },
@@ -1045,6 +1138,10 @@ async function createSaleReturnNow(data, user) {
       exportKind: true,
       date: true,
       salesRepId: true,
+      totalAmount: true,
+      netAmount: true,
+      cashbackEarned: true,
+      cashbackUsed: true,
       items: { select: { id: true } },
     },
   });
@@ -1148,9 +1245,31 @@ async function createSaleReturnNow(data, user) {
             : []),
         ]
       : data.payments;
+    // كروت الهدايا: نصيبها من المرتجع بيرجع للكرت، والباقي بطريقة الاسترداد المختارة
+    const giftBack = await giftReturnPlan(tx, original, totals.total, decimals);
+    const giftTotal = round(giftBack.reduce((s, g) => s + g.amount, 0), decimals);
+    let cashRoom = round(totals.total - giftTotal, decimals);
+    const userRows = giftBack.length
+      ? refundRows
+          .map((p) => {
+            const amount = round(Math.min(n(p.amount), Math.max(0, cashRoom)), decimals);
+            cashRoom = round(cashRoom - amount, decimals);
+            return { ...p, amount };
+          })
+          .filter((p) => p.amount > 0)
+      : refundRows;
+    const giftRows = giftBack.length
+      ? [
+          {
+            paymentMethodId: await giftMethodId(),
+            amount: giftTotal,
+            reference: giftBack.map((g) => g.code).join(", ").slice(0, 100),
+          },
+        ]
+      : [];
     const { rows: payments, paid } = await preparePayments(
       tx,
-      refundRows,
+      [...userRows, ...giftRows],
       totals.total,
       decimals,
     );
@@ -1260,6 +1379,15 @@ async function createSaleReturnNow(data, user) {
     // المغسلة: الرصيد يرجع للاشتراكات
     if (laundryRefund?.uses.length)
       await applyLaundryReturn(tx, created.id, laundryRefund.uses);
+    // الكاش باك (المكتسب يتشال والمصروف يرجع) + كروت الهدايا
+    await returnSaleRewards(tx, {
+      original,
+      returnId: created.id,
+      ratio: n(original.netAmount) > 0 ? totals.net / n(original.netAmount) : 0,
+      gifts: giftBack,
+      branchId: user.branch.id,
+      userId: user.id,
+    });
     // الأكل الصحي: مرتجع سطر باقة ← اشتراكاتها اللي مااتصرفش منها تتلغي
     await returnSalePlans(
       tx,
@@ -1331,6 +1459,8 @@ export async function deleteSaleReturn(id, user) {
     await resumeAfterReturnDelete(tx, ret.id);
     // الأكل الصحي: الاشتراكات اللي اتلغت بالمرتجع ترجع شغالة
     await restoreReturnPlans(tx, ret.id);
+    // الكاش باك وكروت الهدايا: اللي اتعمل بالمرتجع يتشال
+    await releaseReturnRewards(tx, ret.id);
     for (const it of ret.items) {
       if (!it.returnOfItemId) continue;
       await tx.saleItem.update({
@@ -1519,6 +1649,23 @@ const saleDetailSelect = {
   exportKind: true,
   discountType: true,
   discountValue: true,
+  // الكوبون والكاش باك (وحدات الولاء)
+  couponCode: true,
+  couponDiscount: true,
+  cashbackUsed: true,
+  cashbackEarned: true,
+  coupon: {
+    select: {
+      id: true,
+      code: true,
+      arName: true,
+      enName: true,
+      discountType: true,
+      value: true,
+      maxDiscount: true,
+      minInvoice: true,
+    },
+  },
   subtotal: true,
   itemsDiscount: true,
   invoiceDiscount: true,
@@ -1739,6 +1886,11 @@ export async function getSale(id, type, user, { all = false } = {}) {
         : null,
     rent: rentPrintInfo(sale.rentInstallment),
     rentInstallment: undefined,
+    // الكاش باك: رصيد العميل بعد الفاتورة (للطباعة)
+    cashbackBalance:
+      sale.customerId && sale.type === SALE && (await hasModule("cashback"))
+        ? (await cashbackBalance(sale.customerId)).available
+        : null,
     contracting: contractingPrintInfo(sale),
     constructionAdvance: undefined,
     constructionCertificate: undefined,
@@ -1867,12 +2019,30 @@ export async function getSaleForReturn(id, user) {
   const sale = await getSale(id, SALE, user, { all: true });
   if (!sale) return null;
   const ids = sale.items.map((i) => i.id);
-  const [previous, soldSerials] = await Promise.all([
+  const [previous, soldSerials, gift] = await Promise.all([
     returnedSums(prisma, ids),
     soldSerialsByItem(ids),
+    // كروت الهدايا: المدفوع بيها، واللي لسه مارجعش للكروت (نصيبها من المرتجع بيرجع للكرت)
+    prisma.giftCardUse.aggregate({
+      where: { saleId: sale.id, amount: { gt: 0 } },
+      _sum: { amount: true },
+    }),
   ]);
+  const giftPaid = n(gift._sum.amount);
+  const giftBack = giftPaid
+    ? -n(
+        (
+          await prisma.giftCardUse.aggregate({
+            where: { saleId: { in: sale.returns.map((r) => r.id) }, amount: { lt: 0 } },
+            _sum: { amount: true },
+          })
+        )._sum.amount,
+      )
+    : 0;
   return {
     ...sale,
+    giftPaid,
+    giftOpen: round(giftPaid - giftBack, 2),
     items: sale.items.map((i) => ({
       ...i,
       // القطع اللي لسه مباعة بالسطر (تتختار في المرتجع)

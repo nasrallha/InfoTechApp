@@ -99,6 +99,12 @@ import {
   useRestaurantPos,
 } from "@/components/restaurant/useRestaurantPos";
 import { restaurantCheckoutAction } from "@/actions/restaurant-pos.actions";
+import {
+  RewardsButton,
+  RewardsModal,
+  RewardsSummary,
+  useSaleRewards,
+} from "@/components/rewards/useSaleRewards";
 import { leaveDrawerAction } from "@/actions/shift.actions";
 import LaundryReturnModal from "@/components/laundry/LaundryReturnModal";
 import "@/components/purchases/purchases.css";
@@ -208,6 +214,7 @@ export default function PosScreen({
   const tL = useTranslations("Laundry");
   const tR = useTranslations("RestaurantPos");
   const tMp = useTranslations("MealPlans");
+  const tRw = useTranslations("Rewards");
   const { amount: money, decimals, symbol } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
   const saveKey = useSaveKey();
@@ -398,6 +405,9 @@ export default function PosScreen({
 
   // عروض الولاء للعميل (كل كام مرة ← مرة مجانية)
   const loyalty = useLoyalty(customerId, promotions);
+  // الكوبون والكاش باك (وحدات coupons / cashback) - كروت الهدايا في نافذة الدفع
+  const rewards = useSaleRewards(customerId);
+  const rewardArgs = rewards.calcArgs;
 
   // العروض الشغالة بتنزل لوحدها (نفس حساب السيرفر)
   // الأكل الصحي: السطر المصروف من الباقة سعره صفر (المطعم: فرق الحجم والإضافات بس)
@@ -410,7 +420,14 @@ export default function PosScreen({
       ),
     [items],
   );
-  const { lines, totals, invoicePromo, loyaltyInfo } = useMemo(() => {
+  const {
+    lines,
+    totals,
+    invoicePromo,
+    loyaltyInfo,
+    cashbackMax,
+    rewardBase,
+  } = useMemo(() => {
     const applied = applyPromotions({
       // المطعم: سطور الرسوم (الخدمة / التوصيل / التبغ) محسوبة مع السلة
       items: rp.feeLines.length ? [...pricedItems, ...rp.feeLines] : pricedItems,
@@ -420,18 +437,39 @@ export default function PosScreen({
       decimals,
       loyalty,
     });
+    const args = {
+      items: applied.items,
+      taxMode: "exclusive",
+      discountType: applied.discountType,
+      discountValue: applied.discountValue,
+      decimals,
+    };
+    const plain = calcInvoice(args);
+    // الكوبون والكاش باك (نفس حساب السيرفر): الأساس = الفاتورة قبل خصمها
+    const base = round(plain.totals.subtotal - plain.totals.itemsDiscount, decimals);
+    // أقصى كاش باك ينفع يتصرف في الفاتورة دي (الرصيد والنسبة)
+    const max =
+      rewards.available > 0
+        ? calcInvoice({ ...args, ...rewardArgs(base, rewards.available) }).totals
+            .cashbackDiscount
+        : 0;
     return {
-      ...calcInvoice({
-        items: applied.items,
-        taxMode: "exclusive",
-        discountType: applied.discountType,
-        discountValue: applied.discountValue,
-        decimals,
-      }),
+      ...calcInvoice({ ...args, ...rewardArgs(base) }),
       invoicePromo: applied.invoicePromo,
       loyaltyInfo: applied.loyaltyInfo,
+      cashbackMax: max,
+      rewardBase: base,
     };
-  }, [pricedItems, rp.feeLines, discount, decimals, promotions, loyalty]);
+  }, [
+    pricedItems,
+    rp.feeLines,
+    discount,
+    decimals,
+    promotions,
+    loyalty,
+    rewards.available,
+    rewardArgs,
+  ]);
   const count = items.reduce((s, l) => s + Number(l.qty || 0), 0);
   // الطلب كله من الباقة (مفيش حاجة تتدفع): زرار «صرف من الباقة» بدل طرق الدفع
   const consumeOnly = pp.hasPlanLines && !(totals.total > 0);
@@ -559,6 +597,7 @@ export default function PosScreen({
     setLastKey(null);
     lp.reset();
     rp.reset();
+    rewards.reset();
     focusSearch();
   };
 
@@ -740,8 +779,11 @@ export default function PosScreen({
     });
   };
 
-  const pay = async ({ payments, tendered, useWallet }) => {
+  // giftCards: الدفع بكروت الهدايا من نافذة الدفع [{ code, amount }]
+  const pay = async ({ payments, tendered, useWallet, giftCards = [] }) => {
     setPaying(true);
+    // الكوبون والكاش باك وكروت الهدايا (المطعم والكاشير العادي)
+    const rewardPayload = { ...rewards.payload(totals, rewardBase), giftCards };
     const res = lp.on
       ? await payLaundry({ payments, tendered, useWallet })
       : rp.on
@@ -749,6 +791,7 @@ export default function PosScreen({
             ...rp.checkoutPayload(),
             discountType: discount.type,
             discountValue: Number(discount.value) || 0,
+            ...rewardPayload,
             payments,
             tenderedAmount: tendered || undefined,
           })
@@ -765,6 +808,7 @@ export default function PosScreen({
           bookingId: bookingId ?? undefined,
           discountType: discount.type,
           discountValue: Number(discount.value) || 0,
+          ...rewardPayload,
           // الأكل الصحي: المصروف من الباقة برّه الفاتورة (إيصال استهلاك معاها)
           planLines: planPayload(),
           items: items.filter((l) => !l.plan).map((l) => ({
@@ -813,6 +857,9 @@ export default function PosScreen({
       rp.afterPaid(res.data);
       if (!printSettings) setTimeout(rp.flushTicket, 0);
     }
+    // الكاش باك اللي العميل كسبه من الفاتورة
+    if (Number(res.data.cashbackEarned) > 0)
+      message.success(tRw("EarnedN", { amount: money(Number(res.data.cashbackEarned)) }));
     // المغسلة: اتخصم من الاشتراك
     if (res.data.wallet)
       message.success(tL("WalletPaidN", { n: money(res.data.wallet.credit) }));
@@ -945,14 +992,31 @@ export default function PosScreen({
                   </bdi>
                 </div>
               )}
-              {totals.itemsDiscount + totals.invoiceDiscount > 0 && (
+              {/* الخصم من غير الكوبون والكاش باك (ليهم سطور لوحدهم) */}
+              {round(
+                totals.itemsDiscount +
+                  totals.invoiceDiscount -
+                  (totals.couponDiscount ?? 0) -
+                  (totals.cashbackDiscount ?? 0),
+                decimals,
+              ) > 0 && (
                 <div style={{ color: C.dangerText }}>
                   <span>{tS("Discount")}</span>
                   <bdi>
-                    -{money(totals.itemsDiscount + totals.invoiceDiscount)}
+                    -
+                    {money(
+                      round(
+                        totals.itemsDiscount +
+                          totals.invoiceDiscount -
+                          (totals.couponDiscount ?? 0) -
+                          (totals.cashbackDiscount ?? 0),
+                        decimals,
+                      ),
+                    )}
                   </bdi>
                 </div>
               )}
+              <RewardsSummary rewards={rewards} totals={totals} base={rewardBase} />
               <div>
                 <span>{tS("NetBeforeTax")}</span>
                 <bdi>{money(totals.net)}</bdi>
@@ -1006,6 +1070,7 @@ export default function PosScreen({
               >
                 {tS("Discount")}
               </Button>
+              <RewardsButton rewards={rewards} disabled={!items.length || lp.on} />
       {!saveRow && clearButton}
       {!lp.on && !rp.on && <PosFreeLine onAdd={addFreeLine} />}
     </>
@@ -1618,6 +1683,8 @@ export default function PosScreen({
           lp.clearWalletPlan();
         }}
         onPay={pay}
+        // كروت الهدايا (المغسلة ليها اشتراكاتها)
+        giftOn={rewards.giftOn && !lp.on}
         paper={payPaper}
         thermal={thermalPaper}
         onPaperChange={printSettings ? setPayPaper : undefined}
@@ -1668,6 +1735,11 @@ export default function PosScreen({
         </div>
       </Modal>
 
+      <RewardsModal
+        rewards={rewards}
+        customerId={customerId}
+        cashbackMax={cashbackMax}
+      />
       <Modal
         open={discountOpen}
         onCancel={() => setDiscountOpen(false)}

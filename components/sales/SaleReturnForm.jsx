@@ -86,6 +86,7 @@ export default function SaleReturnForm({
   const tS = useTranslations("Sales");
   const tAlerts = useTranslations("Alerts");
   const tSerial = useTranslations("Serials");
+  const tRw = useTranslations("Rewards");
   const { amount: money, decimals } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
   const saveKey = useSaveKey();
@@ -230,6 +231,19 @@ export default function SaleReturnForm({
   );
   const amountById = new Map(lines.map((l) => [l.id, l]));
   const totals = totalsOf(lines, decimals);
+  // كروت الهدايا: نصيبها من المرتجع بيرجع للكرت (نفس حساب السيرفر)
+  const giftRefund =
+    purchase.giftOpen > 0 && purchase.totalAmount > 0
+      ? round(
+          Math.min(
+            purchase.giftOpen,
+            totals.total,
+            (purchase.giftPaid * totals.total) / purchase.totalAmount,
+          ),
+          decimals,
+        )
+      : 0;
+  const refundDue = round(totals.total - giftRefund, decimals);
 
   // ---------- معاينة قبل الحفظ (إشعار دائن) ----------
   const buildPreview = (ctx) => {
@@ -296,10 +310,11 @@ export default function SaleReturnForm({
       if (c.qty > line.available)
         return message.error(tAlerts("ReturnQtyExceeded"));
     }
-    if (payments === null) return message.error(t("ChoosePaymentMethod"));
-    if (payments.some((p) => !(p.amount > 0)))
+    if (payments === null && refundDue > 0) return message.error(t("ChoosePaymentMethod"));
+    if ((payments ?? []).some((p) => !(p.amount > 0)))
       return message.error(t("PaymentAmountRequired"));
-    const paid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    // نصيب كروت الهدايا بيرجع للكرت (السيرفر بيحسبه بنفس الطريقة)
+    const paid = (payments ?? []).reduce((s, p) => s + (Number(p.amount) || 0), 0) + giftRefund;
     if (round(paid, decimals) > totals.total)
       return message.error(t("PaidExceedsTotal"));
     if (round(paid, decimals) < totals.total && !purchase.customerId)
@@ -311,7 +326,7 @@ export default function SaleReturnForm({
       date: canChangeDate ? date : undefined,
       notes,
       items: chosen,
-      payments: payments.map((p) => ({
+      payments: (payments ?? []).map((p) => ({
         paymentMethodId: p.paymentMethodId,
         amount: Number(p.amount),
         reference: p.reference,
@@ -675,11 +690,19 @@ export default function SaleReturnForm({
                   methods={methods}
                   creditMethod={creditMethod}
                   allowCredit={Boolean(purchase.customerId)}
-                  total={totals.total}
+                  total={refundDue}
                   value={payments}
                   onChange={setPayments}
                   creditLabel={tS("ToCustomerAccount")}
                 />
+                {giftRefund > 0 && (
+                  <Alert
+                    className="mt-2"
+                    type="info"
+                    showIcon
+                    title={tRw("GiftRefundNote", { amount: money(giftRefund) })}
+                  />
+                )}
               </Card>
             </Col>
             <Col xs={24} lg={10}>

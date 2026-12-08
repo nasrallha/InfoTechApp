@@ -1,0 +1,203 @@
+"use server";
+
+// الولاء والقسائم (وحدات cashback / coupons / giftCards): الكاش باك وكوبونات الخصم وكروت الهدايا
+import { z } from "zod";
+import { runAction } from "@/lib/action";
+import { prisma } from "@/lib/prisma";
+import { AppError } from "@/lib/errors";
+import { enabledModules } from "@/lib/modules";
+import { can } from "@/lib/permissions";
+import { idField } from "@/validations/common.schema";
+import {
+  cashbackListSchema,
+  cashbackSettingsSchema,
+  couponCheckSchema,
+  couponSchema,
+  couponToggleSchema,
+  giftCardListSchema,
+  giftCardSettingsSchema,
+  giftCodeSchema,
+  manualCreditSchema,
+  rewardsPeriodSchema,
+  sellGiftCardSchema,
+} from "@/validations/rewards.schema";
+import {
+  cashbackBalance,
+  getRewardSettings,
+  saveCashbackSettings,
+  saveGiftCardSettings,
+} from "@/services/rewards.service";
+import {
+  addManualCredit,
+  cancelGiftCard,
+  cancelManualCredit,
+  cashbackCustomers,
+  checkCoupon,
+  couponSales,
+  customerCashback,
+  deleteCoupon,
+  giftCardDetail,
+  giftCardLookup,
+  listCoupons,
+  listGiftCards,
+  rewardsReport,
+  saveCoupon,
+  sellGiftCard,
+  toggleCoupon,
+} from "@/services/rewards-admin.service";
+import { assertModule } from "@/lib/modules";
+
+// الكاشير والفاتورة: أي حد بيبيع
+const seller = { permission: ["sales.pos", "sales.create", "sales.update"] };
+
+// ---------- الإعدادات ----------
+export const rewardSettingsAction = async () =>
+  runAction(null, null, () => getRewardSettings(), {
+    permission: ["cashback.view", "giftCards.view", "coupons.view"],
+  });
+
+export const saveCashbackSettingsAction = async (input) =>
+  runAction(cashbackSettingsSchema, input, (d) => saveCashbackSettings(d), {
+    permission: "cashback.manage",
+  });
+
+export const saveGiftCardSettingsAction = async (input) =>
+  runAction(giftCardSettingsSchema, input, (d) => saveGiftCardSettings(d), {
+    permission: "giftCards.manage",
+  });
+
+// ---------- الكاشير / الفاتورة ----------
+// رصيد كاش باك العميل
+export const cashbackBalanceAction = async (customerId) =>
+  runAction(
+    idField,
+    customerId,
+    async (id) => {
+      await assertModule("cashback");
+      return cashbackBalance(id);
+    },
+    seller,
+  );
+
+export const checkCouponAction = async (input) =>
+  runAction(couponCheckSchema, input, (d) => checkCoupon(d), seller);
+
+export const giftCardLookupAction = async (code) =>
+  runAction(giftCodeSchema, code, (d) => giftCardLookup(d), seller);
+
+// ---------- الكاش باك ----------
+export const cashbackCustomersAction = async (input) =>
+  runAction(cashbackListSchema, input, (d) => cashbackCustomers(d), {
+    permission: "cashback.view",
+  });
+
+export const customerCashbackAction = async (customerId) =>
+  runAction(idField, customerId, (d) => customerCashback(d), {
+    permission: "cashback.view",
+  });
+
+export const addManualCreditAction = async (input) =>
+  runAction(manualCreditSchema, input, (d, user) => addManualCredit(d, user), {
+    permission: "cashback.manage",
+  });
+
+export const cancelManualCreditAction = async (id) =>
+  runAction(
+    idField,
+    id,
+    async (d) => {
+      const { customerId } = await cancelManualCredit(d);
+      return customerCashback(customerId);
+    },
+    { permission: "cashback.manage" },
+  );
+
+// ---------- الكوبونات ----------
+export const listCouponsAction = async () =>
+  runAction(null, null, () => listCoupons(), { permission: "coupons.view" });
+
+export const saveCouponAction = async (input) =>
+  runAction(
+    couponSchema,
+    input,
+    (d, user) => {
+      if (!can(user, d.id ? "coupons.update" : "coupons.create"))
+        throw new AppError("Forbidden");
+      return saveCoupon(d, user);
+    },
+    { permission: ["coupons.create", "coupons.update"] },
+  );
+
+export const toggleCouponAction = async (input) =>
+  runAction(couponToggleSchema, input, (d) => toggleCoupon(d), {
+    permission: "coupons.update",
+  });
+
+export const deleteCouponAction = async (id) =>
+  runAction(idField, id, (d) => deleteCoupon(d), { permission: "coupons.delete" });
+
+export const couponSalesAction = async (id) =>
+  runAction(idField, id, (d) => couponSales(d), { permission: "coupons.view" });
+
+// ---------- كروت الهدايا ----------
+export const listGiftCardsAction = async (input) =>
+  runAction(giftCardListSchema, input, (d) => listGiftCards(d), {
+    permission: "giftCards.view",
+  });
+
+export const giftCardDetailAction = async (id) =>
+  runAction(idField, id, (d) => giftCardDetail(d), {
+    permission: ["giftCards.view", "giftCards.sell"],
+  });
+
+export const sellGiftCardAction = async (input) =>
+  runAction(sellGiftCardSchema, input, (d, user) => sellGiftCard(d, user), {
+    permission: "giftCards.sell",
+  });
+
+export const cancelGiftCardAction = async (id) =>
+  runAction(idField, id, (d, user) => cancelGiftCard(d, user), {
+    permission: "giftCards.cancel",
+  });
+
+// ---------- التقرير ----------
+export const rewardsReportAction = async (input) =>
+  runAction(
+    rewardsPeriodSchema,
+    input,
+    async (d, user) => {
+      const modules = (await enabledModules()).filter(
+        (m) =>
+          (m === "cashback" && can(user, "cashback.view")) ||
+          (m === "coupons" && can(user, "coupons.view")) ||
+          (m === "giftCards" && can(user, "giftCards.view")),
+      );
+      return rewardsReport(d, modules);
+    },
+    { permission: ["cashback.view", "coupons.view", "giftCards.view"] },
+  );
+
+// بحث العملاء (إضافة رصيد يدوي / مشتري الكرت)
+export const searchRewardCustomersAction = async (q) =>
+  runAction(
+    z.string().trim().max(100),
+    q,
+    async (text) => {
+      if (!text) return [];
+      return prisma.customer.findMany({
+        where: {
+          isActive: true,
+          OR: [
+            { arName: { contains: text } },
+            { enName: { contains: text } },
+            { phone: { contains: text } },
+            ...(/^\d+$/.test(text) ? [{ code: Number(text) }] : []),
+          ],
+        },
+        orderBy: { id: "desc" },
+        take: 20,
+        select: { id: true, code: true, arName: true, enName: true, phone: true },
+      });
+    },
+    { permission: ["cashback.view", "cashback.manage", "giftCards.sell"] },
+  );

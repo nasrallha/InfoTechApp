@@ -33,10 +33,13 @@ export async function getPaymentMethods() {
 // "رصيد الاشتراك" (type = sub، وحدة laundry) ما يظهرش في اختيار طرق الدفع:
 // السيرفر بيضيفه لوحده في فاتورة المغسلة لما الرصيد يتخصم
 export const SUBSCRIPTION_METHOD_TYPE = "sub";
+// "كرت هدية" (type = gift، وحدة giftCards): نفس الفكرة، السيرفر بيضيفه من كود الكرت
+export const GIFT_METHOD_TYPE = "gift";
+export const HIDDEN_METHOD_TYPES = [SUBSCRIPTION_METHOD_TYPE, GIFT_METHOD_TYPE];
 
 export async function getActivePaymentMethods() {
   return prisma.paymentMethod.findMany({
-    where: { isActive: true, type: { not: SUBSCRIPTION_METHOD_TYPE } },
+    where: { isActive: true, type: { notIn: HIDDEN_METHOD_TYPES } },
     orderBy,
     select,
   });

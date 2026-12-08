@@ -48,6 +48,10 @@ export const restaurantCheckoutAction = async (input) =>
       customerId: d.customerId ?? null,
       discountType: d.discountType,
       discountValue: d.discountValue,
+      // الكوبون والكاش باك وكروت الهدايا
+      couponCode: d.couponCode,
+      cashbackUse: d.cashbackUse,
+      giftCards: d.giftCards,
       notes: null,
       items: built.items,
       payments: d.payments,
