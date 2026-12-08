@@ -201,7 +201,9 @@ export default function SaleDocument({ settings, company, doc, kind }) {
           <div className="inv__company-name">
             {company ? N(company.arName, company.enName) : ""}
           </div>
-          {doc.branch && <div>{N(doc.branch.arName, doc.branch.enName)}</div>}
+          {doc.branch && (
+            <div className="inv__branch">{N(doc.branch.arName, doc.branch.enName)}</div>
+          )}
           {info.taxNo && (
             <div>
               {L("الرقم الضريبي", "VAT No")}: <bdi>{info.taxNo}</bdi>
