@@ -127,13 +127,13 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
   // QR الزكاة لفواتير البيع والإشعارات
   const [qr, setQr] = useState(null);
   // الفاتورة الإلكترونية: الـ QR الرسمي (الموقّع / المعتمد من الهيئة)
-  // والضريبية قبل اعتماد الهيئة: بدون QR وعليها "غير معتمدة"
+  // والضريبية قبل اعتماد الهيئة: QR المرحلة الأولى وعليها "غير معتمدة"
   const zdoc = doc.zatcaDocument;
   const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
   const qrValue =
     // معاينة قبل الحفظ (doc.preview): من غير QR لأنه بيتعمل بعد التوقيع
-    isSale && !isQuotation && !notCleared && !doc.preview
-      ? zdoc?.qr?.trim() ||
+    isSale && !isQuotation && !doc.preview
+      ? (!notCleared && zdoc?.qr?.trim()) ||
         zatcaQrValue({
           sellerName: company?.arName || company?.enName || "",
           vatNumber: company?.taxNo || "",

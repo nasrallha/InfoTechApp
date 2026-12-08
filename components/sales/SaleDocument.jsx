@@ -120,11 +120,13 @@ export default function SaleDocument({ settings, company, doc, kind }) {
 
   // QR الزكاة (الفواتير والإشعارات فقط)
   const [qr, setQr] = useState(null);
+  // الضريبية قبل اعتماد الهيئة (مشكلة في الإرسال): QR المرحلة الأولى (البيانات الأساسية)
+  // لحد ما تتعمد وياخد الـ QR الرسمي من النسخة المعتمدة
   const qrValue =
     // معاينة قبل الحفظ (doc.preview): من غير QR لأنه بيتعمل بعد التوقيع
-    isQuotation || notCleared || doc.preview
+    isQuotation || doc.preview
       ? null
-      : zdoc?.qr?.trim() ||
+      : (!notCleared && zdoc?.qr?.trim()) ||
         zatcaQrValue({
           sellerName: company?.arName || company?.enName || "",
           vatNumber: company?.taxNo || "",
