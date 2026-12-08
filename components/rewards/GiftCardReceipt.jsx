@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { imageUrl } from "@/lib/image";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { qrDataUrl } from "@/lib/qr";
+import BarcodeSvg from "@/components/printing/BarcodeSvg";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCompany } from "@/components/common/CompanyProvider";
 import "@/components/laundry/laundry-receipt.css";
 
 // ============================================================
-// كرت الهدية (كاشير 80/58mm): المبلغ والكود (ورمز QR بالكود) والصلاحية
+// كرت الهدية (كاشير 80/58mm): المبلغ والكود (QR + باركود خطي للماسح العادي) والصلاحية
 // card: giftCardDetail { code, amount, remaining, expiresAt, branch, voucher }
 // ============================================================
 export default function GiftCardReceipt({ card: c, paperSize, lang = "both" }) {
@@ -68,6 +69,13 @@ export default function GiftCardReceipt({ card: c, paperSize, lang = "both" }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={qr} alt="" style={{ width: "30mm", height: "30mm" }} />
         )}
+        {/* باركود خطي (CODE128): الماسح العادي 1D مابيقراش الـ QR */}
+        <div
+          className="lrc__barcode-svg"
+          style={{ width: paperSize === "58mm" ? "40mm" : "48mm", margin: "2mm auto 0" }}
+        >
+          <BarcodeSvg value={c.code} />
+        </div>
         <div className="gift-card-print__code">{c.code}</div>
       </div>
 

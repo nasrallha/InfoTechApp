@@ -18,12 +18,15 @@ import { actionErrorText } from "@/components/common/actionError";
 // searchAction: دالة البحث (افتراضياً بحث المشتريات؛ التحويل والجرد يمررون دالتهم)
 // stock + onResults (اختياري - التحويل): الرصيد المتاح لكل صنف في القائمة
 //   onResults(ids) ← الشاشة تجيب الرصيد، وstock = { [productId]: الكمية بالأساسية }
+// onUnknownCode (اختياري - البيع): كود مالوش صنف ← async(code) ترجع true لو الشاشة تعاملت
+//   معاه (كود كرت هدية: رسالة بدل "الصنف مش موجود")
 export default function ProductPicker({
   onAdd,
   disabled,
   searchAction = searchPurchaseProductsAction,
   stock = null,
   onResults,
+  onUnknownCode,
 }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState([]);
@@ -144,6 +147,7 @@ export default function ProductPicker({
       setText("");
       setResults([]);
       setOpen(false);
+      if (onUnknownCode && (await onUnknownCode(q))) return;
       inputRef.current?.blur();
       setMissing(q);
       beep();

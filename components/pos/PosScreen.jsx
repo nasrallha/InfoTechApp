@@ -61,6 +61,7 @@ import { useSaveKey } from "@/components/common/useSaveKey";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCan } from "@/components/auth/AuthProvider";
 import ProductPicker from "@/components/purchases/ProductPicker";
+import useGiftCodeCheck from "@/components/rewards/useGiftCodeCheck";
 import DiscountInput from "@/components/purchases/DiscountInput";
 import PrintDocument from "@/components/printing/PrintDocument";
 import { agentPrinter, useDevicePrint } from "@/components/printing/DevicePrintProvider";
@@ -408,6 +409,8 @@ export default function PosScreen({
   const loyalty = useLoyalty(customerId, promotions);
   // الكوبون والكاش باك (وحدات coupons / cashback) - كروت الهدايا في نافذة الدفع
   const rewards = useSaleRewards(customerId);
+  // كود كرت هدية اتمسح في بحث الأصناف: رسالة بدل إضافة صنف
+  const giftCodeCheck = useGiftCodeCheck(rewards.giftOn);
   const rewardArgs = rewards.calcArgs;
 
   // العروض الشغالة بتنزل لوحدها (نفس حساب السيرفر)
@@ -1244,6 +1247,7 @@ export default function PosScreen({
               <ProductPicker
                 onAdd={addFromPicker}
                 searchAction={searchSaleProductsAction}
+                onUnknownCode={giftCodeCheck}
               />
             </div>
             <Space.Compact style={{ width: "100%" }}>

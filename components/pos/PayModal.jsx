@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Flex, Input, InputNumber, Modal, Segmented, Select, Space } from "antd";
 import {
   BankOutlined,
@@ -81,6 +81,8 @@ export default function PayModal({
   const [gifts, setGifts] = useState([]);
   const [giftCode, setGiftCode] = useState("");
   const [giftBusy, setGiftBusy] = useState(false);
+  // خانة كود الكرت: زرار "كرت هدية" بيحط المؤشر فيها (للماسح)
+  const giftRef = useRef(null);
   const giftSum = round(gifts.reduce((s, g) => s + g.amount, 0), decimals);
   const total = round(Math.max(0, grandTotal - giftSum), decimals);
 
@@ -95,8 +97,9 @@ export default function PayModal({
   }, [open]);
 
   // كرت هدية: الرصيد بيغطي اللي فاضل (أو جزء منه) والباقي نقدي
-  const addGift = async () => {
-    const code = giftCode.trim();
+  // codeArg: كود جاي من مكان تاني (اتمسح في خانة المستلم)
+  const addGift = async (codeArg) => {
+    const code = (codeArg ?? giftCode).trim();
     if (!code) return;
     if (gifts.some((g) => g.code === code)) return message.warning(tRw("GiftCardAdded"));
     if (!(total > 0)) return;
@@ -111,6 +114,19 @@ export default function PayModal({
     const left = round(total - amount, decimals);
     setRows(left > 0 && cash ? [row(cash.id, left)] : []);
     setTendered(null);
+    // كرت تاني لو الرصيد ماكفاش
+    if (left > 0) setTimeout(() => giftRef.current?.focus(), 0);
+  };
+  // Enter في "المستلم من العميل": لو اللي اتكتب كود كرت (12 رقم من الماسح) ← دفع بالكرت مش مبلغ
+  const tenderedEnter = (e) => {
+    const digits = String(e.target.value ?? "").split(".")[0].replace(/\D/g, "");
+    if (giftOn && /^\d{12}$/.test(digits)) {
+      e.preventDefault();
+      setTendered(null);
+      addGift(digits);
+      return;
+    }
+    confirm();
   };
   const removeGift = (code) => {
     const g = gifts.find((x) => x.code === code);
@@ -260,14 +276,15 @@ export default function PayModal({
           {total > 0 && (
             <Space.Compact block>
               <Input
+                ref={giftRef}
                 autoComplete="off"
                 prefix={<GiftOutlined />}
                 placeholder={tRw("GiftCardCode")}
                 value={giftCode}
                 onChange={(e) => setGiftCode(e.target.value)}
-                onPressEnter={addGift}
+                onPressEnter={() => addGift()}
               />
-              <Button loading={giftBusy} onClick={addGift}>
+              <Button loading={giftBusy} onClick={() => addGift()}>
                 {tRw("PayByGiftCard")}
               </Button>
             </Space.Compact>
@@ -311,6 +328,17 @@ export default function PayModal({
             {nameOf(creditMethod)}
           </Button>
         )}
+        {/* كرت هدية: المؤشر يروح لخانة الكود (امسح الكرت) */}
+        {giftOn && total > 0 && (
+          <Button
+            className="pos-method"
+            icon={<GiftOutlined />}
+            style={{ color: C.magenta, borderColor: C.magenta }}
+            onClick={() => giftRef.current?.focus()}
+          >
+            {tRw("GiftCard")}
+          </Button>
+        )}
       </div>
 
       {/* نقدي بدفعة واحدة: المستلم والباقي */}
@@ -327,7 +355,7 @@ export default function PayModal({
             value={tendered}
             placeholder={money(total)}
             onChange={setTendered}
-            onPressEnter={confirm}
+            onPressEnter={tenderedEnter}
           />
           <div className="pos-bills mt-2">
             {bills.map((b) => (

@@ -6607,6 +6607,7 @@
     "CancelUsageConfirm": "Cancel the consumption receipt and return the balance to the plan?"
   },
   "Rewards": {
+    "GiftCodeScanned": "This is a gift card code, not an item; use it to pay by gift card",
     "Move_deducted": "Manual deduction",
     "UseKind_adjust": "Manual deduction",
     "DeductCashback": "Manual deduction",

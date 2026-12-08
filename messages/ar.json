@@ -6607,6 +6607,7 @@
     "CancelUsageConfirm": "إلغاء إيصال الاستهلاك وإرجاع الرصيد إلى الباقة؟"
   },
   "Rewards": {
+    "GiftCodeScanned": "هذا كود كرت هدية وليس صنفًا؛ استخدمه في الدفع بكرت هدية",
     "Move_deducted": "خصم يدوي",
     "UseKind_adjust": "خصم يدوي",
     "DeductCashback": "خصم يدوي",

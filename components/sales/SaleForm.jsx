@@ -99,6 +99,7 @@ import {
   useSaleRewards,
 } from "@/components/rewards/useSaleRewards";
 import GiftCardsPay from "@/components/rewards/GiftCardsPay";
+import useGiftCodeCheck from "@/components/rewards/useGiftCodeCheck";
 import LineChange, { lineChangeValue } from "@/components/vehicles/LineChange";
 import LineSerials, {
   serialInLines,
@@ -416,6 +417,8 @@ export default function SaleForm({
       : null,
   );
   const rewardArgs = rewards.calcArgs;
+  // كود كرت هدية اتمسح في بحث الأصناف: رسالة بدل إضافة صنف
+  const giftCodeCheck = useGiftCodeCheck(rewards.giftOn && !isQuotation);
   const rewardsOn = !isQuotation;
 
   // العروض الشغالة بتنزل لوحدها (نفس حساب السيرفر)
@@ -1312,6 +1315,7 @@ export default function SaleForm({
             <ProductPicker
               onAdd={addProduct}
               searchAction={searchSaleProductsAction}
+              onUnknownCode={giftCodeCheck}
             />
           </div>
           {/* البند الحر: وصف يتكتب في السطر (مش صنف متسجل) */}
