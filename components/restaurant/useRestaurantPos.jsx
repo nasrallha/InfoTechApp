@@ -36,6 +36,7 @@ import { message, modal } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import PrintDocument from "@/components/printing/PrintDocument";
+import ScanSafeNumber from "@/components/common/ScanSafeNumber";
 import { lineFromProduct } from "@/components/sales/SaleForm";
 import {
   cancelOpenOrderAction,
@@ -123,12 +124,14 @@ export function useRestaurantPos({
   reprintSale,
   // عميل جديد من الكاشير (بيظهر في القائمة على طول)
   onCustomerCreated,
+  // صلاحية تغيير سعر البيع: خانة سعر على السطر بدل سعر المنيو
+  canChangePrice = false,
 }) {
   const on = Boolean(restaurant);
   const t = useTranslations("RestaurantPos");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
-  const { amount: money } = useCurrency();
+  const { amount: money, decimals } = useCurrency();
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "");
 
   // الإعدادات: نوع الطلب الافتراضي + الطاولة الافتراضية (لطلبات «طاولات»)
@@ -230,7 +233,9 @@ export function useRestaurantPos({
     const item = itemById.get(rest.productId);
     if (!item) return null;
     const mods = modsOf(rest.modifierIds);
-    const price = linePrice(item, rest.sizeId, mods, ch);
+    // السعر المعدّل من الكاشير (مش على سطر الباقة) بدل سعر المنيو
+    const custom = !plan && rest.price != null ? Number(rest.price) : null;
+    const price = custom ?? linePrice(item, rest.sizeId, mods, ch);
     // اللي الباقة بتغطيه: أصغر حجم من غير إضافات (الفرق بيتدفع)
     const planBase = Math.min(
       ...(item.sizes.length
@@ -254,6 +259,7 @@ export function useRestaurantPos({
         modifierIds: rest.modifierIds,
         notes: rest.notes ?? "",
         pieces: item.askPieces ? (rest.pieces ?? null) : null,
+        price: custom,
         isTobacco: item.isTobacco,
         // للعرض والمطبخ (بلغة الشاشة): عدد الحبات · الحجم · الإضافات · الملاحظة
         note: lineNote(
@@ -269,6 +275,16 @@ export function useRestaurantPos({
       },
     };
   };
+
+  // سعر السطر من خانة الكاشير (صلاحية تغيير السعر)
+  const setLinePrice = (key, price) =>
+    setItems((prev) =>
+      prev.map((l) =>
+        l.key === key
+          ? (buildLine({ ...l.rest, price, qty: l.qty }, channel, l.key, l.plan) ?? l)
+          : l,
+      ),
+    );
 
   // تغيير التطبيق / النوع ← أسعار السطور تتحسب من جديد
   const reprice = (ch) =>
@@ -398,6 +414,7 @@ export function useRestaurantPos({
       discountType: l.discountType,
       discountValue: l.plan ? 0 : Number(l.discountValue) || 0,
       fromPlan: Boolean(l.plan),
+      price: l.plan ? null : (l.rest.price ?? null),
     }));
 
   const orderPayload = () => {
@@ -955,11 +972,25 @@ export function useRestaurantPos({
               onClick={() => onQty(l.key, qtyStep(l.qty, 1))}
             />
           </span>
-          {/* من الباقة من غير فرق: مفيش سعر يتعرض */}
-          {!(l.plan && !planLinePrice(l)) && (
-            <span className="pos-line__meta">
-              × <bdi>{money(l.plan ? planLinePrice(l) : l.price)}</bdi>
-            </span>
+          {/* صلاحية تغيير السعر: خانة السعر (مش على سطر الباقة) */}
+          {canChangePrice && !l.plan ? (
+            <ScanSafeNumber
+              field="price"
+              size="small"
+              style={{ width: 90 }}
+              min={0}
+              precision={decimals}
+              controls={false}
+              value={l.price}
+              onChange={(v) => setLinePrice(l.key, v ?? 0)}
+            />
+          ) : (
+            // من الباقة من غير فرق: مفيش سعر يتعرض
+            !(l.plan && !planLinePrice(l)) && (
+              <span className="pos-line__meta">
+                × <bdi>{money(l.plan ? planLinePrice(l) : l.price)}</bdi>
+              </span>
+            )
           )}
           <Button
             type="text"

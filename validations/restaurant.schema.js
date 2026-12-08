@@ -179,6 +179,8 @@ export const posLine = z.object({
   discountValue: z.number().min(0).max(1_000_000_000).default(0),
   // الأكل الصحي: السطر مصروف من باقة العميل (فرق الحجم والإضافات بس في الفاتورة)
   fromPlan: z.boolean().default(false),
+  // سعر معدّل من الكاشير (صلاحية تغيير سعر البيع) بدل سعر المنيو
+  price: z.number().min(0).max(1_000_000_000, "ValueOutOfRange").nullish(),
 });
 
 // بيانات الطلب: النوع والطاولة والتطبيق والسائق والعميل والرسوم

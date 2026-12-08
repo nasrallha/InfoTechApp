@@ -331,6 +331,7 @@ export default function PosScreen({
     categories,
     // عميل جديد من رأس سلة المطعم
     onCustomerCreated: (c) => setAddedParties((prev) => [...prev, c]),
+    canChangePrice: Boolean(perms.changePrice),
     // طلب مدفوع: إعادة طباعة فاتورته من نافذة الطلبات
     reprintSale: async (saleId) => {
       const full = await getSaleAction(saleId);

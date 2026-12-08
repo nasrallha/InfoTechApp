@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
 import { assertModule } from "@/lib/modules";
+import { can } from "@/lib/permissions";
 import { runTx } from "@/lib/transaction";
 import { dbDateToDay } from "@/lib/dates";
 import {
@@ -271,12 +272,21 @@ export async function buildRestaurantSale(d, user) {
       if (c < Math.min(g.minSelect, activeCount) || (g.maxSelect && c > g.maxSelect))
         throw new AppError("RestaurantModifiersInvalid", [product]);
     }
-    const price = linePrice(
+    const menuPrice = linePrice(
       item,
       sizeId,
       mods.map((m) => ({ price: n(m.price) })),
       ch,
     );
+    // سعر معدّل: بصلاحية تغيير سعر البيع بس (الطلب الأونلاين مالوش صلاحيات)
+    // ومن الباقة: السعر من المنيو دايماً
+    const custom =
+      l.price != null && !l.fromPlan && Math.abs(l.price - menuPrice) > 0.0001
+        ? Math.round(l.price * 10000) / 10000
+        : null;
+    if (custom != null && !can(user, "sales.changePrice"))
+      throw new AppError("PriceChangeNotAllowed");
+    const price = custom ?? menuPrice;
     // الكمية بكسور للأصناف بالوزن بس (السمك)، والباقي أرقام صحيحة (الشيشة...)
     if (!it.askPieces && !Number.isInteger(l.qty))
       throw new AppError("RestaurantQtyWhole", [product]);
