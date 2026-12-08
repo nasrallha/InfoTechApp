@@ -196,12 +196,7 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
                     </b>
                   ),
                 },
-                { title: t("Buyer"), className: "cell-start", render: (_, r) => r.buyerName ?? "-" },
-                {
-                  title: t("Recipient"),
-                  className: "cell-start",
-                  render: (_, r) => r.recipientName ?? "-",
-                },
+                { title: t("Customer"), className: "cell-start", render: (_, r) => r.buyerName ?? "-" },
                 {
                   title: t("ExpiresAt"),
                   width: 110,
@@ -331,9 +326,6 @@ function SellGiftCardModal({ methods, settings, onClose, onSold }) {
       paymentMethodId: v.paymentMethodId,
       reference: v.reference || null,
       customerId: v.customerId ?? null,
-      buyerName: v.buyerName || null,
-      recipientName: v.recipientName || null,
-      notes: v.notes || null,
       // فاضي = مابينتهيش
       expiresAt: v.expiresAt ?? null,
       requestId,
@@ -357,7 +349,7 @@ function SellGiftCardModal({ methods, settings, onClose, onSold }) {
           {t("SellGiftCard")}
         </span>
       }
-      width={640}
+      width={560}
       centered
       destroyOnHidden
     >
@@ -402,29 +394,15 @@ function SellGiftCardModal({ methods, settings, onClose, onSold }) {
               </Form.Item>
             </Col>
           )}
+          {/* العميل (اختياري) + تاريخ الانتهاء بس */}
           <Col xs={24} sm={12}>
-            <Form.Item name="customerId" label={t("BuyerCustomer")} tooltip={t("BuyerCustomerHint")}>
+            <Form.Item name="customerId" label={t("Customer")} tooltip={t("BuyerCustomerHint")}>
               <CustomerSearch />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="buyerName" label={t("Buyer")}>
-              <Input maxLength={150} autoComplete="off" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="recipientName" label={t("Recipient")}>
-              <Input maxLength={150} autoComplete="off" />
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>
             <Form.Item name="expiresAt" label={t("ExpiresAt")} tooltip={t("ExpiryEmptyHint")}>
               <DayPicker allowClear min={today()} placeholder={t("NoExpiry")} />
-            </Form.Item>
-          </Col>
-          <Col xs={24}>
-            <Form.Item name="notes" label={t("Notes")}>
-              <Input maxLength={255} autoComplete="off" />
             </Form.Item>
           </Col>
         </Row>
@@ -516,8 +494,7 @@ function GiftCardDetailModal({ id, printSettings, onClose, onChanged }) {
                 <bdi>{money(card.remaining)}</bdi>
               </b>
             </Descriptions.Item>
-            <Descriptions.Item label={t("Buyer")}>{card.buyerName ?? "-"}</Descriptions.Item>
-            <Descriptions.Item label={t("Recipient")}>{card.recipientName ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label={t("Customer")}>{card.buyerName ?? "-"}</Descriptions.Item>
             <Descriptions.Item label={t("ExpiresAt")}>
               {card.expiresAt ? formatDay(card.expiresAt) : t("NoExpiry")}
             </Descriptions.Item>

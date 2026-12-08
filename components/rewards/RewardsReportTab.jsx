@@ -418,12 +418,7 @@ export default function RewardsReportTab({ sections, branches }) {
                     </b>
                   ),
                 },
-                { title: t("Buyer"), className: "cell-start", render: (_, r) => r.buyerName ?? "-" },
-                {
-                  title: t("Recipient"),
-                  className: "cell-start",
-                  render: (_, r) => r.recipientName ?? "-",
-                },
+                { title: t("Customer"), className: "cell-start", render: (_, r) => r.buyerName ?? "-" },
                 branchCol,
                 { title: t("CardValue"), width: 100, render: (_, r) => <bdi>{money(r.amount)}</bdi> },
                 { title: t("UsedAmount"), width: 100, render: (_, r) => <bdi>{money(r.used)}</bdi> },

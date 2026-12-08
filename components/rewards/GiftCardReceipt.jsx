@@ -10,7 +10,7 @@ import "@/components/laundry/laundry-receipt.css";
 
 // ============================================================
 // كرت الهدية (كاشير 80/58mm): المبلغ والكود (ورمز QR بالكود) والصلاحية
-// card: giftCardDetail { code, amount, remaining, expiresAt, recipientName, branch, voucher }
+// card: giftCardDetail { code, amount, remaining, expiresAt, branch, voucher }
 // ============================================================
 export default function GiftCardReceipt({ card: c, paperSize, lang = "both" }) {
   const company = useCompany();
@@ -59,7 +59,6 @@ export default function GiftCardReceipt({ card: c, paperSize, lang = "both" }) {
 
       <div className="gift-card-print">
         <div className="gift-card-print__title">{L("كرت هدية", "Gift card")}</div>
-        {c.recipientName && <div>{L("إلى", "To")}: {c.recipientName}</div>}
         <div className="gift-card-print__amount">
           <bdi>
             {money(c.remaining)} {symbol}
