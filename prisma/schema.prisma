@@ -1033,8 +1033,9 @@ model SystemSettings {
   cashbackActivationDays Int     @default(0)
   cashbackExpiryDays     Int     @default(0)
   cashbackMaxUsePercent  Decimal @default(100) @db.Decimal(8, 4)
-  // كروت الهدايا (وحدة giftCards): صلاحية الكرت بالشهور (0 = مابينتهيش)
-  giftCardMonths Int @default(12)
+  // كروت الهدايا (وحدة giftCards): مدة صلاحية الكرت (0 = مابينتهيش) ووحدتها day | month
+  giftCardMonths       Int    @default(12)
+  giftCardValidityUnit String @default("month") @db.VarChar(5)
   // وضع القاعدة الواحدة (من غير لوحة التحكم): وحدات النشاط المفعّلة من إعدادات النظام
   // (وضع الشركات: من نسخة الاشتراك اللي اللوحة بتكتبها)
   enabledModules Json?

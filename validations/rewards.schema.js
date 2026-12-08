@@ -96,13 +96,20 @@ export const couponCheckSchema = z.object({
 export const couponToggleSchema = z.object({ id: idField, isActive: z.boolean() });
 
 // ---------- كروت الهدايا ----------
-export const giftCardSettingsSchema = z.object({
-  months: z
-    .number({ error: "RequiredField" })
-    .int("ValidationError")
-    .min(0, "MustBePositive")
-    .max(120, "ValueOutOfRange"),
-});
+// مدة الصلاحية: أيام (لحد 3650) أو شهور (لحد 120)، 0 = مابينتهيش
+export const giftCardSettingsSchema = z
+  .object({
+    validity: z
+      .number({ error: "RequiredField" })
+      .int("ValidationError")
+      .min(0, "MustBePositive")
+      .max(3650, "ValueOutOfRange"),
+    unit: z.enum(["day", "month"]),
+  })
+  .refine((d) => d.unit === "day" || d.validity <= 120, {
+    message: "ValueOutOfRange",
+    path: ["validity"],
+  });
 
 export const sellGiftCardSchema = z.object({
   amount: positiveMoney,
@@ -112,6 +119,8 @@ export const sellGiftCardSchema = z.object({
   buyerName: optionalText(150),
   recipientName: optionalText(150),
   notes: optionalText(255),
+  // تاريخ الانتهاء: من الشاشة (null = مابينتهيش)، ولو مش متبعت ← من الإعدادات
+  expiresAt: dayField.nullish(),
   requestId: requestIdField,
 });
 
@@ -123,7 +132,22 @@ export const giftCardListSchema = z.object({
 
 export const giftCodeSchema = z.string().trim().min(1, "RequiredField").max(20, "ValueOutOfRange");
 
-// ---------- التقرير ----------
-export const rewardsPeriodSchema = z
-  .object({ from: dayField, to: dayField })
+// ---------- التقرير (قسم واحد بفلاتره وصفحته) ----------
+export const rewardsReportSchema = z
+  .object({
+    section: z.enum(["cashback", "coupons", "giftCards"]),
+    from: dayField,
+    to: dayField,
+    branchId: idField.nullish(),
+    customerId: idField.nullish(),
+    // الكاش باك: نوع الحركة
+    kind: z.enum(["earned", "manual", "refund", "used", "reversed", "expired"]).nullish(),
+    // الكوبونات: كوبون معيّن
+    couponId: idField.nullish(),
+    // كروت الهدايا: المباعة أو حركة الصرف + الحالة والبحث بالكود
+    view: z.enum(["sold", "uses"]).default("sold"),
+    status: z.enum(["all", "active", "used", "expired", "cancelled"]).default("all"),
+    q: z.string().trim().max(100).optional(),
+    page: z.number().int().min(1).max(100000).default(1),
+  })
   .refine((d) => d.to >= d.from, { message: "EndBeforeStart", path: ["to"] });

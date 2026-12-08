@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { can } from "@/lib/permissions";
 
 // المستخدم الحالي متاح لكل مكونات الواجهة بدون تمريره من مكون لمكون
@@ -18,9 +18,10 @@ export function useCurrentUser() {
 // دالة فحص الصلاحية داخل المكونات:
 //   const can = useCan();
 //   {can("units.create") && <Button ... />}
+// دالة ثابتة (نفس المرجع طول ما المستخدم ما اتغيرش): آمنة في dependencies
 export function useCan() {
   const user = useContext(AuthContext);
-  return (permission) => can(user, permission);
+  return useCallback((permission) => can(user, permission), [user]);
 }
 
 // وحدة النشاط مفعّلة للشركة؟ (شكل فقط، والسيرفر بيتحقق بنفسه)

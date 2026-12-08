@@ -4,8 +4,9 @@ import { AppError } from "@/lib/errors";
 import { assertModule } from "@/lib/modules";
 import { runTx } from "@/lib/transaction";
 import { round } from "@/lib/invoice-calc";
-import { dayEnd, dayStart, dayToDbDate, dbDateToDay, today } from "@/lib/dates";
+import { dayToDbDate, dbDateToDay, today } from "@/lib/dates";
 import { saleDocNo } from "@/lib/doc-number";
+import { giftCardExpiry } from "@/lib/gift-cards";
 import { createVoucher, deleteVoucher } from "./voucher.service";
 import {
   cashbackBalance,
@@ -253,6 +254,7 @@ export async function sellGiftCard(d, user) {
       })
     : null;
   if (d.customerId && !customer) throw new AppError("CustomerNotFound");
+  if (d.expiresAt && d.expiresAt < today()) throw new AppError("ValidationError");
   const { giftCards: gs } = await getRewardSettings();
   const code = await newGiftCode();
   const buyer = d.buyerName || customer?.arName || null;
@@ -270,12 +272,9 @@ export async function sellGiftCard(d, user) {
     user,
   );
   try {
-    let expiresAt = null;
-    if (gs.months > 0) {
-      const t = new Date(`${today()}T12:00:00Z`);
-      t.setUTCMonth(t.getUTCMonth() + gs.months);
-      expiresAt = dayToDbDate(t.toISOString().slice(0, 10));
-    }
+    // الانتهاء: المكتوب في الشاشة، وإلا من الإعدادات (أيام / شهور)
+    const day = d.expiresAt !== undefined ? d.expiresAt : giftCardExpiry(gs);
+    const expiresAt = day ? dayToDbDate(day) : null;
     const card = await prisma.giftCard.create({
       data: {
         code,
@@ -490,117 +489,4 @@ export async function cancelManualCredit(id) {
     });
     return { customerId: c.customerId };
   });
-}
-
-// ------------------------------------------------------------
-// تقرير الولاء في فترة
-// ------------------------------------------------------------
-export async function rewardsReport({ from, to }, modules) {
-  const range = { gte: dayStart(from), lte: dayEnd(to) };
-  const dayRange = { gte: dayToDbDate(from), lte: dayToDbDate(to) };
-  const out = {};
-  if (modules.includes("cashback")) {
-    const [earned, manual, used, reversed, refunded, expired, live] = await Promise.all([
-      prisma.cashbackCredit.aggregate({
-        where: { creditKind: "sale", createdAt: range },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
-      prisma.cashbackCredit.aggregate({
-        where: { creditKind: "manual", createdAt: range },
-        _sum: { amount: true },
-      }),
-      prisma.cashbackUse.aggregate({
-        where: { useKind: "use", createdAt: range },
-        _sum: { amount: true },
-      }),
-      prisma.cashbackUse.aggregate({
-        where: { useKind: "reversal", createdAt: range },
-        _sum: { amount: true },
-      }),
-      prisma.cashbackCredit.aggregate({
-        where: { creditKind: "refund", createdAt: range },
-        _sum: { amount: true },
-      }),
-      // انتهى في الفترة ولسه فيه رصيد (ماتصرفش)
-      prisma.cashbackCredit.aggregate({
-        where: { creditStatus: "active", remaining: { gt: 0 }, expiresAt: dayRange },
-        _sum: { remaining: true },
-      }),
-      cashbackCustomers({ q: "", page: 1 }),
-    ]);
-    out.cashback = {
-      earned: n(earned._sum.amount),
-      earnedCount: earned._count._all,
-      manual: n(manual._sum.amount),
-      used: n(used._sum.amount),
-      reversed: n(reversed._sum.amount),
-      refunded: n(refunded._sum.amount),
-      expired: n(expired._sum.remaining),
-      outstanding: round(live.sums.available + live.sums.pending, 2),
-      customers: live.total,
-    };
-  }
-  if (modules.includes("coupons")) {
-    const groups = await prisma.sale.groupBy({
-      by: ["couponId"],
-      where: { type: "sale", couponId: { not: null }, date: range },
-      _sum: { couponDiscount: true },
-      _count: { _all: true },
-    });
-    const coupons = groups.length
-      ? await prisma.coupon.findMany({
-          where: { id: { in: groups.map((g) => g.couponId) } },
-          select: { id: true, code: true, arName: true, enName: true },
-        })
-      : [];
-    const byId = new Map(coupons.map((c) => [c.id, c]));
-    out.coupons = groups
-      .map((g) => ({
-        coupon: byId.get(g.couponId) ?? null,
-        count: g._count._all,
-        discount: round(n(g._sum.couponDiscount), 2),
-      }))
-      .sort((a, b) => b.discount - a.discount);
-  }
-  if (modules.includes("giftCards")) {
-    const day = dayToDbDate(today());
-    const [sold, redeemed, refundedBack, outstanding, expired] = await Promise.all([
-      prisma.giftCard.aggregate({
-        where: { createdAt: range, cardStatus: { not: "cancelled" } },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
-      prisma.giftCardUse.aggregate({
-        where: { createdAt: range, amount: { gt: 0 } },
-        _sum: { amount: true },
-      }),
-      prisma.giftCardUse.aggregate({
-        where: { createdAt: range, amount: { lt: 0 } },
-        _sum: { amount: true },
-      }),
-      prisma.giftCard.aggregate({
-        where: {
-          cardStatus: "active",
-          remaining: { gt: 0 },
-          OR: [{ expiresAt: null }, { expiresAt: { gte: day } }],
-        },
-        _sum: { remaining: true },
-        _count: { _all: true },
-      }),
-      prisma.giftCard.aggregate({
-        where: { cardStatus: "active", remaining: { gt: 0 }, expiresAt: { lt: day } },
-        _sum: { remaining: true },
-      }),
-    ]);
-    out.giftCards = {
-      sold: n(sold._sum.amount),
-      soldCount: sold._count._all,
-      redeemed: round(n(redeemed._sum.amount) + n(refundedBack._sum.amount), 2),
-      outstanding: n(outstanding._sum.remaining),
-      outstandingCount: outstanding._count._all,
-      expired: n(expired._sum.remaining),
-    };
-  }
-  return out;
 }

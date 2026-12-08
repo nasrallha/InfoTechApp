@@ -35,6 +35,7 @@ export async function getRewardSettings(db = prisma) {
       cashbackExpiryDays: true,
       cashbackMaxUsePercent: true,
       giftCardMonths: true,
+      giftCardValidityUnit: true,
     },
   });
   return {
@@ -45,7 +46,11 @@ export async function getRewardSettings(db = prisma) {
       expiryDays: s?.cashbackExpiryDays ?? 0,
       maxUsePercent: s?.cashbackMaxUsePercent == null ? 100 : n(s.cashbackMaxUsePercent),
     },
-    giftCards: { months: s?.giftCardMonths ?? 12 },
+    // validity: المدة (0 = مابينتهيش)، unit: day | month
+    giftCards: {
+      validity: s?.giftCardMonths ?? 12,
+      unit: s?.giftCardValidityUnit === "day" ? "day" : "month",
+    },
   };
 }
 
@@ -68,7 +73,7 @@ export async function saveCashbackSettings(d) {
 
 export async function saveGiftCardSettings(d) {
   await assertModule("giftCards");
-  const data = { giftCardMonths: d.months };
+  const data = { giftCardMonths: d.validity, giftCardValidityUnit: d.unit };
   await prisma.systemSettings.upsert({
     where: { id: 1 },
     create: { id: 1, ...data },

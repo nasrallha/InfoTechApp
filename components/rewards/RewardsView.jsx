@@ -16,7 +16,15 @@ import "./rewards.css";
 // الولاء والقسائم: الكاش باك / الكوبونات / كروت الهدايا / التقرير
 // tabs: { cashback, coupons, giftCards } المتاحة (الوحدة + الصلاحية)
 // ============================================================
-export default function RewardsView({ tabs, settings: initialSettings, methods, printSettings }) {
+// reportSections: أقسام التقرير المتاحة، branches: فلتر الفرع (لو بيشوف كل الفروع)
+export default function RewardsView({
+  tabs,
+  settings: initialSettings,
+  methods,
+  printSettings,
+  reportSections = [],
+  branches = null,
+}) {
   const t = useTranslations("Rewards");
   const [settings, setSettings] = useState(initialSettings);
   const items = [
@@ -38,7 +46,11 @@ export default function RewardsView({ tabs, settings: initialSettings, methods, 
         />
       ),
     },
-    { key: "report", label: t("Report"), children: <RewardsReportTab /> },
+    reportSections.length > 0 && {
+      key: "report",
+      label: t("Report"),
+      children: <RewardsReportTab sections={reportSections} branches={branches} />,
+    },
   ].filter(Boolean);
   return (
     <>

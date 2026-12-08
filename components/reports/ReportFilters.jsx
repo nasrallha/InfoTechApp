@@ -32,7 +32,7 @@ const FIELD_KEY = {
 
 // الفترات السريعة
 // now: النهارده (يوم العمل الحالي، أو اليوم الحقيقي في تقرير الضريبة)
-function presets(now) {
+export function presets(now) {
   const y = Number(now.slice(0, 4));
   const m = Number(now.slice(5, 7));
   const prevMonth = m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;

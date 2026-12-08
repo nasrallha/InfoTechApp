@@ -18,7 +18,7 @@ import {
   giftCardSettingsSchema,
   giftCodeSchema,
   manualCreditSchema,
-  rewardsPeriodSchema,
+  rewardsReportSchema,
   sellGiftCardSchema,
 } from "@/validations/rewards.schema";
 import {
@@ -41,12 +41,12 @@ import {
   giftCardLookup,
   listCoupons,
   listGiftCards,
-  rewardsReport,
   saveCoupon,
   sellGiftCard,
   toggleCoupon,
 } from "@/services/rewards-admin.service";
 import { assertModule } from "@/lib/modules";
+import { cashbackLedger, couponReport, giftCardReport } from "@/services/rewards-report.service";
 
 // الكاشير والفاتورة: أي حد بيبيع
 const seller = { permission: ["sales.pos", "sales.create", "sales.update"] };
@@ -166,21 +166,27 @@ export const cancelGiftCardAction = async (id) =>
     permission: "giftCards.cancel",
   });
 
-// ---------- التقرير ----------
+// ---------- التقرير: قسم واحد (الوحدة مفعّلة + صلاحية عرضها) ----------
+const SECTION_PERM = {
+  cashback: "cashback.view",
+  coupons: "coupons.view",
+  giftCards: "giftCards.view",
+};
 export const rewardsReportAction = async (input) =>
   runAction(
-    rewardsPeriodSchema,
+    rewardsReportSchema,
     input,
     async (d, user) => {
-      const modules = (await enabledModules()).filter(
-        (m) =>
-          (m === "cashback" && can(user, "cashback.view")) ||
-          (m === "coupons" && can(user, "coupons.view")) ||
-          (m === "giftCards" && can(user, "giftCards.view")),
-      );
-      return rewardsReport(d, modules);
+      await assertModule(d.section);
+      if (!can(user, SECTION_PERM[d.section])) throw new AppError("Forbidden");
+      // من غير «كل الفروع»: فرعه بس
+      const branchId = can(user, "allBranches.view") ? (d.branchId ?? null) : user.branch.id;
+      const args = { ...d, branchId };
+      if (d.section === "cashback") return cashbackLedger(args);
+      if (d.section === "coupons") return couponReport(args);
+      return giftCardReport(args);
     },
-    { permission: ["cashback.view", "coupons.view", "giftCards.view"] },
+    { permission: Object.values(SECTION_PERM) },
   );
 
 // بحث العملاء (إضافة رصيد يدوي / مشتري الكرت)
