@@ -63,8 +63,10 @@ export function useSaleRewards(customerId, initial = null) {
       coupon: couponApplies(base) ? coupon : null,
       cashback,
       cashbackMaxPercent: maxPercent,
+      // أصناف الباقات: مالهاش نصيب في الكاش باك
+      noCashbackIds: balance?.noCashbackIds ?? [],
     }),
-    [coupon, cashbackUse, maxPercent, couponApplies],
+    [coupon, cashbackUse, maxPercent, couponApplies, balance],
   );
 
   // اللي بيتبعت للسيرفر (المصروف الفعلي من الحساب: totals.cashbackDiscount)

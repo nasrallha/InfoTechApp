@@ -24,6 +24,7 @@ import {
 import {
   cashbackBalance,
   getRewardSettings,
+  noCashbackProductIds,
   saveCashbackSettings,
   saveGiftCardSettings,
 } from "@/services/rewards.service";
@@ -74,7 +75,12 @@ export const cashbackBalanceAction = async (customerId) =>
     customerId,
     async (id) => {
       await assertModule("cashback");
-      return cashbackBalance(id);
+      // أصناف الباقات: الشاشة بتستثنيها من الكاش باك (زي السيرفر)
+      const [balance, noCashbackIds] = await Promise.all([
+        cashbackBalance(id),
+        noCashbackProductIds(await enabledModules()),
+      ]);
+      return { ...balance, noCashbackIds };
     },
     seller,
   );

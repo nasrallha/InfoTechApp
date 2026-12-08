@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { runTx } from "@/lib/transaction";
 import { saveOnce } from "@/lib/idempotency";
 import { AppError } from "@/lib/errors";
-import { assertModule, hasModule } from "@/lib/modules";
+import { assertModule, enabledModules, hasModule } from "@/lib/modules";
 import { resolveSalesRep } from "./sales-rep.service";
 import { assertUnitQty } from "./unit.service";
 import { isWholeQty } from "@/lib/unit-qty";
@@ -100,9 +100,11 @@ import {
   assertNoGiftMethod,
   cashbackBalance,
   cashbackEarnedFor,
+  cashbackNet,
   giftMethodId,
   giftPaymentRows,
   giftReturnPlan,
+  noCashbackProductIds,
   prepareRewards,
   releaseReturnRewards,
   releaseSaleRewards,
@@ -553,6 +555,7 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     coupon: rewards.coupon,
     cashback: rewards.cashbackUse,
     cashbackMaxPercent: rewards.settings.cashback.maxUsePercent,
+    noCashbackIds: rewards.noCashbackIds,
   });
   // الكوبون: أقل قيمة للفاتورة (قبل خصم الفاتورة)
   if (
@@ -607,7 +610,8 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
   const cashbackEarned = rewards.cashbackOn
     ? cashbackEarnedFor(rewards.settings.cashback, {
         customerId: customer?.id ?? null,
-        netAmount: totals.net,
+        // الباقات مابتكسبش كاش باك
+        netAmount: cashbackNet(lines, rewards.noCashbackIds, decimals),
         totalAmount: totals.total,
         paidAmount: paid,
       })
@@ -1142,7 +1146,7 @@ async function createSaleReturnNow(data, user) {
       netAmount: true,
       cashbackEarned: true,
       cashbackUsed: true,
-      items: { select: { id: true } },
+      items: { select: { id: true, productId: true, netAmount: true } },
     },
   });
   if (!original) throw new AppError("SaleNotFound");
@@ -1380,10 +1384,20 @@ async function createSaleReturnNow(data, user) {
     if (laundryRefund?.uses.length)
       await applyLaundryReturn(tx, created.id, laundryRefund.uses);
     // الكاش باك (المكتسب يتشال والمصروف يرجع) + كروت الهدايا
+    // النسبة من الأصناف اللي ليها كاش باك بس (الباقات مالهاش دعوة بيه)
+    const noCb = original.cashbackEarned > 0 || original.cashbackUsed > 0
+      ? new Set(await noCashbackProductIds(await enabledModules(), tx))
+      : new Set();
+    const cbOriginal = original.items
+      .filter((i) => !noCb.has(i.productId))
+      .reduce((s, i) => s + n(i.netAmount), 0);
+    const cbReturned = lines
+      .filter((l) => !noCb.has(l.o.productId))
+      .reduce((s, l) => s + n(l.net), 0);
     await returnSaleRewards(tx, {
       original,
       returnId: created.id,
-      ratio: n(original.netAmount) > 0 ? totals.net / n(original.netAmount) : 0,
+      ratio: cbOriginal > 0 ? cbReturned / cbOriginal : 0,
       gifts: giftBack,
       branchId: user.branch.id,
       userId: user.id,

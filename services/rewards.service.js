@@ -169,6 +169,16 @@ async function takeFromCredits(tx, customerId, saleId, amount, useKind, preferId
 }
 
 // المكتسب من فاتورة: نسبة من الصافي (بعد الخصومات ومن غير ضريبة) بنسبة المدفوع
+// صافي سطور الفاتورة اللي بتكسب كاش باك (من غير أصناف الباقات)
+export function cashbackNet(lines, noCashbackIds = [], decimals = 2) {
+  const skip = new Set(noCashbackIds);
+  return round(
+    lines.filter((l) => !skip.has(l.productId)).reduce((s, l) => s + n(l.net), 0),
+    decimals,
+  );
+}
+
+// netAmount: صافي الأصناف اللي بتكسب (من غير الباقات)
 export function cashbackEarnedFor(cb, { customerId, netAmount, totalAmount, paidAmount }) {
   if (!customerId || !(cb.percent > 0)) return 0;
   if (netAmount <= 0 || netAmount + EPS < cb.minInvoice) return 0;
@@ -302,6 +312,13 @@ export async function findCoupon(code, { customerId, existing = null, day = toda
 // فاتورة البيع: التجهيز قبل الحساب (prepareSale)
 // existing: { id, couponId } في التعديل
 // ============================================================
+// أصناف الباقات (وحدة mealPlans): مابتكسبش كاش باك ومابتندفعش بيه
+export async function noCashbackProductIds(modules, db = prisma) {
+  if (!modules.includes("cashback") || !modules.includes("mealPlans")) return [];
+  const rows = await db.mealPlan.findMany({ select: { productId: true } });
+  return rows.map((r) => r.productId);
+}
+
 export async function prepareRewards(data, { customerId, existing = null }) {
   const couponCode = data.couponCode || null;
   const cashbackUse = round(n(data.cashbackUse), 2);
@@ -314,6 +331,7 @@ export async function prepareRewards(data, { customerId, existing = null }) {
     cashbackUse: 0,
     gifts: [],
     cashbackOn: modules.includes("cashback"),
+    noCashbackIds: await noCashbackProductIds(modules),
   };
 
   // ---------- الكوبون ----------
