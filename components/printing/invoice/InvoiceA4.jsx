@@ -127,7 +127,7 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
   // QR الزكاة لفواتير البيع والإشعارات
   const [qr, setQr] = useState(null);
   // الفاتورة الإلكترونية: الـ QR الرسمي (الموقّع / المعتمد من الهيئة)
-  // اتبعتت للهيئة واتقبلت ← QR المرحلة التانية، غير كده ← QR المرحلة الأولى (من غير أي كلام)
+  // المبسطة: QR التوقيع (المرحلة التانية) | الضريبية: بعد الاعتماد بس، وقبلها QR المرحلة الأولى
   const zdoc = doc.zatcaDocument;
   const qrValue =
     // معاينة قبل الحفظ (doc.preview): من غير QR لأنه بيتعمل بعد التوقيع
