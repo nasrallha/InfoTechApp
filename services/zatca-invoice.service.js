@@ -423,12 +423,22 @@ export async function submitDocument(docId) {
   };
   let res;
   try {
-    res = await zatcaGateway.submitInvoice({
+    const payload = {
       environment: doc.environment,
       mode: doc.kind === "standard" ? "clearance" : "reporting",
       xml: toB64(doc.signedXml),
       credentials,
-    });
+    };
+    // الطابور واقف مؤقتاً (الهيئة ردت 429): الضريبية بتستنى لحد ما الإيقاف يخلص (بحد أقصى)
+    if (doc.kind === "standard") await waitCooldown(15_000);
+    res = await zatcaGateway.submitInvoice(payload);
+    // 429 (طلبات كتير): الضريبية لازم تتعمد وقت الفاتورة ← نعيد المحاولة بعد ثواني
+    for (const delay of doc.kind === "standard" ? [3000, 8000] : []) {
+      if (res?.httpStatus !== 429) break;
+      await sleep(delay);
+      res = await zatcaGateway.submitInvoice(payload);
+    }
+    if (res?.httpStatus === 429) startCooldown();
   } catch (error) {
     // الخدمة واقفة أو مفيش إنترنت: نعيد المحاولة بعدين
     return prisma.zatcaDocument.update({
@@ -566,7 +576,24 @@ const worker = (globalThis.__zatcaWorker ??= {
   timer: null,
   running: new Set(),
   lastRun: new Map(),
+  // الهيئة ردت 429 (طلبات كتير من السيرفر): الطابور بيقف لحد الوقت ده (لكل الشركات - نفس الـ IP)
+  cooldownUntil: 0,
 });
+if (typeof worker.cooldownUntil !== "number") worker.cooldownUntil = 0;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 429: إيقاف إرسال الطابور 3 دقايق (الفواتير الجديدة الضريبية بس هي اللي بتتبعت)
+const COOLDOWN_MS = 3 * 60_000;
+function startCooldown() {
+  worker.cooldownUntil = Date.now() + COOLDOWN_MS;
+  console.warn("[zatca] 429 from Fatoora: queue paused for 3 minutes");
+}
+async function waitCooldown(maxMs) {
+  const left = worker.cooldownUntil - Date.now();
+  if (left > 0) await sleep(Math.min(left, maxMs));
+}
+// بين كل مستند والتاني في الطابور (عشان المنصة ماتعتبرهاش طلبات كتير)
+const QUEUE_GAP_MS = 1500;
 if (!(worker.running instanceof Set)) worker.running = new Set();
 if (!(worker.lastRun instanceof Map)) worker.lastRun = new Map();
 
@@ -618,9 +645,12 @@ export async function runZatcaQueue({ force = false } = {}) {
       select: { id: true },
     });
     for (const d of docs) {
+      // الهيئة ردت 429: نوقف لحد ما فترة الإيقاف تخلص (التشغيل الجاي يكمل)
+      if (Date.now() < worker.cooldownUntil) break;
       const doc = await submitDocument(d.id);
       if (ACCEPTED.includes(doc?.status)) result.sent++;
       else result.failed++;
+      await sleep(QUEUE_GAP_MS);
     }
   } finally {
     worker.running.delete(key);

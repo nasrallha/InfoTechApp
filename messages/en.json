@@ -3638,8 +3638,8 @@
     "SendToZatcaNow": "Send to ZATCA now",
     "SendOnSaveHint": "Invoices are always signed on save. If off, simplified invoices are sent later (automatically or from monitoring). Standard invoices are cleared on save anyway",
     "err": {
-      "rateLimited": "The Fatoora platform temporarily stopped accepting requests because too many were sent in a short time. The invoice itself is fine; it will be resent automatically, or click Resend in a few minutes",
-      "unavailable": "The Fatoora platform is unavailable right now. The invoice itself is fine; it will be resent automatically"
+      "rateLimited": "Error code 429: the Fatoora platform temporarily stopped accepting requests because too many were sent in a short time. The invoice itself is fine; it will be resent automatically, or click Resend in a minute or two",
+      "unavailable": "Error code {code}: the Fatoora platform is unavailable right now. The invoice itself is fine; it will be resent automatically"
     },
     "result": {
       "reported": "Invoice reported to ZATCA",

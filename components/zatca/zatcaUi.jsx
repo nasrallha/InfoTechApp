@@ -50,8 +50,8 @@ export function zatcaMsgText(m, t) {
   const code = String(m?.code ?? "");
   const text = String(m?.message ?? "");
   // 429 / Cloudflare 1015: طلبات كتير في وقت قصير ← الهيئة وقفت الاستقبال مؤقتاً
-  if (code === "429" || /1015/.test(text)) return `${t("err.rateLimited")} (429)`;
-  if (["502", "503", "504"].includes(code)) return `${t("err.unavailable")} (${code})`;
+  if (code === "429" || /1015/.test(text)) return t("err.rateLimited");
+  if (["502", "503", "504"].includes(code)) return t("err.unavailable", { code });
   return [m?.code, m?.message].filter(Boolean).join(": ");
 }
 
