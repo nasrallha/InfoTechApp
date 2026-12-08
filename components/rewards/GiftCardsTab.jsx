@@ -68,7 +68,8 @@ function cardPerms(card, usesCount, can) {
 }
 
 // أزرار الكرت (في الجدول وفي التفاصيل) + تنفيذ الحذف والإيقاف
-function CardButtons({ card, usesCount, onEdit, onDone, withText = false }) {
+// onPrint (الجدول): إعادة طباعة الكرت الساري
+function CardButtons({ card, usesCount, onEdit, onDone, onPrint, withText = false }) {
   const t = useTranslations("Rewards");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
@@ -83,6 +84,9 @@ function CardButtons({ card, usesCount, onEdit, onDone, withText = false }) {
   const stop = (e) => e.stopPropagation();
   return (
     <Space size={4} wrap onClick={stop}>
+      {onPrint && card.state === "active" && (
+        <Button size="small" icon={<PrinterOutlined />} title={t("PrintCard")} onClick={() => onPrint(card)} />
+      )}
       {p.edit && (
         <Button size="small" icon={<EditOutlined />} title={t("EditCard")} onClick={() => onEdit(card)}>
           {withText && t("EditCard")}
@@ -129,6 +133,14 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [detailId, setDetailId] = useState(null);
   const [editCard, setEditCard] = useState(null);
+  // إعادة طباعة كرت من الجدول (بتفاصيله الكاملة)
+  const [printCard, setPrintCard] = useState(null);
+  const paper = printSettings?.paperSize === "58mm" ? "58mm" : "80mm";
+  const reprint = async (row) => {
+    const res = await giftCardDetailAction(row.id);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    setPrintCard(res.data);
+  };
 
   // قيمة (مش الدالة نفسها) في الـ dependencies عشان التحميل مايتكررش مع كل رسم
   const canView = can("giftCards.view");
@@ -273,9 +285,15 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
                 { title: t("SoldAt"), width: 150, render: (_, r) => formatDateTime(r.createdAt) },
                 {
                   title: "",
-                  width: 110,
+                  width: 140,
                   render: (_, r) => (
-                    <CardButtons card={r} usesCount={r.usesCount} onEdit={setEditCard} onDone={load} />
+                    <CardButtons
+                      card={r}
+                      usesCount={r.usesCount}
+                      onEdit={setEditCard}
+                      onDone={load}
+                      onPrint={reprint}
+                    />
                   ),
                 },
               ]}
@@ -315,6 +333,15 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
           onChanged={load}
           onEdit={setEditCard}
         />
+      )}
+      {printCard && (
+        <PrintDocument paperSize={paper} onDone={() => setPrintCard(null)}>
+          <GiftCardReceipt
+            card={printCard}
+            paperSize={paper}
+            lang={printSettings?.language ?? "both"}
+          />
+        </PrintDocument>
       )}
       {editCard && (
         <EditGiftCardModal
