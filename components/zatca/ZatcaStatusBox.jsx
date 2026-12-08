@@ -24,6 +24,7 @@ import {
   EnvTag,
   showZatcaError,
   showZatcaResult,
+  zatcaMsgText,
 } from "./zatcaUi";
 import { C } from "@/lib/theme";
 import "./zatca.css";
@@ -197,7 +198,7 @@ export default function ZatcaStatusBox({ sale, canSend, canExport, renderA4 }) {
             <ul className="zatca-msgs mt-2" style={{ maxWidth: "none" }}>
               {messages.map((m, i) => (
                 <li key={i} className={`zatca-msg zatca-msg--${m.type}`}>
-                  {[m.code, m.message].filter(Boolean).join(": ")}
+                  {zatcaMsgText(m, t)}
                 </li>
               ))}
             </ul>

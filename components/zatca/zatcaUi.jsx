@@ -44,6 +44,17 @@ export function StatusTag({ unit, t }) {
   );
 }
 
+// نص رسالة الهيئة: الأخطاء المعروفة (زحمة الطلبات / الهيئة واقفة) بكلام واضح
+// m: { code, message }  ←  نص للعرض
+export function zatcaMsgText(m, t) {
+  const code = String(m?.code ?? "");
+  const text = String(m?.message ?? "");
+  // 429 / Cloudflare 1015: طلبات كتير في وقت قصير ← الهيئة وقفت الاستقبال مؤقتاً
+  if (code === "429" || /1015/.test(text)) return `${t("err.rateLimited")} (429)`;
+  if (["502", "503", "504"].includes(code)) return `${t("err.unavailable")} (${code})`;
+  return [m?.code, m?.message].filter(Boolean).join(": ");
+}
+
 // رسالة خطأ مفصّلة (رفض الهيئة / بيانات ناقصة / خطأ من الخدمة)
 export function showZatcaError(res, { t, tAlerts, locale }) {
   const list = (items) => (
@@ -58,7 +69,7 @@ export function showZatcaError(res, { t, tAlerts, locale }) {
 
   if (res?.error === "ZatcaRejected") {
     const msgs = (res.details?.messages ?? [])
-      .map((m) => [m.code, m.message].filter(Boolean).join(": "))
+      .map((m) => zatcaMsgText(m, t))
       .filter(Boolean);
     modal.error({
       title: tAlerts("ZatcaRejected"),
@@ -114,7 +125,7 @@ export const DOC_STATUS_COLOR = {
 export function showZatcaResult(z, { t }) {
   if (!z) return;
   const msgs = [...(z.errors ?? [])]
-    .map((m) => [m.code, m.message].filter(Boolean).join(": "))
+    .map((m) => zatcaMsgText(m, t))
     .filter(Boolean);
   if (z.status === "reported" || z.status === "cleared") {
     message.success(t(`result.${z.status}`));

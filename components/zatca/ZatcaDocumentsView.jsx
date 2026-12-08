@@ -43,6 +43,7 @@ import {
   EnvTag,
   showZatcaError,
   showZatcaResult,
+  zatcaMsgText,
 } from "./zatcaUi";
 import { C } from "@/lib/theme";
 import "@/components/common/table.css";
@@ -217,7 +218,7 @@ export default function ZatcaDocumentsView({
               <ul className="zatca-msgs">
                 {msgs.map((m, i) => (
                   <li key={i} className={`zatca-msg zatca-msg--${m.type}`}>
-                    {[m.code, m.message].filter(Boolean).join(": ")}
+                    {zatcaMsgText(m, t)}
                   </li>
                 ))}
               </ul>
