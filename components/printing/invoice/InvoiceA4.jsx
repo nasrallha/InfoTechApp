@@ -5,7 +5,7 @@ import { amountInWords, wordsCurrency } from "@/lib/tafqeet";
 import { qtyText, savedLineConversion } from "@/lib/unit-qty";
 import { qrDataUrl } from "@/lib/qr";
 import { imageUrl } from "@/lib/image";
-import { zatcaQrValue } from "@/lib/zatca";
+import { zatcaAccepted, zatcaQrValue } from "@/lib/zatca";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { formatDocNo, purchaseDocNo, saleDocNo } from "@/lib/doc-number";
 import { addressLine, documentInfo } from "@/lib/branch-info";
@@ -127,13 +127,12 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
   // QR الزكاة لفواتير البيع والإشعارات
   const [qr, setQr] = useState(null);
   // الفاتورة الإلكترونية: الـ QR الرسمي (الموقّع / المعتمد من الهيئة)
-  // والضريبية قبل اعتماد الهيئة: QR المرحلة الأولى وعليها "غير معتمدة"
+  // اتبعتت للهيئة واتقبلت ← QR المرحلة التانية، غير كده ← QR المرحلة الأولى (من غير أي كلام)
   const zdoc = doc.zatcaDocument;
-  const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
   const qrValue =
     // معاينة قبل الحفظ (doc.preview): من غير QR لأنه بيتعمل بعد التوقيع
     isSale && !isQuotation && !doc.preview
-      ? (!notCleared && zdoc?.qr?.trim()) ||
+      ? (zatcaAccepted(zdoc) && zdoc.qr?.trim()) ||
         zatcaQrValue({
           sellerName: company?.arName || company?.enName || "",
           vatNumber: company?.taxNo || "",
@@ -350,7 +349,6 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
       {!classic && (
         <div className="bi-title">
           {title[0]} - <bdi>{title[1]}</bdi>
-          {notCleared && <small>{L("غير معتمدة من الهيئة بعد", "Not cleared by ZATCA yet")}</small>}
         </div>
       )}
       {classic && (
@@ -403,11 +401,6 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
             {lang === "both" ? title[0] : L(...title)}
           </div>
           {lang === "both" && <div className="a4__title-en">{title[1]}</div>}
-          {notCleared && (
-            <div className="a4__title-note">
-              {L("غير معتمدة من الهيئة بعد", "Not cleared by ZATCA yet")}
-            </div>
-          )}
           {qrValue &&
             (qr ? (
               <img className="a4__qr" src={qr} alt="QR" />

@@ -94,8 +94,6 @@ export default function SaleDetails({
   // اتوقّعت للزكاة: مقفولة (التصحيح بمرتجع / إشعار دائن)
   const zdoc = sale.zatcaDocument;
   const zatcaLocked = Boolean(zdoc);
-  // الضريبية قبل اعتماد الهيئة: متطبعش تلقائياً
-  const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
   const tZ = useTranslations("Zatca");
   const locked = hasReturns || shiftClosed || zatcaLocked;
   const lockReason = zatcaLocked
@@ -301,7 +299,7 @@ export default function SaleDetails({
         </h1>
         <Space wrap>
           <PrintActions
-            autoPrint={notCleared ? false : autoPrint}
+            autoPrint={autoPrint}
             defaultPaper={printSettings.paperSize}
             fileName={saleDocNo(sale.type, sale.number, sale.docCode)}
             renderDoc={(paper) =>

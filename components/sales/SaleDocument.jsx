@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { qtyText, savedLineConversion } from "@/lib/unit-qty";
 import { qrDataUrl } from "@/lib/qr";
 import { imageUrl } from "@/lib/image";
-import { zatcaQrValue } from "@/lib/zatca";
+import { zatcaAccepted, zatcaQrValue } from "@/lib/zatca";
 import { dbDateToDay, formatDateTime, formatDay } from "@/lib/dates";
 import { formatDocNo, saleDocNo } from "@/lib/doc-number";
 import { addressLine, documentInfo } from "@/lib/branch-info";
@@ -93,7 +93,6 @@ export default function SaleDocument({ settings, company, doc, kind }) {
   // الفاتورة الإلكترونية: الـ QR الرسمي (الموقّع / المعتمد من الهيئة)
   // والضريبية قبل اعتماد الهيئة: بدون QR وعليها "غير معتمدة"
   const zdoc = doc.zatcaDocument;
-  const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
 
   const title = isQuotation
     ? L("عرض سعر", "Quotation")
@@ -110,9 +109,6 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         : isStandard
           ? L("فاتورة ضريبية", "Tax Invoice")
           : L("فاتورة ضريبية مبسطة", "Simplified Tax Invoice");
-  const titleNote = notCleared
-    ? L("غير معتمدة من الهيئة بعد", "Not cleared by ZATCA yet")
-    : null;
 
   const number = isQuotation
     ? formatDocNo("quotation", doc.number, doc.docCode)
@@ -120,13 +116,13 @@ export default function SaleDocument({ settings, company, doc, kind }) {
 
   // QR الزكاة (الفواتير والإشعارات فقط)
   const [qr, setQr] = useState(null);
-  // الضريبية قبل اعتماد الهيئة (مشكلة في الإرسال): QR المرحلة الأولى (البيانات الأساسية)
-  // لحد ما تتعمد وياخد الـ QR الرسمي من النسخة المعتمدة
+  // كل الفواتير والإشعارات: اتبعتت للهيئة واتقبلت ← QR المرحلة التانية (الرسمي)
+  // لسه ماتبعتتش / فيها مشكلة ← QR المرحلة الأولى (من غير أي كلام على الفاتورة)
   const qrValue =
     // معاينة قبل الحفظ (doc.preview): من غير QR لأنه بيتعمل بعد التوقيع
     isQuotation || doc.preview
       ? null
-      : (!notCleared && zdoc?.qr?.trim()) ||
+      : (zatcaAccepted(zdoc) && zdoc.qr?.trim()) ||
         zatcaQrValue({
           sellerName: company?.arName || company?.enName || "",
           vatNumber: company?.taxNo || "",
@@ -232,7 +228,6 @@ export default function SaleDocument({ settings, company, doc, kind }) {
       </header>
 
       <div className="inv__title">{title}</div>
-      {titleNote && <div className="inv__title-note">{titleNote}</div>}
 
       <div className="inv__meta">
         <div>

@@ -79,12 +79,10 @@ function SavedJob({ job }) {
     (isPurchase || job.kind === "quotation" ? "A4" : (data?.settings?.paperSize ?? "80mm"));
   const thermalPaper = defaultPaper === "A4" ? "80mm" : defaultPaper;
 
-  // الضريبية قبل اعتماد الهيئة: متطبعش تلقائياً (زي صفحة الفاتورة)
-  const zdoc = doc?.zatcaDocument;
-  const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
   // مقاس الطباعة التلقائية (null = من غير طباعة)
+  // (الفاتورة اللي لسه ماتعتمدتش بتتطبع بـ QR المرحلة الأولى)
   const autoPaper =
-    !doc || notCleared
+    !doc
       ? null
       : job.mode === SAVE_PRINT_THERMAL
         ? thermalPaper

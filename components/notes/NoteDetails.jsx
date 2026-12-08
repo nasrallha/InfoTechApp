@@ -80,7 +80,6 @@ export default function NoteDetails({
 
   // الحذف: ممنوع بعد التوقيع للهيئة / الإرسال على الإنتاج / قفل الوردية / السداد
   const zdoc = note.zatcaDocument;
-  const notCleared = zdoc?.kind === "standard" && zdoc.status !== "cleared";
   const shiftClosed = note.shift && note.shift.status !== "open";
   const settled = (note.settledAmount ?? 0) > 0;
   const deleteReason = productionLive
@@ -237,7 +236,7 @@ export default function NoteDetails({
         </h1>
         <Space wrap>
           <PrintActions
-            autoPrint={notCleared ? false : autoPrint}
+            autoPrint={autoPrint}
             defaultPaper={isSale ? printSettings.paperSize : "A4"}
             fileName={note.docNo}
             renderDoc={(paper) =>
