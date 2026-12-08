@@ -536,9 +536,10 @@ export async function releaseSaleRewards(tx, saleId) {
     where: { saleId },
     select: { id: true, giftCardId: true, amount: true },
   });
+  // الكرت الموقوف يفضل موقوف (اتقفل ورصيده اترد يدوي): مابيرجعلوش حاجة
   for (const g of gifts)
-    await tx.giftCard.update({
-      where: { id: g.giftCardId },
+    await tx.giftCard.updateMany({
+      where: { id: g.giftCardId, cardStatus: { not: "cancelled" } },
       data: { remaining: { increment: g.amount }, cardStatus: "active" },
     });
   if (gifts.length) await tx.giftCardUse.deleteMany({ where: { id: { in: gifts.map((g) => g.id) } } });
@@ -551,8 +552,9 @@ export async function releaseSaleRewards(tx, saleId) {
 // نصيب كروت الهدايا من المرتجع (بيرجع للكرت مش فلوس): بنسبة إجمالي المرتجع
 // بيرجع [{ giftCardId, code, amount }]
 export async function giftReturnPlan(db, original, returnTotal, decimals = 2) {
+  // الكرت الموقوف (ملغى) مابيرجعلوش: نصيبه بيرجع للعميل بالطرق العادية
   const uses = await db.giftCardUse.findMany({
-    where: { saleId: original.id, amount: { gt: 0 } },
+    where: { saleId: original.id, amount: { gt: 0 }, giftCard: { cardStatus: { not: "cancelled" } } },
     orderBy: { id: "asc" },
     select: { giftCardId: true, amount: true, giftCard: { select: { code: true } } },
   });

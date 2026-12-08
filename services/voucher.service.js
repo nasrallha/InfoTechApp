@@ -296,6 +296,7 @@ export async function updateVoucher({ id, ...data }, user) {
   if (existing.shift && existing.shift.status !== "open")
     throw new AppError("VoucherShiftClosed");
   if (existing.laundryWallet) throw new AppError("VoucherLinkedLaundry");
+  await assertNotGiftCard(id);
 
   // النوع مبيتغيرش في التعديل
   const v = await prepareVoucher(
@@ -321,7 +322,14 @@ export async function updateVoucher({ id, ...data }, user) {
 }
 
 // حذف سند: يرجع المسدد على الفواتير (ممنوع لو ورديته اتقفلت)
+// سند بيع كرت هدية: بيتعدل/يتحذف من شاشة الكروت بس (عشان الكرت ورصيده مايفضلوش من غير فلوس)
+async function assertNotGiftCard(voucherId, db = prisma) {
+  const card = await db.giftCard.findUnique({ where: { voucherId }, select: { id: true } });
+  if (card) throw new AppError("VoucherLinkedGiftCard");
+}
+
 export async function deleteVoucher(id, user) {
+  await assertNotGiftCard(id);
   return runTx(async (tx) => {
     const v = await tx.voucher.findFirst({
       where: { id, ...branchScope(user) },

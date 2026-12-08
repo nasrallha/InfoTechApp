@@ -188,7 +188,7 @@ export const sellGiftCardAction = async (input) =>
 
 // حذف كرت ما اتصرفش منه (ومعاه سند القبض)
 export const deleteGiftCardAction = async (id) =>
-  runAction(idField, id, (d, user) => deleteGiftCard(d, user), {
+  runAction(idField, id, (d) => deleteGiftCard(d), {
     permission: "giftCards.cancel",
   });
 

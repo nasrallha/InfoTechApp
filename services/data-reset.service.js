@@ -641,6 +641,10 @@ async function rebuildRewards(tx) {
     SET g.remaining = GREATEST(0, g.amount - COALESCE(
       (SELECT SUM(u.amount) FROM gift_card_uses u WHERE u.giftCardId = g.id), 0))
     WHERE g.cardStatus <> 'cancelled'`;
+  // الحالة حسب الرصيد بعد الحساب (كرت كان مستخدم بالكامل ورجعله رصيد ← ساري)
+  await tx.$executeRaw`
+    UPDATE gift_cards g SET g.cardStatus = IF(g.remaining > 0, 'active', 'used')
+    WHERE g.cardStatus <> 'cancelled'`;
   await tx.$executeRaw`
     UPDATE coupons c
     SET c.usedCount = (SELECT COUNT(*) FROM sales s WHERE s.couponId = c.id AND s.type = 'sale')`;

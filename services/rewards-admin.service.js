@@ -302,19 +302,29 @@ export async function sellGiftCard(d, user) {
   }
 }
 
-// إلغاء كرت ماتصرفش منه حاجة: السند بيتلغي (ممنوع لو ورديته اتقفلت)
 // حذف كرت ما اتصرفش منه: الكرت وسند القبض بتاعه (كأنه ما اتباعش)
-export async function deleteGiftCard(id, user) {
+// - بصلاحية الكروت (مش صلاحية حذف السندات)
+// - وردية السند اتقفلت ← ماينفعش (حساب الدرج اتقفل على المبلغ ده)
+export async function deleteGiftCard(id) {
   await assertModule("giftCards");
-  const c = await prisma.giftCard.findUnique({
-    where: { id },
-    select: { id: true, voucherId: true, _count: { select: { uses: true } } },
+  return runTx(async (tx) => {
+    const c = await tx.giftCard.findUnique({
+      where: { id },
+      select: { id: true, voucherId: true, _count: { select: { uses: true } } },
+    });
+    if (!c) throw new AppError("GiftCardNotFound");
+    if (c._count.uses) throw new AppError("GiftCardInUse");
+    const v = c.voucherId
+      ? await tx.voucher.findUnique({
+          where: { id: c.voucherId },
+          select: { id: true, shift: { select: { status: true } } },
+        })
+      : null;
+    if (v?.shift && v.shift.status !== "open") throw new AppError("VoucherShiftClosed");
+    await tx.giftCard.delete({ where: { id } });
+    if (v) await tx.voucher.delete({ where: { id: v.id } });
+    return { id };
   });
-  if (!c) throw new AppError("GiftCardNotFound");
-  if (c._count.uses) throw new AppError("GiftCardInUse");
-  if (c.voucherId) await deleteVoucher(c.voucherId, user);
-  await prisma.giftCard.delete({ where: { id } });
-  return { id };
 }
 
 // إيقاف كرت اتصرف منه: الباقي فيه يتقفل (الفلوس بترجع للعميل يدوي)

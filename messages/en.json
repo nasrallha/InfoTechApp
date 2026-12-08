@@ -987,6 +987,7 @@
     "BranchLogoRemoved": "Branch logo removed; the company logo will be used"
   },
   "Alerts": {
+    "VoucherLinkedGiftCard": "This voucher belongs to a gift card sale; edit or delete it from the gift cards screen",
     "GiftCardNoBalance": "The card has no remaining balance to stop",
     "CashbackCreditUsed": "A credit that was partly used cannot be edited; cancel the rest or use a manual deduction",
     "CouponNotFound": "Invalid coupon code",
