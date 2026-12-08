@@ -9,7 +9,6 @@ import {
   Form,
   Input,
   InputNumber,
-  Popconfirm,
   Row,
   Select,
   Space,
@@ -1454,23 +1453,15 @@ export default function SaleForm({
             {isQuotation ? t("SaveQuotation") : t("SaveSale")}
           </Button>
           <SavePrintButtons onSave={save} saving={saving} />
-          <Popconfirm
-            title={tP("ResetTitle")}
-            description={tP("ResetWarning")}
-            okText={tP("ResetConfirm")}
-            okButtonProps={{ danger: true }}
-            cancelText={tP("Cancel")}
-            onConfirm={resetAll}
+          <Button
+            onClick={resetAll}
+            size="large"
+            danger
+            icon={<ClearOutlined />}
+            disabled={Boolean(saving)}
           >
-            <Button
-              size="large"
-              danger
-              icon={<ClearOutlined />}
-              disabled={Boolean(saving)}
-            >
-              {tP("Reset")}
-            </Button>
-          </Popconfirm>
+            {tP("Reset")}
+          </Button>
         </Space>
       </Card>
       {renewAsk && (

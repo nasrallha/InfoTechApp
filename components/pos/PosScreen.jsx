@@ -1038,15 +1038,9 @@ export default function PosScreen({
   // المسح: جنب زرار «حفظ الطلب» لو موجود (المطعم / المغسلة) عشان سطر أقل والسلة أكبر
   const saveRow = lp.on || rp.canSaveTable;
   const clearButton = (
-    <Popconfirm
-      title={t("ClearConfirm")}
-      onConfirm={clearCart}
-      disabled={!items.length}
-    >
-      <Button danger icon={<ClearOutlined />} disabled={!items.length}>
-        {t("Clear")}
-      </Button>
-    </Popconfirm>
+    <Button onClick={clearCart} danger icon={<ClearOutlined />} disabled={!items.length}>
+      {t("Clear")}
+    </Button>
   );
   const actionButtons = (
     <>

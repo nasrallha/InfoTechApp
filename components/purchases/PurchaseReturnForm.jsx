@@ -9,7 +9,6 @@ import {
   Col,
   Empty,
   Input,
-  Popconfirm,
   Row,
   Segmented,
   Select,
@@ -722,23 +721,15 @@ export default function PurchaseReturnForm({
                   saving={saving}
                   disabled={!lines.length}
                 />
-                <Popconfirm
-                  title={t("ResetTitle")}
-                  description={t("ResetWarning")}
-                  okText={t("ResetConfirm")}
-                  okButtonProps={{ danger: true }}
-                  cancelText={t("Cancel")}
-                  onConfirm={resetAll}
+                <Button
+                  onClick={resetAll}
+                  size="large"
+                  danger
+                  icon={<ClearOutlined />}
+                  disabled={Boolean(saving)}
                 >
-                  <Button
-                    size="large"
-                    danger
-                    icon={<ClearOutlined />}
-                    disabled={Boolean(saving)}
-                  >
-                    {t("Reset")}
-                  </Button>
-                </Popconfirm>
+                  {t("Reset")}
+                </Button>
               </Space>
             </Col>
           </Row>

@@ -10,7 +10,6 @@ import {
   Dropdown,
   Input,
   InputNumber,
-  Popconfirm,
   Row,
   Segmented,
   Select,
@@ -1130,23 +1129,15 @@ export default function NoteForm({
               disabled={!lines.length || overInvoice}
             />
             {!isEdit && (
-              <Popconfirm
-                title={tP("ResetTitle")}
-                description={tP("ResetWarning")}
-                okText={tP("ResetConfirm")}
-                okButtonProps={{ danger: true }}
-                cancelText={tP("Cancel")}
-                onConfirm={resetAll}
+              <Button
+                onClick={resetAll}
+                size="large"
+                danger
+                icon={<ClearOutlined />}
+                disabled={Boolean(saving)}
               >
-                <Button
-                  size="large"
-                  danger
-                  icon={<ClearOutlined />}
-                  disabled={Boolean(saving)}
-                >
-                  {tP("Reset")}
-                </Button>
-              </Popconfirm>
+                {tP("Reset")}
+              </Button>
             )}
           </Space>
         </Col>

@@ -9,7 +9,6 @@ import {
   Col,
   Form,
   Input,
-  Popconfirm,
   Row,
   Select,
   Space,
@@ -882,23 +881,15 @@ export default function PurchaseForm({
             {t("SavePurchase")}
           </Button>
           <SavePrintButtons onSave={save} saving={saving} />
-          <Popconfirm
-            title={t("ResetTitle")}
-            description={t("ResetWarning")}
-            okText={t("ResetConfirm")}
-            okButtonProps={{ danger: true }}
-            cancelText={t("Cancel")}
-            onConfirm={resetAll}
+          <Button
+            onClick={resetAll}
+            size="large"
+            danger
+            icon={<ClearOutlined />}
+            disabled={Boolean(saving)}
           >
-            <Button
-              size="large"
-              danger
-              icon={<ClearOutlined />}
-              disabled={Boolean(saving)}
-            >
-              {t("Reset")}
-            </Button>
-          </Popconfirm>
+            {t("Reset")}
+          </Button>
         </Space>
       </Card>
     </div>
