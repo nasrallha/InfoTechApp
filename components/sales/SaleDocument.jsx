@@ -431,10 +431,10 @@ export default function SaleDocument({ settings, company, doc, kind }) {
           {itemLines.map((l) => {
             const unitAr = l.unit?.arName;
             const unitEn = l.unit?.enName;
-            const arName =
-              !isA4 && unitAr ? `${l.arName} - ${unitAr}` : l.arName;
-            const enName =
-              !isA4 && unitEn ? `${l.enName} - ${unitEn}` : l.enName;
+            // الحرارية: الوحدة جنب الاسم (من غير الخدمات: «خدمة» مالهاش لازمة)
+            const withUnit = !isA4 && !l.product?.isService;
+            const arName = withUnit && unitAr ? `${l.arName} - ${unitAr}` : l.arName;
+            const enName = withUnit && unitEn ? `${l.enName} - ${unitEn}` : l.enName;
             return (
               <tr key={l.id}>
                 {showCode && (

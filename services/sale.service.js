@@ -1791,8 +1791,10 @@ const saleDetailSelect = {
       qty: true,
       baseQty: true,
       // وحدة التعبئة (السيراميك: الكرتونة 1.44 م²) ← الطباعة بالوحدتين
+      // isService: الحرارية مابتكتبش وحدة الخدمة جنب الاسم
       product: {
         select: {
+          isService: true,
           baseUnit: {
             select: { arName: true, enName: true, allowDecimals: true },
           },
