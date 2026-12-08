@@ -18,7 +18,11 @@ import {
 import { useTranslations } from "next-intl";
 import { useStaffWords } from "@/components/technicians/useStaffT";
 import { useRouter } from "@/i18n/routing";
-import { useCan, useModule } from "@/components/auth/AuthProvider";
+import {
+  useCan,
+  useModule,
+  useModuleSettings,
+} from "@/components/auth/AuthProvider";
 import { C } from "@/lib/theme";
 import "@/components/invoices/invoices.css";
 
@@ -76,7 +80,7 @@ export const REPORTS = [
     permission: "reports.sales",
     module: "variants",
   },
-  // التبغ (وحدة restaurant): أصناف التبغ ورسوم التبغ
+  // التبغ (وحدة restaurant): أصناف التبغ ورسوم التبغ (بيظهر لو رسوم التبغ مفعّلة)
   {
     key: "tobacco",
     href: "/reports/tobacco",
@@ -84,6 +88,7 @@ export const REPORTS = [
     color: C.warningText,
     permission: "reports.sales",
     module: "restaurant",
+    setting: "tobacco",
   },
   // عمولات الفنيين (وحدة technicians)
   {
@@ -121,10 +126,12 @@ export function useVisibleReports() {
   // (فنافذة التقارير بتفضى وزرارها بيختفي)
   const realEstateOn = useModule("realEstate");
   const modules = { variants: variantsOn, restaurant: restaurantOn };
+  const settings = useModuleSettings();
   return REPORTS.filter(
     (r) =>
       can(r.permission) &&
       (!r.module || modules[r.module]) &&
+      (!r.setting || settings[r.setting]) &&
       !(realEstateOn && REAL_ESTATE_HIDDEN.includes(r.key)),
   );
 }

@@ -13,7 +13,13 @@ import TableSkeleton from "@/components/common/TableSkeleton";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.sales");
-  if (!allowed || !(await hasModule("restaurant"))) return <NoAccess />;
+  // رسوم التبغ مقفولة في إعدادات المطعم ← التقرير مش متاح
+  if (
+    !allowed ||
+    !(await hasModule("restaurant")) ||
+    !user.moduleSettings?.tobacco
+  )
+    return <NoAccess />;
   await connection();
   // الفترة الافتراضية: النهارده (والفترات التانية من الفلاتر)
   const filters = parseReportFilters(await searchParams, {
