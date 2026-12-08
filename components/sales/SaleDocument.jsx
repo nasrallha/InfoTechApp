@@ -432,7 +432,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
             const unitAr = l.unit?.arName;
             const unitEn = l.unit?.enName;
             // الحرارية: الوحدة جنب الاسم (من غير الخدمات: «خدمة» مالهاش لازمة)
-            const withUnit = !isA4 && !l.product?.isService;
+            const withUnit = !isA4 && !l.isService;
             const arName = withUnit && unitAr ? `${l.arName} - ${unitAr}` : l.arName;
             const enName = withUnit && unitEn ? `${l.enName} - ${unitEn}` : l.enName;
             return (

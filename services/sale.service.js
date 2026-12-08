@@ -1965,7 +1965,12 @@ async function laundryPrintInfo(sale) {
 // pack: { baseUnit: { allowDecimals }, productUnits: [{ conversionFactor, unit }] }
 export const withPacks = (sale) => ({
   ...sale,
-  items: sale.items.map(({ product, ...i }) => ({ ...i, pack: product })),
+  // isService: الحرارية مابتكتبش وحدة الخدمة جنب الاسم
+  items: sale.items.map(({ product, ...i }) => ({
+    ...i,
+    pack: product,
+    isService: Boolean(product?.isService),
+  })),
 });
 
 // ------------------------------------------------------------
