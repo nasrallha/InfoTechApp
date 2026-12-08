@@ -128,9 +128,14 @@ export const periodSchema = z.object({
   to: dayField,
 });
 
+// الإيراد المؤجل: balance = الرصيد في يوم (الشغالة بس) | period = الباقات المباعة في فترة
 export const deferredSchema = z.object({
+  mode: z.enum(["balance", "period"]).default("balance"),
   day: dayField,
+  from: optionalDay,
+  to: optionalDay,
   planId: idField.nullish(),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
 });
 
 export const statementSchema = z.object({

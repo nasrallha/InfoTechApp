@@ -6388,6 +6388,8 @@
     "AutoPrinter": "Automatic: branch printer"
   },
   "MealPlans": {
+    "DeferredModeBalance": "Balance on a day",
+    "DeferredModePeriod": "Plans sold in a period",
     "PickBucketHint": "Click a plan item to show its dishes and add them from the plan",
     "DemoData": "Demo data",
     "DemoDataHint": "Adds menu categories and items with nutrition values (main meals, protein, salads, breakfast, snacks, drinks) and three ready plans for testing. Anything with the same name is not duplicated.",
@@ -6499,7 +6501,7 @@
     "LiveCount": "Active subscribers",
     "LiveRemaining": "Remaining units",
     "DeferredRevenue": "Deferred revenue",
-    "DeferredHint": "Management report: amounts paid for plans (excl. VAT) not yet consumed. What remains in an expired plan counts as realized revenue.",
+    "DeferredHint": "Management report: amounts paid for plans (excl. VAT) not yet consumed. "Balance on a day" lists only running subscriptions that still have a balance; "Plans sold in a period" lists what was sold in the period and its state today. What remains in an expired plan counts as realized revenue.",
     "AsOf": "As of",
     "OnlyDeferred": "Only with deferred balance",
     "AllSubscriptions": "All subscriptions",

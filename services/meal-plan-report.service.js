@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { assertModule } from "@/lib/modules";
 import { round } from "@/lib/invoice-calc";
 import { dayEnd, dayStart, dayToDbDate, dbDateToDay, today } from "@/lib/dates";
-import { lastUseDay } from "@/lib/meal-plans";
+import { addDays, lastUseDay } from "@/lib/meal-plans";
 import { getPlanSettings } from "./meal-plan.service";
 
 // ============================================================
@@ -101,28 +101,49 @@ export async function packagesReport({ from, to }) {
   };
 }
 
-// الإيراد المؤجل في نهاية يوم معيّن (لكل اشتراك + الإجماليات)
-export async function deferredRevenue({ day, planId }) {
+// الإيراد المؤجل (لكل اشتراك + الإجماليات) - الجدول صفحات من السيرفر
+// - balance: الرصيد في نهاية يوم: الاشتراكات الشغالة في اليوم ده بس
+//   (اللي انتهت أو خلص رصيدها مابتتحمّلش، فالتقرير على قد المشتركين الحاليين)
+// - period: الباقات المباعة في فترة (بتاريخ البداية) وحالتها في نهاية اليوم
+const DEFERRED_PAGE = 50;
+
+export async function deferredRevenue({ mode, day, from, to, planId, page }) {
   await assertModule("mealPlans");
   const settings = await getPlanSettings();
+  const base = {
+    planStatus: { not: "cancelled" },
+    startDate: { lte: dayToDbDate(day) },
+    ...(planId ? { planId } : {}),
+  };
+  let where;
+  if (mode === "period") {
+    const f = from ?? day;
+    const t = to ?? day;
+    where = {
+      ...base,
+      startDate: { gte: dayToDbDate(f), lte: dayToDbDate(t < day ? t : day) },
+    };
+  } else {
+    // الشغالة في اليوم: المجمّدة، أو آخر يوم استخدام لسه ماعداش
+    // (لحد ما الرصيد يخلص: مفيش تاريخ، والمستهلك بالكامل بيتشال تحت)
+    const grace = settings.expiry === "grace" ? Math.max(0, settings.graceDays) : 0;
+    where =
+      settings.expiry === "balance"
+        ? base
+        : {
+            ...base,
+            OR: [
+              { planStatus: "frozen" },
+              { endDate: { gte: dayToDbDate(addDays(day, -grace)) } },
+            ],
+          };
+  }
+
+  // استعلام خفيف لكل الاشتراكات (للإجماليات)، والتفاصيل للصفحة بس
   const subs = await prisma.customerPlan.findMany({
-    where: {
-      planStatus: { not: "cancelled" },
-      startDate: { lte: dayToDbDate(day) },
-      ...(planId ? { planId } : {}),
-    },
+    where,
     orderBy: [{ endDate: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      planStatus: true,
-      startDate: true,
-      endDate: true,
-      netValue: true,
-      totalQty: true,
-      plan: { select: { id: true, arName: true, enName: true } },
-      customer: { select: { id: true, code: true, arName: true, enName: true, phone: true } },
-      sale: { select: { id: true, number: true, docCode: true } },
-    },
+    select: { id: true, planStatus: true, endDate: true, netValue: true },
   });
   const usage = subs.length
     ? await prisma.planUsageLine.groupBy({
@@ -135,11 +156,10 @@ export async function deferredRevenue({ day, planId }) {
       })
     : [];
   const usedBy = new Map(usage.map((u) => [u.customerPlanId, u._sum]));
-  const rows = subs.map((s) => {
+  let rows = subs.map((s) => {
     const net = n(s.netValue);
     const u = usedBy.get(s.id);
     const consumed = round(n(u?.lineValue), 2);
-    const usedQty = n(u?.qty);
     const endDay = dbDateToDay(s.endDate);
     const last = lastUseDay(endDay, settings);
     // المجمّد مابيخلصش (النهاية بتتمد لما يتفك)
@@ -148,30 +168,62 @@ export async function deferredRevenue({ day, planId }) {
     const realized = expired ? left : 0;
     return {
       id: s.id,
-      plan: s.plan,
-      customer: s.customer,
-      sale: s.sale,
-      startDate: dbDateToDay(s.startDate),
-      endDate: endDay,
-      planStatus: s.planStatus,
       expired,
       netValue: round(net, 2),
-      totalQty: s.totalQty,
-      usedQty,
+      usedQty: n(u?.qty),
       consumed,
       realized,
       deferred: round(left - realized, 2),
     };
   });
+  // الرصيد في يوم: اللي فيها رصيد مؤجل بس
+  if (mode !== "period") rows = rows.filter((r) => r.deferred > 0);
+
   const sum = (k) => round(rows.reduce((s, r) => s + r[k], 0), 2);
+  const totals = {
+    count: rows.length,
+    netValue: sum("netValue"),
+    consumed: sum("consumed"),
+    realized: sum("realized"),
+    deferred: sum("deferred"),
+  };
+
+  const pageRows = rows.slice((page - 1) * DEFERRED_PAGE, page * DEFERRED_PAGE);
+  const details = pageRows.length
+    ? await prisma.customerPlan.findMany({
+        where: { id: { in: pageRows.map((r) => r.id) } },
+        select: {
+          id: true,
+          startDate: true,
+          endDate: true,
+          planStatus: true,
+          totalQty: true,
+          plan: { select: { id: true, arName: true, enName: true } },
+          customer: {
+            select: { id: true, code: true, arName: true, enName: true, phone: true },
+          },
+          sale: { select: { id: true, number: true, docCode: true } },
+        },
+      })
+    : [];
+  const byId = new Map(details.map((d) => [d.id, d]));
   return {
-    rows,
-    totals: {
-      netValue: sum("netValue"),
-      consumed: sum("consumed"),
-      realized: sum("realized"),
-      deferred: sum("deferred"),
-    },
+    rows: pageRows.map((r) => {
+      const d = byId.get(r.id);
+      return {
+        ...r,
+        plan: d?.plan,
+        customer: d?.customer,
+        sale: d?.sale,
+        startDate: d ? dbDateToDay(d.startDate) : null,
+        endDate: d ? dbDateToDay(d.endDate) : null,
+        planStatus: d?.planStatus,
+        totalQty: d?.totalQty ?? 0,
+      };
+    }),
+    totals,
+    page,
+    pageSize: DEFERRED_PAGE,
     settings,
   };
 }

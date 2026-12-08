@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Col, Row, Select, Space, Statistic, Table, Tag } from "antd";
+import { Button, Card, Col, Row, Segmented, Select, Space, Statistic, Table, Tag } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import DayPicker from "@/components/common/DayPicker";
@@ -121,64 +121,107 @@ function DeferredReport({ plans, onProfile }) {
   const locale = useLocale();
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "");
   const { format } = useCurrency();
+  const [mode, setMode] = useState("balance");
   const [day, setDay] = useState(() => today());
+  const [from, setFrom] = useState(() => today());
+  const [to, setTo] = useState(() => today());
   const [planId, setPlanId] = useState(null);
-  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await deferredRevenueAction({ day, planId });
+    const res = await deferredRevenueAction(
+      mode === "period"
+        ? { mode, day: today(), from, to, planId, page }
+        : { mode, day, planId, page },
+    );
     setLoading(false);
     if (!res.success) return showActionError(res, tAlerts, locale);
     setData(res.data);
-  }, [day, planId, tAlerts, locale]);
+  }, [mode, day, from, to, planId, page, tAlerts, locale]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
-  const rows = (data?.rows ?? []).filter((r) => !onlyOpen || r.deferred > 0);
+  // أي فلتر يتغير ← نرجع لأول صفحة
+  const filter = (fn) => (v) => {
+    fn(v);
+    setPage(1);
+  };
+  const rows = data?.rows ?? [];
   const tot = data?.totals;
   return (
     <>
       <div className="cp-filters" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-        <Space.Compact>
-          <Button disabled>{t("AsOf")}</Button>
-          <DayPicker value={day} onChange={(v) => v && setDay(v)} style={{ width: 150 }} />
-        </Space.Compact>
+        <Segmented
+          value={mode}
+          onChange={filter(setMode)}
+          options={[
+            { value: "balance", label: t("DeferredModeBalance") },
+            { value: "period", label: t("DeferredModePeriod") },
+          ]}
+        />
+        {mode === "balance" ? (
+          <Space.Compact>
+            <Button disabled>{t("AsOf")}</Button>
+            <DayPicker
+              value={day}
+              max={today()}
+              onChange={(v) => v && filter(setDay)(v)}
+              style={{ width: 150 }}
+            />
+          </Space.Compact>
+        ) : (
+          <>
+            <Space.Compact>
+              <Button disabled>{t("From")}</Button>
+              <DayPicker
+                value={from}
+                max={today()}
+                onChange={(v) => v && filter(setFrom)(v)}
+                style={{ width: 150 }}
+              />
+            </Space.Compact>
+            <Space.Compact>
+              <Button disabled>{t("To")}</Button>
+              <DayPicker
+                value={to}
+                min={from}
+                max={today()}
+                onChange={(v) => v && filter(setTo)(v)}
+                style={{ width: 150 }}
+              />
+            </Space.Compact>
+          </>
+        )}
         <Select
           allowClear
           style={{ minWidth: 180 }}
           placeholder={t("AllPlans")}
           value={planId ?? undefined}
-          onChange={(v) => setPlanId(v ?? null)}
+          onChange={(v) => filter(setPlanId)(v ?? null)}
           options={plans.map((p) => ({ value: p.id, label: nm(p) }))}
-        />
-        <Select
-          style={{ minWidth: 200 }}
-          value={onlyOpen ? "open" : "all"}
-          onChange={(v) => setOnlyOpen(v === "open")}
-          options={[
-            { value: "open", label: t("OnlyDeferred") },
-            { value: "all", label: t("AllSubscriptions") },
-          ]}
         />
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading} />
       </div>
       {tot && (
         <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
-          <Col xs={12} md={6}>
+          <Col xs={12} md={4}>
+            <Statistic title={t("Subscriptions")} value={tot.count} />
+          </Col>
+          <Col xs={12} md={5}>
             <Statistic title={t("SoldNet")} value={format(tot.netValue)} />
           </Col>
-          <Col xs={12} md={6}>
+          <Col xs={12} md={5}>
             <Statistic title={t("Consumed")} value={format(tot.consumed)} />
           </Col>
-          <Col xs={12} md={6}>
+          <Col xs={12} md={5}>
             <Statistic title={t("ExpiredRealized")} value={format(tot.realized)} />
           </Col>
-          <Col xs={12} md={6}>
+          <Col xs={24} md={5}>
             <Statistic
               title={t("DeferredBalance")}
               value={format(tot.deferred)}
@@ -193,7 +236,13 @@ function DeferredReport({ plans, onProfile }) {
         loading={loading}
         dataSource={rows}
         scroll={{ x: 1100 }}
-        pagination={{ pageSize: 50, showSizeChanger: false }}
+        pagination={{
+          current: page,
+          pageSize: data?.pageSize ?? 50,
+          total: tot?.count ?? 0,
+          showSizeChanger: false,
+          onChange: setPage,
+        }}
         columns={[
           {
             title: t("Customer"),
