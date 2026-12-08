@@ -9,6 +9,7 @@ import { enabledModules } from "@/lib/modules";
 import { can } from "@/lib/permissions";
 import { idField } from "@/validations/common.schema";
 import {
+  cashbackDeductSchema,
   cashbackListSchema,
   cashbackSettingsSchema,
   couponCheckSchema,
@@ -16,8 +17,10 @@ import {
   couponToggleSchema,
   giftCardListSchema,
   giftCardSettingsSchema,
+  giftCardUpdateSchema,
   giftCodeSchema,
   manualCreditSchema,
+  manualCreditUpdateSchema,
   rewardsReportSchema,
   sellGiftCardSchema,
 } from "@/validations/rewards.schema";
@@ -30,8 +33,12 @@ import {
 } from "@/services/rewards.service";
 import {
   addManualCredit,
-  cancelGiftCard,
   cancelManualCredit,
+  deductCashback,
+  deleteGiftCard,
+  stopGiftCard,
+  updateGiftCard,
+  updateManualCredit,
   cashbackCustomers,
   checkCoupon,
   couponSales,
@@ -107,6 +114,24 @@ export const addManualCreditAction = async (input) =>
     permission: "cashback.manage",
   });
 
+// تعديل رصيد يدوي ما اتصرفش منه
+export const updateManualCreditAction = async (input) =>
+  runAction(
+    manualCreditUpdateSchema,
+    input,
+    async (d) => {
+      const { customerId } = await updateManualCredit(d);
+      return customerCashback(customerId);
+    },
+    { permission: "cashback.manage" },
+  );
+
+// خصم يدوي من رصيد العميل
+export const deductCashbackAction = async (input) =>
+  runAction(cashbackDeductSchema, input, (d, user) => deductCashback(d, user), {
+    permission: "cashback.manage",
+  });
+
 export const cancelManualCreditAction = async (id) =>
   runAction(
     idField,
@@ -161,9 +186,22 @@ export const sellGiftCardAction = async (input) =>
     permission: "giftCards.sell",
   });
 
-export const cancelGiftCardAction = async (id) =>
-  runAction(idField, id, (d, user) => cancelGiftCard(d, user), {
+// حذف كرت ما اتصرفش منه (ومعاه سند القبض)
+export const deleteGiftCardAction = async (id) =>
+  runAction(idField, id, (d, user) => deleteGiftCard(d, user), {
     permission: "giftCards.cancel",
+  });
+
+// إيقاف كرت اتصرف منه (الباقي يتقفل)
+export const stopGiftCardAction = async (id) =>
+  runAction(idField, id, (d) => stopGiftCard(d), {
+    permission: "giftCards.cancel",
+  });
+
+// تعديل تاريخ الانتهاء والعميل
+export const updateGiftCardAction = async (input) =>
+  runAction(giftCardUpdateSchema, input, (d) => updateGiftCard(d), {
+    permission: "giftCards.manage",
   });
 
 // ---------- التقرير: قسم واحد (الوحدة مفعّلة + صلاحية عرضها) ----------

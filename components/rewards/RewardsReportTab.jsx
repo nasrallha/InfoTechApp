@@ -21,6 +21,7 @@ const KIND_COLOR = {
   refund: "green",
   used: "red",
   reversed: "orange",
+  deducted: "red",
   expired: "default",
 };
 const CARD_COLOR = { active: "green", used: "default", expired: "red", cancelled: "default" };
@@ -197,7 +198,7 @@ export default function RewardsReportTab({ sections, branches }) {
             placeholder={t("AllMovements")}
             value={f.kind ?? undefined}
             onChange={(v) => set({ kind: v ?? null })}
-            options={["earned", "manual", "refund", "used", "reversed", "expired"].map((k) => ({
+            options={["earned", "manual", "refund", "used", "reversed", "deducted", "expired"].map((k) => ({
               value: k,
               label: t(`Move_${k}`),
             }))}
@@ -265,8 +266,9 @@ export default function RewardsReportTab({ sections, branches }) {
             {tile("r", t("Move_refund"), money(s?.refund.amount ?? 0), null, 3)}
             {tile("u", t("RepUsed"), money(s?.used.amount ?? 0), C.dangerText, 3)}
             {tile("v", t("Move_reversed"), money(s?.reversed.amount ?? 0), null, 3)}
+            {tile("d", t("Move_deducted"), money(s?.deducted?.amount ?? 0), null, 3)}
             {tile("x", t("RepExpired"), money(s?.expired.amount ?? 0), null, 3)}
-            {tile("o", t("OutstandingNow"), money(s?.outstanding ?? 0), C.primary, 6)}
+            {tile("o", t("OutstandingNow"), money(s?.outstanding ?? 0), C.primary, 3)}
           </Row>
           <Table
             rowKey="key"

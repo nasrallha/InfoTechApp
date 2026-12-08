@@ -61,10 +61,11 @@ export default function RewardsView({
 }
 
 // اختيار عميل بالبحث (الاسم / الجوال / الكود)
-export function CustomerSearch({ value, onChange, style, placeholder }) {
+// initial: { value, label } للعميل المختار من قبل (التعديل) عشان اسمه يظهر
+export function CustomerSearch({ value, onChange, style, placeholder, initial = null }) {
   const t = useTranslations("Rewards");
   const locale = useLocale();
-  const [options, setOptions] = useState([]);
+  const [options, setOptions] = useState(() => (initial ? [initial] : []));
   const timer = useRef(null);
   const nm = (c) => (locale === "ar" ? c.arName : c.enName);
   const search = (q) => {

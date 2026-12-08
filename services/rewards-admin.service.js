@@ -14,6 +14,7 @@ import {
   getRewardSettings,
   giftCardProblem,
   newGiftCode,
+  takeFromCredits,
 } from "./rewards.service";
 
 // ============================================================
@@ -176,11 +177,13 @@ export async function listGiftCards({ q, status, page }) {
       orderBy: { id: "desc" },
       skip: (page - 1) * PAGE,
       take: PAGE,
+      // عدد مرات الصرف: الحذف للي ما اتصرفش منه، والإيقاف للي اتصرف منه
+      include: { _count: { select: { uses: true } } },
     }),
     prisma.giftCard.aggregate({ where, _sum: { amount: true, remaining: true } }),
   ]);
   return {
-    rows: rows.map(cardOut),
+    rows: rows.map(({ _count, ...c }) => ({ ...cardOut(c), usesCount: _count.uses })),
     total,
     page,
     pageSize: PAGE,
@@ -300,20 +303,62 @@ export async function sellGiftCard(d, user) {
 }
 
 // إلغاء كرت ماتصرفش منه حاجة: السند بيتلغي (ممنوع لو ورديته اتقفلت)
-export async function cancelGiftCard(id, user) {
+// حذف كرت ما اتصرفش منه: الكرت وسند القبض بتاعه (كأنه ما اتباعش)
+export async function deleteGiftCard(id, user) {
   await assertModule("giftCards");
   const c = await prisma.giftCard.findUnique({
     where: { id },
-    select: { id: true, cardStatus: true, voucherId: true, _count: { select: { uses: true } } },
+    select: { id: true, voucherId: true, _count: { select: { uses: true } } },
   });
   if (!c) throw new AppError("GiftCardNotFound");
-  if (c._count.uses || c.cardStatus !== "active") throw new AppError("GiftCardInUse");
+  if (c._count.uses) throw new AppError("GiftCardInUse");
   if (c.voucherId) await deleteVoucher(c.voucherId, user);
+  await prisma.giftCard.delete({ where: { id } });
+  return { id };
+}
+
+// إيقاف كرت اتصرف منه: الباقي فيه يتقفل (الفلوس بترجع للعميل يدوي)
+export async function stopGiftCard(id) {
+  await assertModule("giftCards");
+  const c = await prisma.giftCard.findUnique({
+    where: { id },
+    select: { id: true, cardStatus: true, remaining: true },
+  });
+  if (!c || c.cardStatus === "cancelled") throw new AppError("GiftCardNotFound");
+  if (!(n(c.remaining) > 0)) throw new AppError("GiftCardNoBalance");
   await prisma.giftCard.update({
     where: { id },
-    data: { cardStatus: "cancelled", remaining: 0, voucherId: null },
+    data: { cardStatus: "cancelled", remaining: 0 },
   });
-  return { id };
+  return giftCardDetail(id);
+}
+
+// تعديل الكرت: تاريخ الانتهاء والعميل (القيمة مربوطة بسند القبض: ماتتعدلش)
+export async function updateGiftCard({ id, expiresAt, customerId }) {
+  await assertModule("giftCards");
+  const c = await prisma.giftCard.findUnique({
+    where: { id },
+    select: { id: true, cardStatus: true, remaining: true },
+  });
+  if (!c || c.cardStatus === "cancelled") throw new AppError("GiftCardNotFound");
+  const customer = customerId
+    ? await prisma.customer.findUnique({
+        where: { id: customerId },
+        select: { id: true, arName: true },
+      })
+    : null;
+  if (customerId && !customer) throw new AppError("CustomerNotFound");
+  await prisma.giftCard.update({
+    where: { id },
+    data: {
+      expiresAt: expiresAt ? dayToDbDate(expiresAt) : null,
+      customerId: customer?.id ?? null,
+      buyerName: customer?.arName ?? null,
+      // كان مستخدم بالكامل وفضل كده، أو اتمدد بعد انتهائه ← حالته حسب رصيده
+      cardStatus: n(c.remaining) > 0 ? "active" : c.cardStatus,
+    },
+  });
+  return giftCardDetail(id);
 }
 
 // ------------------------------------------------------------
@@ -435,6 +480,7 @@ export async function customerCashback(customerId) {
         uses: c.uses.map((u) => ({
           id: u.id,
           useKind: u.useKind,
+          notes: u.notes,
           amount: n(u.amount),
           createdAt: u.createdAt,
           sale: saleRef(saleById.get(u.saleId)),
@@ -471,6 +517,50 @@ export async function addManualCredit({ customerId, amount, notes }, user) {
     },
   });
   return customerCashback(customerId);
+}
+
+// تعديل رصيد يدوي ما اتصرفش منه (المبلغ والملاحظة)
+export async function updateManualCredit({ id, amount, notes }) {
+  await assertModule("cashback");
+  return runTx(async (tx) => {
+    const c = await tx.cashbackCredit.findUnique({
+      where: { id },
+      select: { customerId: true, creditKind: true, creditStatus: true, amount: true, remaining: true },
+    });
+    if (!c || c.creditKind !== "manual" || c.creditStatus !== "active")
+      throw new AppError("CashbackCreditNotFound");
+    if (Math.abs(n(c.amount) - n(c.remaining)) > 0.001) throw new AppError("CashbackCreditUsed");
+    const { count } = await tx.cashbackCredit.updateMany({
+      where: { id, remaining: c.remaining },
+      data: { amount: round(amount, 2), remaining: round(amount, 2), notes: notes ?? null },
+    });
+    if (!count) throw new AppError("CashbackChanged");
+    return { customerId: c.customerId };
+  });
+}
+
+// خصم يدوي من رصيد العميل (تصحيح): من الأقرب انتهاءً، وبيظهر في الحركات بسببه
+export async function deductCashback({ customerId, amount, notes }, user) {
+  await assertModule("cashback");
+  return runTx(async (tx) => {
+    const live = await tx.cashbackCredit.aggregate({
+      where: {
+        customerId,
+        creditStatus: "active",
+        remaining: { gt: 0 },
+        OR: [{ expiresAt: null }, { expiresAt: { gte: dayToDbDate(today()) } }],
+      },
+      _sum: { remaining: true },
+    });
+    const available = round(n(live._sum.remaining), 2);
+    if (round(amount, 2) > available + 0.001)
+      throw new AppError("CashbackExceedsBalance", { available });
+    await takeFromCredits(tx, customerId, null, amount, "adjust", null, {
+      notes,
+      createdById: user.id,
+    });
+    return { customerId };
+  });
 }
 
 // إلغاء الباقي من رصيد يدوي (اللي اتصرف منه بيفضل مصروف)

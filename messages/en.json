@@ -987,6 +987,8 @@
     "BranchLogoRemoved": "Branch logo removed; the company logo will be used"
   },
   "Alerts": {
+    "GiftCardNoBalance": "The card has no remaining balance to stop",
+    "CashbackCreditUsed": "A credit that was partly used cannot be edited; cancel the rest or use a manual deduction",
     "CouponNotFound": "Invalid coupon code",
     "CouponInactive": "This coupon is stopped",
     "CouponExpired": "This coupon is not valid on this date",
@@ -1008,7 +1010,7 @@
     "GiftCardInsufficient": "Gift card balance is not enough",
     "GiftCardDuplicate": "Card already added",
     "GiftCardRefundUsed": "Cannot delete: the amount refunded to the gift card was already used",
-    "GiftCardInUse": "A card used in invoices cannot be cancelled",
+    "GiftCardInUse": "A card used in invoices cannot be deleted; you can stop it",
     "MealPlanCustomerRequired": "A plan needs a registered customer (not the cash customer)",
     "MealPlanQtyWhole": "Plan quantities must be whole numbers",
     "MealPlanUsed": "The subscription has been used; its invoice cannot be edited, deleted or returned",
@@ -6605,6 +6607,20 @@
     "CancelUsageConfirm": "Cancel the consumption receipt and return the balance to the plan?"
   },
   "Rewards": {
+    "Move_deducted": "Manual deduction",
+    "UseKind_adjust": "Manual deduction",
+    "DeductCashback": "Manual deduction",
+    "EditManualCredit": "Edit manual credit",
+    "CashbackDeducted": "The amount was deducted from the customer's balance",
+    "DeductReason": "Deduction reason",
+    "DeductHint": "Taken from the credits expiring first; the reason appears in the customer's movements and the report",
+    "EditCard": "Edit card",
+    "DeleteCard": "Delete card",
+    "StopCard": "Stop card",
+    "DeleteCardConfirm": "Delete the card and its receipt voucher? Refund the buyer manually",
+    "StopCardConfirm": "Stop the card and cancel its remaining balance? Refund the rest to the buyer manually",
+    "GiftCardDeleted": "Card deleted",
+    "GiftCardStopped": "Card stopped",
     "RowsN": "{n} rows",
     "Branch": "Branch",
     "AllBranches": "All branches",

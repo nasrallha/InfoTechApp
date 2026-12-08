@@ -47,6 +47,20 @@ export const manualCreditSchema = z.object({
   notes: optionalText(255),
 });
 
+// تعديل رصيد يدوي (لسه ما اتصرفش منه)
+export const manualCreditUpdateSchema = z.object({
+  id: idField,
+  amount: positiveMoney,
+  notes: optionalText(255),
+});
+
+// خصم يدوي من رصيد العميل (السبب لازم)
+export const cashbackDeductSchema = z.object({
+  customerId: idField,
+  amount: positiveMoney,
+  notes: z.string().trim().min(1, "RequiredField").max(255, "ValueOutOfRange"),
+});
+
 export const cashbackListSchema = z.object({
   q: z.string().trim().max(100).default(""),
   page: z.number().int().min(1).max(100000).default(1),
@@ -124,6 +138,13 @@ export const sellGiftCardSchema = z.object({
   requestId: requestIdField,
 });
 
+// تعديل الكرت: تاريخ الانتهاء (null = مابينتهيش) والعميل
+export const giftCardUpdateSchema = z.object({
+  id: idField,
+  expiresAt: dayField.nullable(),
+  customerId: idField.nullable(),
+});
+
 export const giftCardListSchema = z.object({
   q: z.string().trim().max(100).default(""),
   status: z.enum(["all", "active", "used", "expired", "cancelled"]).default("active"),
@@ -141,7 +162,7 @@ export const rewardsReportSchema = z
     branchId: idField.nullish(),
     customerId: idField.nullish(),
     // الكاش باك: نوع الحركة
-    kind: z.enum(["earned", "manual", "refund", "used", "reversed", "expired"]).nullish(),
+    kind: z.enum(["earned", "manual", "refund", "used", "reversed", "deducted", "expired"]).nullish(),
     // الكوبونات: كوبون معيّن
     couponId: idField.nullish(),
     // كروت الهدايا: المباعة أو حركة الصرف + الحالة والبحث بالكود

@@ -17,7 +17,13 @@ import {
   Tag,
   Tooltip,
 } from "antd";
-import { PlusOutlined, SaveOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  EditOutlined,
+  MinusOutlined,
+  PlusOutlined,
+  SaveOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
@@ -31,7 +37,9 @@ import {
   cancelManualCreditAction,
   cashbackCustomersAction,
   customerCashbackAction,
+  deductCashbackAction,
   saveCashbackSettingsAction,
+  updateManualCreditAction,
 } from "@/actions/rewards.actions";
 import { CustomerSearch } from "./RewardsView";
 
@@ -72,7 +80,8 @@ export default function CashbackTab({ settings, onSettings }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [ledgerId, setLedgerId] = useState(null);
-  const [manualOpen, setManualOpen] = useState(false);
+  // نافذة الرصيد اليدوي: { mode: "add" | "deduct" }
+  const [manual, setManual] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,9 +106,18 @@ export default function CashbackTab({ settings, onSettings }) {
           title={t("CustomerBalances")}
           extra={
             canManage && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => setManualOpen(true)}>
-                {t("AddManualCredit")}
-              </Button>
+              <Space wrap>
+                <Button icon={<MinusOutlined />} onClick={() => setManual({ mode: "deduct" })}>
+                  {t("DeductCashback")}
+                </Button>
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setManual({ mode: "add" })}
+                >
+                  {t("AddManualCredit")}
+                </Button>
+              </Space>
             )
           }
         >
@@ -190,11 +208,12 @@ export default function CashbackTab({ settings, onSettings }) {
           onChanged={load}
         />
       )}
-      {manualOpen && (
+      {manual && (
         <ManualCreditModal
-          onClose={() => setManualOpen(false)}
+          mode={manual.mode}
+          onClose={() => setManual(null)}
           onSaved={(customerId) => {
-            setManualOpen(false);
+            setManual(null);
             load();
             setLedgerId(customerId);
           }}
@@ -262,25 +281,31 @@ function CashbackSettingsCard({ settings, onSaved, canManage }) {
   );
 }
 
-// إضافة رصيد يدوي
-function ManualCreditModal({ onClose, onSaved }) {
+// رصيد يدوي: إضافة، أو خصم (تصحيح بسبب)، أو تعديل رصيد يدوي ما اتصرفش منه (credit)
+// customer: { id, label } لو العميل محدد من الكشف
+function ManualCreditModal({ mode, customer = null, credit = null, onClose, onSaved }) {
   const t = useTranslations("Rewards");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
   const [form] = Form.useForm();
   const [busy, setBusy] = useState(false);
+  const deduct = mode === "deduct";
+  const req = [{ required: true, message: tAlerts("RequiredField") }];
+  const title = t(deduct ? "DeductCashback" : credit ? "EditManualCredit" : "AddManualCredit");
   const save = async () => {
     const v = await form.validateFields();
+    const customerId = customer?.id ?? v.customerId;
+    const notes = v.notes?.trim() || null;
     setBusy(true);
-    const res = await addManualCreditAction({
-      customerId: v.customerId,
-      amount: v.amount,
-      notes: v.notes || null,
-    });
+    const res = credit
+      ? await updateManualCreditAction({ id: credit.id, amount: v.amount, notes })
+      : deduct
+        ? await deductCashbackAction({ customerId, amount: v.amount, notes })
+        : await addManualCreditAction({ customerId, amount: v.amount, notes });
     setBusy(false);
     if (!res.success) return showActionError(res, tAlerts, locale);
-    message.success(t("CreditAdded"));
-    onSaved(v.customerId);
+    message.success(t(deduct ? "CashbackDeducted" : credit ? "SettingsSaved" : "CreditAdded"));
+    onSaved(customerId, res.data);
   };
   return (
     <Modal
@@ -289,30 +314,36 @@ function ManualCreditModal({ onClose, onSaved }) {
       onOk={save}
       confirmLoading={busy}
       okText={t("Save")}
-      title={t("AddManualCredit")}
+      okButtonProps={deduct ? { danger: true } : undefined}
+      title={customer ? `${title}: ${customer.label}` : title}
       centered
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" autoComplete="off">
-        <Form.Item
-          name="customerId"
-          label={t("Customer")}
-          rules={[{ required: true, message: tAlerts("RequiredField") }]}
-        >
-          <CustomerSearch />
-        </Form.Item>
+      <Form
+        form={form}
+        layout="vertical"
+        autoComplete="off"
+        initialValues={credit ? { amount: credit.amount, notes: credit.notes ?? "" } : undefined}
+      >
+        {!customer && !credit && (
+          <Form.Item name="customerId" label={t("Customer")} rules={req}>
+            <CustomerSearch />
+          </Form.Item>
+        )}
         <Row gutter={12}>
           <Col xs={24} sm={10}>
-            <Form.Item
-              name="amount"
-              label={t("Amount")}
-              rules={[{ required: true, message: tAlerts("RequiredField") }]}
-            >
+            <Form.Item name="amount" label={t("Amount")} rules={req}>
               <InputNumber style={{ width: "100%" }} min={0.01} />
             </Form.Item>
           </Col>
           <Col xs={24} sm={14}>
-            <Form.Item name="notes" label={t("Notes")} tooltip={t("ManualCreditHint")}>
+            {/* الخصم لازم سببه (بيظهر في الحركات والتقرير) */}
+            <Form.Item
+              name="notes"
+              label={t(deduct ? "DeductReason" : "Notes")}
+              tooltip={t(deduct ? "DeductHint" : "ManualCreditHint")}
+              rules={deduct ? [{ required: true, whitespace: true, message: tAlerts("RequiredField") }] : undefined}
+            >
               <Input maxLength={255} autoComplete="off" />
             </Form.Item>
           </Col>
@@ -329,6 +360,8 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
   const locale = useLocale();
   const { amount: money } = useCurrency();
   const [data, setData] = useState(null);
+  // { mode: "deduct" } أو { mode: "add", credit } للتعديل
+  const [manual, setManual] = useState(null);
   const nm = (c) => (c ? (locale === "ar" ? c.arName : c.enName) : "");
 
   useEffect(() => {
@@ -348,6 +381,14 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
     if (!res.success) return showActionError(res, tAlerts, locale);
     setData(res.data);
     onChanged();
+  };
+  // بعد الخصم/التعديل: الكشف يتحدث
+  const afterManual = async (_, fresh) => {
+    setManual(null);
+    onChanged();
+    if (fresh?.credits) return setData(fresh);
+    const res = await customerCashbackAction(customerId);
+    if (res.success) setData(res.data);
   };
 
   return (
@@ -390,6 +431,17 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
               </Col>
             )}
           </Row>
+          {canManage && (
+            <div style={{ marginBottom: 12 }}>
+              <Button
+                icon={<MinusOutlined />}
+                disabled={!(data.balance.available > 0)}
+                onClick={() => setManual({ mode: "deduct" })}
+              >
+                {t("DeductCashback")}
+              </Button>
+            </div>
+          )}
           <Table
             rowKey="id"
             size="small"
@@ -402,10 +454,9 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
                 <div>
                   {r.uses.map((u) => (
                     <div key={u.id} style={{ display: "flex", gap: 12, padding: "2px 0" }}>
-                      <span>
-                        {u.useKind === "reversal" ? t("UseKind_reversal") : t("UseKind_use")}
-                      </span>
+                      <span>{t(`UseKind_${u.useKind}`)}</span>
                       <SaleLink sale={u.sale} />
+                      {u.notes && <span style={{ color: C.muted }}>{u.notes}</span>}
                       <bdi style={{ color: C.dangerText }}>-{money(u.amount)}</bdi>
                       <span style={{ color: C.muted }}>{formatDateTime(u.createdAt)}</span>
                     </div>
@@ -463,15 +514,26 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
                 ? [
                     {
                       title: "",
-                      width: 80,
+                      width: 130,
                       render: (_, r) =>
                         r.creditKind === "manual" &&
                         ["active", "pending"].includes(r.state) && (
-                          <Popconfirm title={t("CancelCreditConfirm")} onConfirm={() => cancel(r.id)}>
-                            <Button size="small" danger>
-                              {t("Cancel")}
-                            </Button>
-                          </Popconfirm>
+                          <Space size={4}>
+                            {/* التعديل للي ما اتصرفش منه بس */}
+                            {r.remaining === r.amount && (
+                              <Button
+                                size="small"
+                                icon={<EditOutlined />}
+                                title={t("EditManualCredit")}
+                                onClick={() => setManual({ mode: "add", credit: r })}
+                              />
+                            )}
+                            <Popconfirm title={t("CancelCreditConfirm")} onConfirm={() => cancel(r.id)}>
+                              <Button size="small" danger>
+                                {t("Cancel")}
+                              </Button>
+                            </Popconfirm>
+                          </Space>
                         ),
                     },
                   ]
@@ -479,6 +541,15 @@ function CustomerLedgerModal({ customerId, canManage, onClose, onChanged }) {
             ]}
           />
         </>
+      )}
+      {manual && data && (
+        <ManualCreditModal
+          mode={manual.mode}
+          credit={manual.credit}
+          customer={{ id: customerId, label: nm(data.customer) }}
+          onClose={() => setManual(null)}
+          onSaved={afterManual}
+        />
       )}
     </Modal>
   );

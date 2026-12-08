@@ -20,12 +20,15 @@ import {
   Tag,
 } from "antd";
 import {
+  DeleteOutlined,
+  EditOutlined,
   GiftOutlined,
   PlusOutlined,
   PrinterOutlined,
   SaveOutlined,
   SearchOutlined,
   SettingOutlined,
+  StopOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
@@ -39,11 +42,13 @@ import DayPicker from "@/components/common/DayPicker";
 import { formatDocNo } from "@/lib/doc-number";
 import { C } from "@/lib/theme";
 import {
-  cancelGiftCardAction,
+  deleteGiftCardAction,
   giftCardDetailAction,
   listGiftCardsAction,
   saveGiftCardSettingsAction,
   sellGiftCardAction,
+  stopGiftCardAction,
+  updateGiftCardAction,
 } from "@/actions/rewards.actions";
 import { CustomerSearch } from "./RewardsView";
 import { SaleLink } from "./CashbackTab";
@@ -51,6 +56,61 @@ import GiftCardReceipt from "./GiftCardReceipt";
 
 const STATE_COLOR = { active: "green", used: "default", expired: "red", cancelled: "default" };
 const QUICK = [50, 100, 200, 300, 500, 1000];
+
+// المسموح على الكرت: تعديل (مش ملغي)، حذف (ما اتصرفش منه)، إيقاف (اتصرف منه وفاضل فيه رصيد)
+function cardPerms(card, usesCount, can) {
+  const live = card.state !== "cancelled";
+  return {
+    edit: live && can("giftCards.manage"),
+    del: !usesCount && can("giftCards.cancel"),
+    stop: live && usesCount > 0 && card.remaining > 0 && can("giftCards.cancel"),
+  };
+}
+
+// أزرار الكرت (في الجدول وفي التفاصيل) + تنفيذ الحذف والإيقاف
+function CardButtons({ card, usesCount, onEdit, onDone, withText = false }) {
+  const t = useTranslations("Rewards");
+  const tAlerts = useTranslations("Alerts");
+  const locale = useLocale();
+  const can = useCan();
+  const p = cardPerms(card, usesCount, can);
+  const run = async (action, okMsg, removed) => {
+    const res = await action(card.id);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    message.success(t(okMsg));
+    onDone(removed);
+  };
+  const stop = (e) => e.stopPropagation();
+  return (
+    <Space size={4} wrap onClick={stop}>
+      {p.edit && (
+        <Button size="small" icon={<EditOutlined />} title={t("EditCard")} onClick={() => onEdit(card)}>
+          {withText && t("EditCard")}
+        </Button>
+      )}
+      {p.stop && (
+        <Popconfirm
+          title={t("StopCardConfirm")}
+          onConfirm={() => run(stopGiftCardAction, "GiftCardStopped", false)}
+        >
+          <Button size="small" danger icon={<StopOutlined />} title={t("StopCard")}>
+            {withText && t("StopCard")}
+          </Button>
+        </Popconfirm>
+      )}
+      {p.del && (
+        <Popconfirm
+          title={t("DeleteCardConfirm")}
+          onConfirm={() => run(deleteGiftCardAction, "GiftCardDeleted", true)}
+        >
+          <Button size="small" danger icon={<DeleteOutlined />} title={t("DeleteCard")}>
+            {withText && t("DeleteCard")}
+          </Button>
+        </Popconfirm>
+      )}
+    </Space>
+  );
+}
 
 // ============================================================
 // كروت الهدايا: البيع (سند قبض) والقائمة والتفاصيل والطباعة والإلغاء
@@ -68,6 +128,7 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
   const [sellOpen, setSellOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [detailId, setDetailId] = useState(null);
+  const [editCard, setEditCard] = useState(null);
 
   // قيمة (مش الدالة نفسها) في الـ dependencies عشان التحميل مايتكررش مع كل رسم
   const canView = can("giftCards.view");
@@ -210,6 +271,13 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
                   ),
                 },
                 { title: t("SoldAt"), width: 150, render: (_, r) => formatDateTime(r.createdAt) },
+                {
+                  title: "",
+                  width: 110,
+                  render: (_, r) => (
+                    <CardButtons card={r} usesCount={r.usesCount} onEdit={setEditCard} onDone={load} />
+                  ),
+                },
               ]}
             />
           </>
@@ -245,6 +313,23 @@ export default function GiftCardsTab({ settings, onSettings, methods, printSetti
           printSettings={printSettings}
           onClose={() => setDetailId(null)}
           onChanged={load}
+          onEdit={setEditCard}
+        />
+      )}
+      {editCard && (
+        <EditGiftCardModal
+          card={editCard}
+          onClose={() => setEditCard(null)}
+          onSaved={() => {
+            setEditCard(null);
+            load();
+            // التفاصيل المفتوحة تتحدث
+            if (detailId) {
+              const id = detailId;
+              setDetailId(null);
+              setTimeout(() => setDetailId(id));
+            }
+          }}
         />
       )}
     </>
@@ -411,11 +496,75 @@ function SellGiftCardModal({ methods, settings, onClose, onSold }) {
   );
 }
 
-function GiftCardDetailModal({ id, printSettings, onClose, onChanged }) {
+// تعديل الكرت: العميل وتاريخ الانتهاء بس (القيمة مربوطة بسند القبض)
+function EditGiftCardModal({ card, onClose, onSaved }) {
   const t = useTranslations("Rewards");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
-  const can = useCan();
+  const [form] = Form.useForm();
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const v = await form.validateFields();
+    setBusy(true);
+    const res = await updateGiftCardAction({
+      id: card.id,
+      expiresAt: v.expiresAt ?? null,
+      customerId: v.customerId ?? null,
+    });
+    setBusy(false);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    message.success(t("SettingsSaved"));
+    onSaved(res.data);
+  };
+  return (
+    <Modal
+      open
+      centered
+      width={520}
+      title={
+        <span>
+          <EditOutlined style={{ marginInlineEnd: 8 }} />
+          {t("EditCard")} <bdi>{card.code}</bdi>
+        </span>
+      }
+      onCancel={onClose}
+      onOk={save}
+      okText={t("Save")}
+      okButtonProps={{ icon: <SaveOutlined /> }}
+      confirmLoading={busy}
+      destroyOnHidden
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        autoComplete="off"
+        initialValues={{ customerId: card.customerId ?? undefined, expiresAt: card.expiresAt }}
+      >
+        <Row gutter={12}>
+          <Col xs={24} sm={12}>
+            <Form.Item name="customerId" label={t("Customer")} tooltip={t("BuyerCustomerHint")}>
+              <CustomerSearch
+                initial={
+                  card.customerId ? { value: card.customerId, label: card.buyerName ?? "" } : null
+                }
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item name="expiresAt" label={t("ExpiresAt")} tooltip={t("ExpiryEmptyHint")}>
+              <DayPicker allowClear placeholder={t("NoExpiry")} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </Modal>
+  );
+}
+
+function GiftCardDetailModal({ id, printSettings, onClose, onChanged, onEdit }) {
+  const t = useTranslations("Rewards");
+  const tAlerts = useTranslations("Alerts");
+  const locale = useLocale();
   const { amount: money } = useCurrency();
   const [card, setCard] = useState(null);
   const [printing, setPrinting] = useState(false);
@@ -432,14 +581,6 @@ function GiftCardDetailModal({ id, printSettings, onClose, onChanged }) {
       alive = false;
     };
   }, [id, tAlerts, locale]);
-
-  const cancel = async () => {
-    const res = await cancelGiftCardAction(id);
-    if (!res.success) return showActionError(res, tAlerts, locale);
-    message.success(t("GiftCardCancelled"));
-    onChanged();
-    onClose();
-  };
 
   return (
     <Modal
@@ -461,11 +602,16 @@ function GiftCardDetailModal({ id, printSettings, onClose, onChanged }) {
       footer={
         card && (
           <Space wrap>
-            {can("giftCards.cancel") && card.state === "active" && !card.uses.length && (
-              <Popconfirm title={t("CancelCardConfirm")} onConfirm={cancel}>
-                <Button danger>{t("CancelCard")}</Button>
-              </Popconfirm>
-            )}
+            <CardButtons
+              card={card}
+              usesCount={card.uses.length}
+              withText
+              onEdit={onEdit}
+              onDone={() => {
+                onChanged();
+                onClose();
+              }}
+            />
             {card.state === "active" && (
               <Button type="primary" icon={<PrinterOutlined />} onClick={() => setPrinting(true)}>
                 {t("PrintCard")}

@@ -18,7 +18,7 @@ const n = (v) => (v == null ? 0 : Number(v));
 const docNo = (s) => (s?.number != null ? saleDocNo(s.type, s.number, s.docCode) : null);
 
 // الحركات الموجبة (رصيد للعميل) والسالبة (خارج من رصيده)
-export const CASHBACK_KINDS = ["earned", "manual", "refund", "used", "reversed", "expired"];
+export const CASHBACK_KINDS = ["earned", "manual", "refund", "used", "reversed", "deducted", "expired"];
 
 // ------------------------------------------------------------
 // الكاش باك: دفتر الحركات
@@ -42,8 +42,8 @@ function cashbackLedgerSql({ from, to, branchId, customerId }) {
       WHERE c.createdAt BETWEEN ${a} AND ${b} AND c.creditStatus <> 'cancelled'
       UNION ALL
       SELECT u.id, 'u', u.createdAt,
-        CASE u.useKind WHEN 'use' THEN 'used' ELSE 'reversed' END,
-        cr.customerId, COALESCE(s.branchId, cr.branchId), u.saleId, -u.amount, NULL
+        CASE u.useKind WHEN 'use' THEN 'used' WHEN 'adjust' THEN 'deducted' ELSE 'reversed' END,
+        cr.customerId, COALESCE(s.branchId, cr.branchId), u.saleId, -u.amount, u.notes
       FROM cashback_uses u
       JOIN cashback_credits cr ON cr.id = u.creditId
       LEFT JOIN sales s ON s.id = u.saleId

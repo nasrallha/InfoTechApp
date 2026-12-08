@@ -4853,9 +4853,13 @@ model CashbackUse {
   id       Int            @id @default(autoincrement())
   creditId Int
   credit   CashbackCredit @relation(fields: [creditId], references: [id], onDelete: Cascade)
-  saleId   Int
+  // الفاتورة (فاضي في الخصم اليدوي)
+  saleId   Int?
+  // use استخدام | reversal متشال بمرتجع | adjust خصم يدوي
   useKind  String         @default("use") @db.VarChar(10)
   amount   Decimal        @db.Decimal(18, 4)
+  notes       String? @db.VarChar(255)
+  createdById Int?
 
   createdAt DateTime @default(now())
 

@@ -624,7 +624,8 @@ export async function resetData({ keys, resetNumbers }, user) {
 // ------------------------------------------------------------
 async function rebuildRewards(tx) {
   await tx.$executeRaw`
-    DELETE u FROM cashback_uses u LEFT JOIN sales s ON s.id = u.saleId WHERE s.id IS NULL`;
+    DELETE u FROM cashback_uses u LEFT JOIN sales s ON s.id = u.saleId
+    WHERE u.saleId IS NOT NULL AND s.id IS NULL`;
   await tx.$executeRaw`
     DELETE c FROM cashback_credits c LEFT JOIN sales s ON s.id = c.saleId
     WHERE c.creditKind IN ('sale', 'refund') AND s.id IS NULL`;

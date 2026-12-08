@@ -139,14 +139,23 @@ export async function cashbackBalance(customerId, db = prisma) {
 }
 
 // الصرف من الرصيد بالأقدم انتهاءً (اللي مالوش انتهاء في الآخر)
-async function takeFromCredits(tx, customerId, saleId, amount, useKind, preferId = null) {
+// extra: بيانات زيادة على الحركة (الخصم اليدوي: السبب ومين عمله)
+export async function takeFromCredits(tx, customerId, saleId, amount, useKind, preferId = null, extra = {}) {
   let left = round(amount, 2);
   if (left <= 0) return 0;
   const credits = await tx.cashbackCredit.findMany({
     where:
       useKind === "use"
         ? availableWhere(customerId)
-        : { customerId, creditStatus: "active", remaining: { gt: 0 } },
+        : useKind === "adjust"
+          ? // الخصم اليدوي: من الرصيد اللي لسه ساري (المتاح وقيد التفعيل)
+            {
+              customerId,
+              creditStatus: "active",
+              remaining: { gt: 0 },
+              OR: [{ expiresAt: null }, { expiresAt: { gte: dayToDbDate(today()) } }],
+            }
+          : { customerId, creditStatus: "active", remaining: { gt: 0 } },
     orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
     select: { id: true, remaining: true, expiresAt: true },
   });
@@ -166,7 +175,7 @@ async function takeFromCredits(tx, customerId, saleId, amount, useKind, preferId
     });
     if (!count) throw new AppError("CashbackChanged");
     await tx.cashbackUse.create({
-      data: { creditId: c.id, saleId, useKind, amount: take },
+      data: { creditId: c.id, saleId, useKind, amount: take, ...extra },
     });
     left = round(left - take, 2);
   }
