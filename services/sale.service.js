@@ -614,6 +614,8 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
         netAmount: cashbackNet(lines, rewards.noCashbackIds, decimals),
         totalAmount: totals.total,
         paidAmount: paid,
+        // فترة الاكتساب بتتحسب بيوم الفاتورة
+        day: dayOf(date),
       })
     : 0;
   // المعاينة (previewSaleTotals): لسه مفيش دفع، فالآجل ما يتفحصش

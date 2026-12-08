@@ -34,6 +34,8 @@ export async function getRewardSettings(db = prisma) {
       cashbackActivationDays: true,
       cashbackExpiryDays: true,
       cashbackMaxUsePercent: true,
+      cashbackFrom: true,
+      cashbackTo: true,
       giftCardMonths: true,
       giftCardValidityUnit: true,
     },
@@ -45,6 +47,9 @@ export async function getRewardSettings(db = prisma) {
       activationDays: s?.cashbackActivationDays ?? 0,
       expiryDays: s?.cashbackExpiryDays ?? 0,
       maxUsePercent: s?.cashbackMaxUsePercent == null ? 100 : n(s.cashbackMaxUsePercent),
+      // فترة الاكتساب (يوم YYYY-MM-DD أو null = مفتوح)
+      from: s?.cashbackFrom ? dbDateToDay(s.cashbackFrom) : null,
+      to: s?.cashbackTo ? dbDateToDay(s.cashbackTo) : null,
     },
     // validity: المدة (0 = مابينتهيش)، unit: day | month
     giftCards: {
@@ -62,6 +67,8 @@ export async function saveCashbackSettings(d) {
     cashbackActivationDays: d.activationDays,
     cashbackExpiryDays: d.expiryDays,
     cashbackMaxUsePercent: d.maxUsePercent,
+    cashbackFrom: d.from ? dayToDbDate(d.from) : null,
+    cashbackTo: d.to ? dayToDbDate(d.to) : null,
   };
   await prisma.systemSettings.upsert({
     where: { id: 1 },
@@ -192,9 +199,15 @@ export function cashbackNet(lines, noCashbackIds = [], decimals = 2) {
   );
 }
 
-// netAmount: صافي الأصناف اللي بتكسب (من غير الباقات)
-export function cashbackEarnedFor(cb, { customerId, netAmount, totalAmount, paidAmount }) {
+// الفاتورة في فترة الاكتساب؟ (day: يوم الفاتورة)
+export function cashbackInPeriod(cb, day) {
+  return !(cb.from && day < cb.from) && !(cb.to && day > cb.to);
+}
+
+// netAmount: صافي الأصناف اللي بتكسب (من غير الباقات)، day: يوم الفاتورة
+export function cashbackEarnedFor(cb, { customerId, netAmount, totalAmount, paidAmount, day }) {
   if (!customerId || !(cb.percent > 0)) return 0;
+  if (!cashbackInPeriod(cb, day ?? today())) return 0;
   if (netAmount <= 0 || netAmount + EPS < cb.minInvoice) return 0;
   const paidRatio = totalAmount > 0 ? Math.min(1, paidAmount / totalAmount) : 0;
   return round((netAmount * paidRatio * cb.percent) / 100, 2);

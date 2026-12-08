@@ -30,7 +30,8 @@ import { showActionError } from "@/components/common/actionError";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCan } from "@/components/auth/AuthProvider";
 import { Link } from "@/i18n/routing";
-import { formatDateTime, formatDay } from "@/lib/dates";
+import { formatDateTime, formatDay, today } from "@/lib/dates";
+import DayPicker from "@/components/common/DayPicker";
 import { C } from "@/lib/theme";
 import {
   addManualCreditAction,
@@ -239,6 +240,8 @@ function CashbackSettingsCard({ settings, onSaved, canManage }) {
       activationDays: v.activationDays ?? 0,
       expiryDays: v.expiryDays ?? 0,
       maxUsePercent: v.maxUsePercent ?? 100,
+      from: v.from ?? null,
+      to: v.to ?? null,
     });
     setBusy(false);
     if (!res.success) return showActionError(res, tAlerts, locale);
@@ -252,10 +255,25 @@ function CashbackSettingsCard({ settings, onSaved, canManage }) {
       </Form.Item>
     </Col>
   );
+  // حالة فترة الاكتساب (من الإعدادات المحفوظة)
+  const day = today();
+  const period =
+    !(settings.percent > 0)
+      ? null
+      : settings.to && day > settings.to
+        ? { color: "red", text: t("CashbackPeriodEnded", { day: formatDay(settings.to) }) }
+        : settings.from && day < settings.from
+          ? { color: "gold", text: t("CashbackPeriodStarts", { day: formatDay(settings.from) }) }
+          : { color: "green", text: t("CashbackPeriodRunning") };
   return (
     <Card
       size="small"
-      title={t("CashbackSettings")}
+      title={
+        <Space wrap>
+          {t("CashbackSettings")}
+          {period && <Tag color={period.color}>{period.text}</Tag>}
+        </Space>
+      }
       extra={
         canManage && (
           <Button type="primary" icon={<SaveOutlined />} loading={busy} onClick={save}>
@@ -275,6 +293,17 @@ function CashbackSettingsCard({ settings, onSaved, canManage }) {
             max: 100,
             suffix: "%",
           })}
+          {/* فترة الاكتساب: فاضية = شغال على طول */}
+          <Col xs={24} sm={12} md={8} lg={4}>
+            <Form.Item name="from" label={t("CashbackFrom")} tooltip={t("CashbackPeriodHint")}>
+              <DayPicker allowClear disabled={!canManage} placeholder={t("OpenPeriod")} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={4}>
+            <Form.Item name="to" label={t("CashbackTo")} tooltip={t("CashbackPeriodHint")}>
+              <DayPicker allowClear disabled={!canManage} placeholder={t("OpenPeriod")} />
+            </Form.Item>
+          </Col>
         </Row>
       </Form>
     </Card>

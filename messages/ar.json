@@ -6607,6 +6607,13 @@
     "CancelUsageConfirm": "إلغاء إيصال الاستهلاك وإرجاع الرصيد إلى الباقة؟"
   },
   "Rewards": {
+    "CashbackFrom": "يبدأ من تاريخ",
+    "CashbackTo": "ينتهي في تاريخ",
+    "OpenPeriod": "مفتوح",
+    "CashbackPeriodHint": "الفواتير داخل هذه الفترة فقط تكسب كاش باك (اتركها فارغة ليعمل دائمًا). الرصيد المكتسب سابقًا يظل قابلًا للاستخدام حتى انتهاء صلاحيته",
+    "CashbackPeriodRunning": "يعمل الآن",
+    "CashbackPeriodEnded": "متوقف: انتهت الفترة في {day}",
+    "CashbackPeriodStarts": "لم يبدأ: يبدأ في {day}",
     "GiftCodeScanned": "هذا كود كرت هدية وليس صنفًا؛ استخدمه في الدفع بكرت هدية",
     "Move_deducted": "خصم يدوي",
     "UseKind_adjust": "خصم يدوي",

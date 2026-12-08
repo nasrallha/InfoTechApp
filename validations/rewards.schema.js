@@ -39,6 +39,12 @@ export const cashbackSettingsSchema = z.object({
   activationDays: days,
   expiryDays: days,
   maxUsePercent: percent,
+  // فترة الاكتساب (فاضي = مفتوح)
+  from: dayField.nullish(),
+  to: dayField.nullish(),
+}).refine((d) => !d.from || !d.to || d.from <= d.to, {
+  message: "EndBeforeStart",
+  path: ["to"],
 });
 
 export const manualCreditSchema = z.object({

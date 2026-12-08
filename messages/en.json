@@ -6607,6 +6607,13 @@
     "CancelUsageConfirm": "Cancel the consumption receipt and return the balance to the plan?"
   },
   "Rewards": {
+    "CashbackFrom": "Starts on",
+    "CashbackTo": "Ends on",
+    "OpenPeriod": "Open",
+    "CashbackPeriodHint": "Only invoices within this period earn cashback (leave empty to always run). Previously earned balance stays usable until it expires",
+    "CashbackPeriodRunning": "Running now",
+    "CashbackPeriodEnded": "Stopped: the period ended on {day}",
+    "CashbackPeriodStarts": "Not started: starts on {day}",
     "GiftCodeScanned": "This is a gift card code, not an item; use it to pay by gift card",
     "Move_deducted": "Manual deduction",
     "UseKind_adjust": "Manual deduction",

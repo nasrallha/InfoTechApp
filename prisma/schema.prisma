@@ -1033,6 +1033,9 @@ model SystemSettings {
   cashbackActivationDays Int     @default(0)
   cashbackExpiryDays     Int     @default(0)
   cashbackMaxUsePercent  Decimal @default(100) @db.Decimal(8, 4)
+  // فترة الاكتساب (فاضي = مفتوح): برا الفترة الفواتير مابتكسبش، والرصيد القديم بيتصرف عادي
+  cashbackFrom           DateTime? @db.Date
+  cashbackTo             DateTime? @db.Date
   // كروت الهدايا (وحدة giftCards): مدة صلاحية الكرت (0 = مابينتهيش) ووحدتها day | month
   giftCardMonths       Int    @default(12)
   giftCardValidityUnit String @default("month") @db.VarChar(5)
