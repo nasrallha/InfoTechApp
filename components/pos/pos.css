@@ -644,6 +644,10 @@
 .pos-side__sum .pos-sum__grand {
   font-size: 30px;
 }
+/* الإجمالي فوق، وطرق الدفع والأزرار تحت (المسافة الفاضية بينهم) */
+.pos-side__sum {
+  margin-bottom: auto;
+}
 /* أزرار الدفع: كبيرة وواضحة للتاتش */
 .scan-pay {
   display: grid;
