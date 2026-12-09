@@ -62,6 +62,7 @@ import { useSaveKey } from "@/components/common/useSaveKey";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCan } from "@/components/auth/AuthProvider";
 import ProductPicker from "@/components/purchases/ProductPicker";
+import usePosZoom from "./usePosZoom";
 import useGiftCodeCheck from "@/components/rewards/useGiftCodeCheck";
 import DiscountInput from "@/components/purchases/DiscountInput";
 import PrintDocument from "@/components/printing/PrintDocument";
@@ -209,6 +210,8 @@ export default function PosScreen({
   const tB = useTranslations("Bookings");
   // رصيد فرعك مش كفاية ← تنبيه بالفروع اللي فيها الصنف
   const stockElsewhere = useStockElsewhere();
+  // الشاشات الصغيرة: زوم أوتوماتيك (زي زوم المتصفح) عشان كل الأزرار تبان
+  usePosZoom();
   const tAlerts = useTranslations("Alerts");
   const tSerial = useTranslations("Serials");
   const warnExpiry = useExpiryWarning();
