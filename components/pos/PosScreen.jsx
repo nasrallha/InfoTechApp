@@ -1628,21 +1628,14 @@ export default function PosScreen({
 
         {/* ============ الأصناف السريعة: شريط تحت بعرض الشاشة (كل شاشات الكاشير) ============ */}
         <div className="pos-quick-bar">
-          <QuickTitle onEdit={() => setQuickEdit(true)} />
-          {quickShown.length > 0 ? (
+          {/* مفيش أصناف: زرار الإضافة جنب العنوان في نفس السطر (مايخدش مساحة) */}
+          <QuickTitle onEdit={() => setQuickEdit(true)} empty={!quickShown.length} />
+          {quickShown.length > 0 && (
             <QuickTiles
               items={quickShown}
               onPick={pickQuick}
               priceOf={quickPriceOf}
             />
-          ) : (
-            <Button
-              size="large"
-              icon={<PlusOutlined />}
-              onClick={() => setQuickEdit(true)}
-            >
-              {t("AddQuickItems")}
-            </Button>
           )}
         </div>
       </div>
@@ -2101,14 +2094,19 @@ function QuickTiles({ items, onPick, priceOf }) {
 }
 
 // عنوان «أصناف سريعة» + زرار التعديل (الكاشير بيضيف ويشيل بنفسه)
-function QuickTitle({ onEdit }) {
+// empty: مفيش أصناف ← زرار «إضافة أصناف سريعة» بدل «تعديل»
+function QuickTitle({ onEdit, empty = false }) {
   const t = useTranslations("Pos");
   return (
     <div className="pos-quick-title pos-quick-title--edit">
       <span>{t("QuickItems")}</span>
       {onEdit && (
-        <Button size="small" icon={<EditOutlined />} onClick={onEdit}>
-          {t("EditQuickItems")}
+        <Button
+          size="small"
+          icon={empty ? <PlusOutlined /> : <EditOutlined />}
+          onClick={onEdit}
+        >
+          {t(empty ? "AddQuickItems" : "EditQuickItems")}
         </Button>
       )}
     </div>

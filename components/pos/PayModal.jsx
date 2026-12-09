@@ -20,6 +20,7 @@ import { useCurrency } from "@/components/common/CurrencyProvider";
 import { C } from "@/lib/theme";
 import { showActionError } from "@/components/common/actionError";
 import { giftCardLookupAction } from "@/actions/rewards.actions";
+import useScanDetect from "@/components/common/useScanDetect";
 
 const ICON = {
   cash: <DollarOutlined />,
@@ -117,6 +118,8 @@ export default function PayModal({
     // كرت تاني لو الرصيد ماكفاش
     if (left > 0) setTimeout(() => giftRef.current?.focus(), 0);
   };
+  // القارئ من غير Enter
+  const giftScan = useScanDetect((c) => addGift(c));
   // Enter في "المستلم من العميل": لو اللي اتكتب كود كرت (12 رقم من الماسح) ← دفع بالكرت مش مبلغ
   const tenderedEnter = (e) => {
     const digits = String(e.target.value ?? "").split(".")[0].replace(/\D/g, "");
@@ -281,8 +284,14 @@ export default function PayModal({
                 prefix={<GiftOutlined />}
                 placeholder={tRw("GiftCardCode")}
                 value={giftCode}
-                onChange={(e) => setGiftCode(e.target.value)}
-                onPressEnter={() => addGift()}
+                onChange={(e) => {
+                  setGiftCode(e.target.value);
+                  giftScan.track(e.target.value);
+                }}
+                onPressEnter={() => {
+                  giftScan.cancel();
+                  addGift();
+                }}
               />
               <Button loading={giftBusy} onClick={() => addGift()}>
                 {tRw("PayByGiftCard")}

@@ -10,6 +10,7 @@ import { useCurrency } from "@/components/common/CurrencyProvider";
 import { giftCardLookupAction } from "@/actions/rewards.actions";
 import { round } from "@/lib/invoice-calc";
 import { C } from "@/lib/theme";
+import useScanDetect from "@/components/common/useScanDetect";
 
 // ============================================================
 // الدفع بكروت الهدايا في الفاتورة (وحدة giftCards)
@@ -23,6 +24,8 @@ export default function GiftCardsPay({ value, onChange, due }) {
   const { amount: money, decimals } = useCurrency();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  // القارئ من غير Enter
+  const scan = useScanDetect(() => add());
 
   const add = async () => {
     const c = code.trim();
@@ -70,8 +73,14 @@ export default function GiftCardsPay({ value, onChange, due }) {
           prefix={<GiftOutlined />}
           placeholder={t("GiftCardCode")}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onPressEnter={add}
+          onChange={(e) => {
+            setCode(e.target.value);
+            scan.track(e.target.value);
+          }}
+          onPressEnter={() => {
+            scan.cancel();
+            add();
+          }}
         />
         <Button loading={busy} onClick={add}>
           {t("PayByGiftCard")}

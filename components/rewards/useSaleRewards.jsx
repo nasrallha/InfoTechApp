@@ -12,6 +12,7 @@ import { formatDay } from "@/lib/dates";
 import { round } from "@/lib/invoice-calc";
 import { C } from "@/lib/theme";
 import "./rewards.css";
+import useScanDetect from "@/components/common/useScanDetect";
 
 // ============================================================
 // الكوبون والكاش باك في الكاشير / الفاتورة (وحدات coupons / cashback)
@@ -171,6 +172,8 @@ export function RewardsModal({ rewards, customerId, cashbackMax }) {
   const locale = useLocale();
   const { amount: money, decimals, symbol } = useCurrency();
   const [code, setCode] = useState("");
+  // القارئ من غير Enter
+  const scan = useScanDetect(() => apply());
   const [checking, setChecking] = useState(false);
   const nm = (x) => (locale === "ar" ? x.arName : x.enName);
 
@@ -233,8 +236,14 @@ export function RewardsModal({ rewards, customerId, cashbackMax }) {
                 autoComplete="off"
                 placeholder={t("CouponCode")}
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                onPressEnter={apply}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  scan.track(e.target.value);
+                }}
+                onPressEnter={() => {
+                  scan.cancel();
+                  apply();
+                }}
                 style={{ textTransform: "uppercase" }}
               />
               <Button type="primary" loading={checking} onClick={apply}>

@@ -22,6 +22,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { useModule, useModuleSettings } from "@/components/auth/AuthProvider";
 import { C } from "@/lib/theme";
+import useScanDetect from "@/components/common/useScanDetect";
 
 // ============================================================
 // الأرقام التسلسلية والضمان لسطر في فاتورة البيع أو الكاشير (وحدة serials)
@@ -143,6 +144,12 @@ function SerialsModal({
   const ref1 = useRef(null);
   const ref2 = useRef(null);
   const seq = useRef(rows.length);
+  // القارئ من غير Enter: الأول ← التاني (لو فيه رقمين) أو إضافة
+  const scan1 = useScanDetect((v) => {
+    if (two && !v2.trim() && v) ref2.current?.focus();
+    else add();
+  });
+  const scan2 = useScanDetect(() => add());
   const wholePieces = Number.isInteger(pieces);
 
   const exists = (v) =>
@@ -237,10 +244,14 @@ function SerialsModal({
               autoFocus
               value={v1}
               placeholder={label1}
-              onChange={(e) => setV1(e.target.value)}
+              onChange={(e) => {
+                setV1(e.target.value);
+                scan1.track(e.target.value);
+              }}
               onPressEnter={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                scan1.cancel();
                 if (two && !v2.trim() && v1.trim()) ref2.current?.focus();
                 else add();
               }}
@@ -250,10 +261,14 @@ function SerialsModal({
                 ref={ref2}
                 value={v2}
                 placeholder={label2}
-                onChange={(e) => setV2(e.target.value)}
+                onChange={(e) => {
+                  setV2(e.target.value);
+                  scan2.track(e.target.value);
+                }}
                 onPressEnter={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  scan2.cancel();
                   add();
                 }}
               />

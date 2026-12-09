@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { searchPurchaseProductsAction } from "@/actions/purchase.actions";
 import { C } from "@/lib/theme";
 import { actionErrorText } from "@/components/common/actionError";
+import useScanDetect from "@/components/common/useScanDetect";
 
 // ============================================================
 // إضافة صنف للفاتورة: بالكتابة (اسم أو كود) أو بالماسح (باركود + Enter)
@@ -127,6 +128,8 @@ export default function ProductPicker({
     }
     if (e.key !== "Enter") return;
     e.preventDefault();
+    // القارئ بعت Enter: التشغيل التلقائي يتلغي (مايتضافش مرتين)
+    scan.cancel();
 
     // اختيار من القائمة بالأسهم
     if (open && active >= 0 && results[active]) {
@@ -134,8 +137,11 @@ export default function ProductPicker({
       return;
     }
 
-    // الماسح: بحث فوري بالنص كاملاً
-    const q = text.trim();
+    runCode(text.trim());
+  };
+
+  // الماسح (Enter أو تلقائي من غير Enter): بحث فوري بالنص كاملاً
+  const runCode = async (q) => {
     if (!q) return;
     const data = await search(q);
     if (!data) return;
@@ -157,6 +163,8 @@ export default function ProductPicker({
     setOpen(true);
     setActive(0);
   };
+  // القارئ من غير Enter: الكود بيتضاف لوحده أول ما المسح يخلص
+  const scan = useScanDetect(runCode);
 
   const closeMissing = () => {
     setMissing(null);
@@ -180,6 +188,7 @@ export default function ProductPicker({
         onChange={(e) => {
           setText(e.target.value);
           setActive(-1);
+          scan.track(e.target.value);
         }}
         onFocus={() => results.length && setOpen(true)}
         onKeyDown={onKeyDown}

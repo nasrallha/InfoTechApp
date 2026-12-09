@@ -36,6 +36,7 @@ import { formatDay } from "@/lib/dates";
 import "./printing.css";
 import "@/components/common/table.css";
 import { actionErrorText } from "@/components/common/actionError";
+import useScanDetect from "@/components/common/useScanDetect";
 
 // أقصى عدد ملصقات في طباعة واحدة (حماية للمتصفح)
 const MAX_LABELS = 2000;
@@ -162,8 +163,11 @@ export default function BarcodePrintView({
   };
 
   // بحث أثناء الكتابة (بعد توقف 300ms)
+  // القارئ من غير Enter
+  const scan = useScanDetect(() => onEnter());
   const onSearch = (value) => {
     setSearch(value);
+    scan.track(value);
     clearTimeout(timer.current);
     if (!value.trim()) return setOptions([]);
 
@@ -451,7 +455,10 @@ export default function BarcodePrintView({
             autoFocus
             prefix={<ScanOutlined className="text-slate-400" />}
             placeholder={t("SearchPlaceholder")}
-            onPressEnter={onEnter}
+            onPressEnter={() => {
+              scan.cancel();
+              onEnter();
+            }}
             suffix={
               searching ? (
                 <span className="text-xs text-slate-400">...</span>
