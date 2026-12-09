@@ -579,6 +579,8 @@ export default function SaleForm({
         : { type: "amount", value: 0 },
     );
     setPayments(null);
+    // المؤشر يرجع لخانة الباركود
+    window.dispatchEvent(new Event("product-picker:focus"));
   };
 
   // بعد الحفظ: الشاشة ترجع فاضية (لو المستخدم فتح "جديد" تاني يلاقيها جاهزة)
@@ -591,6 +593,8 @@ export default function SaleForm({
     setDiscount({ type: "amount", value: 0 });
     setPayments(null);
     setSaving(null);
+    // الفاتورة اللي بعدها: المؤشر في خانة الباركود
+    window.dispatchEvent(new Event("product-picker:focus"));
   };
 
   const save = async (how) => {
@@ -1313,6 +1317,7 @@ export default function SaleForm({
         <div className="pur-add-bar">
           <div className="pur-add-bar__search">
             <ProductPicker
+              autoFocus
               onAdd={addProduct}
               searchAction={searchSaleProductsAction}
               onUnknownCode={giftCodeCheck}

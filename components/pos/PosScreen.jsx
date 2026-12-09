@@ -745,6 +745,17 @@ export default function PosScreen({
     return readyToPay();
   };
 
+  // F8: نقدي بالإجمالي كله ← إتمام وطباعة على طول (من غير خانة المستلم)
+  const cashNow = () => {
+    if (paying || !shift) return;
+    // صرف من الباقة أو طلبات المغسلة المحمّلة: نفس مسار F9
+    if (consumeOnly || !items.length) return openPay();
+    const cash = methods.find((m) => m.type === "cash" && !m.requiresReference);
+    if (!cash) return openPay();
+    if (!readyDirect()) return;
+    pay({ payments: [{ paymentMethodId: cash.id, amount: totals.total }] });
+  };
+
   const openPay = async () => {
     if (!readyToPay()) return;
     // الطلب كله من الباقة: صرف على طول
@@ -885,6 +896,8 @@ export default function PosScreen({
         printSale(full.data, salePaper, { newSale: true });
       }
     }
+    // بعد الطباعة: المؤشر يرجع لخانة الباركود للفاتورة اللي بعدها
+    focusSearch();
   };
 
   // سطور الصرف من الباقة (الكاشير العادي)
@@ -948,6 +961,9 @@ export default function PosScreen({
       } else if (e.key === "F10" && lp.canSaveOrder) {
         e.preventDefault();
         lp.saveOrder(clearCart);
+      } else if (e.key === "F8") {
+        e.preventDefault();
+        cashNow();
       } else if (e.key === "F9") {
         e.preventDefault();
         openPay();
@@ -1260,6 +1276,7 @@ export default function PosScreen({
               <>
             <div className="pos-search">
               <ProductPicker
+                autoFocus
                 onAdd={addFromPicker}
                 searchAction={searchSaleProductsAction}
                 onUnknownCode={giftCodeCheck}

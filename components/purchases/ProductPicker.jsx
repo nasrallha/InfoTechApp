@@ -21,6 +21,8 @@ import useScanDetect from "@/components/common/useScanDetect";
 //   onResults(ids) ← الشاشة تجيب الرصيد، وstock = { [productId]: الكمية بالأساسية }
 // onUnknownCode (اختياري - البيع): كود مالوش صنف ← async(code) ترجع true لو الشاشة تعاملت
 //   معاه (كود كرت هدية: رسالة بدل "الصنف مش موجود")
+// autoFocus (البيع والكاشير): المؤشر في الخانة أول ما الشاشة تفتح، ولما الصفحة ترجع
+//   (بعد نافذة الطباعة)، ولما الشاشة تبعت حدث "product-picker:focus" (بعد حفظ الفاتورة)
 export default function ProductPicker({
   onAdd,
   disabled,
@@ -28,6 +30,7 @@ export default function ProductPicker({
   stock = null,
   onResults,
   onUnknownCode,
+  autoFocus = false,
 }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState([]);
@@ -180,6 +183,24 @@ export default function ProductPicker({
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
+
+  // المؤشر في خانة الباركود على طول (الماسح يشتغل من غير ما يدوس على الخانة)
+  useEffect(() => {
+    if (!autoFocus) return;
+    const focus = () => setTimeout(() => inputRef.current?.focus(), 30);
+    focus();
+    // رجوع للصفحة (بعد نافذة الطباعة مثلاً) والمؤشر مش في أي خانة ← الباركود
+    const onWinFocus = () => {
+      const a = document.activeElement;
+      if (!a || a === document.body) focus();
+    };
+    window.addEventListener("focus", onWinFocus);
+    window.addEventListener("product-picker:focus", focus);
+    return () => {
+      window.removeEventListener("focus", onWinFocus);
+      window.removeEventListener("product-picker:focus", focus);
+    };
+  }, [autoFocus]);
 
   const closeMissing = () => {
     setMissing(null);
