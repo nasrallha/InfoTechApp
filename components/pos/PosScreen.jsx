@@ -1337,8 +1337,6 @@ export default function PosScreen({
                   });
                 const factor =
                   l.units.find((u) => u.unit.id === l.unitId)?.factor ?? 1;
-                const short =
-                  l.stock != null && l.qty * factor > l.stock + 1e-9;
                 // الوحدة متقبلش كسور (حبة) والكمية فيها كسر
                 const qtyBad = lineQtyProblem(l);
                 return (
@@ -1379,11 +1377,6 @@ export default function PosScreen({
                             className="ms-1"
                           >
                             {nameOf(l.promo)}
-                          </Tag>
-                        )}
-                        {short && (
-                          <Tag color="red" className="ms-1">
-                            {t("Stock")} {Number(l.stock.toFixed(3))}
                           </Tag>
                         )}
                         {qtyBad && (
@@ -1442,9 +1435,9 @@ export default function PosScreen({
                           }
                         />
                       </span>
-                      {/* الوحدة بعرض ثابت (اختيار أو اسم) عشان السطور تتساوى */}
-                      <span className="pos-line__unit">
-                        {l.units.length > 1 ? (
+                      {/* الوحدة: اختيار لو الصنف ليه أكتر من وحدة بس (الوحدة الواحدة مابتظهرش) */}
+                      {l.units.length > 1 && (
+                        <span className="pos-line__unit">
                           <Select
                             size="small"
                             style={{ width: "100%" }}
@@ -1455,10 +1448,8 @@ export default function PosScreen({
                               label: nameOf(u.unit),
                             }))}
                           />
-                        ) : (
-                          <Tag>{nameOf(l.units[0].unit)}</Tag>
-                        )}
-                      </span>
+                        </span>
+                      )}
                       {pp.lineButton(l, togglePlan)}
                       {perms.changePrice && !l.plan && (
                         <ScanSafeNumber
@@ -1489,10 +1480,9 @@ export default function PosScreen({
                         <Button
                           className="pos-line__delete"
                           icon={<DeleteOutlined />}
+                          aria-label={t("RemoveItem")}
                           onClick={() => removeLine(l.key)}
-                        >
-                          {t("Remove")}
-                        </Button>
+                        />
                       </Tooltip>
                     </div>
                   </div>

@@ -1205,3 +1205,51 @@
     margin-bottom: 4px;
   }
 }
+
+/* ============================================================
+   سطر السلة مضغوط (كل الشاشات): أزرار الكمية أصغر، الحذف أيقونة بس،
+   خط وحشو أقل - عشان السلة تشيل سطور أكتر
+   ============================================================ */
+.pos-line {
+  padding: 5px 8px;
+  margin-bottom: 4px;
+}
+.pos-qty {
+  gap: 4px;
+}
+.pos-qty .ant-btn {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+}
+.pos-qty .ant-btn .anticon {
+  font-size: 14px;
+}
+.pos-qty .ant-input-number {
+  width: 56px;
+  height: 32px;
+  border-radius: 8px;
+  border-width: 1px;
+}
+.pos-qty .ant-input-number-input {
+  font-size: 15px;
+}
+.pos-body.is-scan .pos-line__controls .pos-line__delete,
+.pos-line__delete {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+}
+.pos-body.is-scan .pos-line__name {
+  font-size: 15px;
+}
+.pos-body.is-scan .pos-line__meta {
+  font-size: 12px;
+}
+.pos-body.is-scan .pos-line__total {
+  font-size: 16px;
+  min-width: 80px;
+}
+.pos-body.is-scan .pos-line__controls {
+  gap: 6px;
+}
