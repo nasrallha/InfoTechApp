@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { stockElsewhereAction } from "@/actions/inventory.actions";
+import { useModuleSettings } from "@/components/auth/AuthProvider";
 
 // ============================================================
 // البيع: الصنف رصيده في فرعك مش كفاية ← تنبيه بالفروع / المستودعات اللي فيها
@@ -11,16 +12,19 @@ import { stockElsewhereAction } from "@/actions/inventory.actions";
 // عشان تقول للعميل يروح ياخده منين
 // - مرة واحدة لكل صنف في نفس الفاتورة (reset بعد ما الفاتورة تخلص)
 // - الخدمات مالهاش رصيد
+// - البيع بالسالب مسموح (إعدادات النظام): مفيش تنبيه
 // ============================================================
 export function useStockElsewhere() {
   const t = useTranslations("Sales");
   const locale = useLocale();
   const nm = (x) => (locale === "ar" ? x.arName : x.enName);
   const shown = useRef(new Set());
+  const { allowNegativeStock } = useModuleSettings();
 
   // product: صنف البيع (stock = رصيده في فرعك بالوحدة الأساسية)
   // neededBase: الكمية المطلوبة في الفاتورة كلها بالوحدة الأساسية
   const check = async (product, neededBase) => {
+    if (allowNegativeStock) return;
     if (!product || product.isService || product.stock == null) return;
     if (neededBase <= Number(product.stock) + 1e-9) return;
     if (shown.current.has(product.id)) return;
