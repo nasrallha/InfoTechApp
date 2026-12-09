@@ -59,26 +59,6 @@ export default function ProductPicker({
     return res.data;
   };
 
-  // بحث أثناء الكتابة (بعد توقف قصير)
-  useEffect(() => {
-    const q = text.trim();
-    if (!q) {
-      requestId.current++;
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      const data = await search(q);
-      if (data) {
-        setResults(data);
-        setOpen(true);
-        onResults?.(data.map((p) => p.id));
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
 
   // إغلاق القائمة عند الضغط خارجها
   useEffect(() => {
@@ -165,6 +145,34 @@ export default function ProductPicker({
   };
   // القارئ من غير Enter: الكود بيتضاف لوحده أول ما المسح يخلص
   const scan = useScanDetect(runCode);
+
+  // بحث أثناء الكتابة (بعد توقف قصير)
+  useEffect(() => {
+    const q = text.trim();
+    if (!q) {
+      requestId.current++;
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const data = await search(q);
+      if (data) {
+        // باركود مطابق بالظبط (وحدة واحدة) ← يتضاف لوحده من غير Enter
+        // (أي قارئ مهما كانت سرعته، أو باركود اتكتب كامل)
+        const exact = data.filter((p) => p.exactUnitId);
+        if (exact.length === 1 && q.length >= 4 && !/\s/.test(q)) {
+          scan.cancel();
+          return add(exact[0], exact[0].exactUnitId);
+        }
+        setResults(data);
+        setOpen(true);
+        onResults?.(data.map((p) => p.id));
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
 
   const closeMissing = () => {
     setMissing(null);
