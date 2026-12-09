@@ -2579,6 +2579,7 @@
     "StartStockHint": "Quantity on hand in this unit at go-live (10 cartons). Added to the product opening stock"
   },
   "Pos": {
+    "AddProduct": "Add item",
     "LeaveDrawer": "Leave session",
     "JoinedTo": "Joined {cashier}'s session",
     "PrintThermal": "Receipt {size}",

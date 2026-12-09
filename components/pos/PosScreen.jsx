@@ -18,6 +18,7 @@ import {
   ArrowRightOutlined,
   InboxOutlined,
   CalendarOutlined,
+  AppstoreAddOutlined,
   ClearOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -1045,6 +1046,16 @@ export default function PosScreen({
       {t("Clear")}
     </Button>
   );
+  // إضافة صنف جديد بسرعة (صنف مش موجود): شاشة الإضافة في تاب جديد والسلة فاضلة زي ما هي
+  // بعد الحفظ: ارجع للكاشير وامسح الصنف (البحث بيجيب الجديد على طول)
+  const addProductButton = can("products.create") && (
+    <Button
+      icon={<AppstoreAddOutlined />}
+      onClick={() => window.open(`/${locale}/products/addproduct`, "_blank")}
+    >
+      {t("AddProduct")}
+    </Button>
+  );
   const actionButtons = (
     <>
               <Button
@@ -1070,6 +1081,7 @@ export default function PosScreen({
               </Button>
               <RewardsButton rewards={rewards} disabled={!items.length || lp.on} />
       {!saveRow && clearButton}
+      {addProductButton}
       {!lp.on && !rp.on && <PosFreeLine onAdd={addFreeLine} />}
     </>
   );
