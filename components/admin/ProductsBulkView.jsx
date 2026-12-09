@@ -239,7 +239,7 @@ export default function ProductsBulkView({
                   <Form.Item label={t("OpeningQty")} tooltip={t("OpeningHint")}>
                     <InputNumber
                       min={0}
-                      max={1_000_000}
+                      max={1_000_000_000}
                       precision={3}
                       value={opening.qty}
                       onChange={(v) => setOpening((s) => ({ ...s, qty: v }))}

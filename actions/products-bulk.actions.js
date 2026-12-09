@@ -44,7 +44,7 @@ const openingSchema = z.object({
   qty: z
     .number({ error: "RequiredField" })
     .min(0, "MustBePositive")
-    .max(1_000_000, "ValueOutOfRange")
+    .max(1_000_000_000, "ValueOutOfRange")
     .refine(
       (v) => Math.abs(Math.round(v * 1000) - v * 1000) < 1e-6,
       "QtyDecimals",
