@@ -24,9 +24,16 @@ async function AddProductContent() {
   ]);
 
   // الصنف الجديد يأخذ نسبة الضريبة ووضع السعر من الإعدادات العامة
+  // + الوحدة «حبة» (أو أول وحدة) وأول قسم موجود: جاهزين عشان الإضافة تبقى أسرع
+  const piece =
+    units.find((u) => ["حبة", "حبه"].includes(u.arName?.trim())) ??
+    units.find((u) => /^(piece|pcs|pc)$/i.test(u.enName?.trim() ?? "")) ??
+    units[0];
   const defaults = {
     taxRate: settings.taxRate,
     priceIncludesTax: settings.productPriceIncludesTax,
+    baseUnitId: piece?.id,
+    categoryId: categories[0]?.id,
   };
 
   return (

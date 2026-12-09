@@ -221,8 +221,9 @@ const ProductForm = ({
         code: "",
         arName: "",
         enName: "",
-        categoryId: undefined,
-        baseUnitId: undefined,
+        // الافتراضي: أول قسم والوحدة «حبة» (من صفحة الإضافة)
+        categoryId: defaults?.categoryId,
+        baseUnitId: defaults?.baseUnitId,
         cost: 0,
         price: 0,
         wholesalePrice: 0,
