@@ -120,6 +120,17 @@ export default function ProductPicker({
     runCode(text.trim());
   };
 
+  // كود مالوش صنف: كرت هدية (رسالة) أو رسالة «الصنف غير موجود» الكبيرة + صوت
+  const notFound = async (q) => {
+    setText("");
+    setResults([]);
+    setOpen(false);
+    if (onUnknownCode && (await onUnknownCode(q))) return;
+    inputRef.current?.blur();
+    setMissing(q);
+    beep();
+  };
+
   // الماسح (Enter أو تلقائي من غير Enter): بحث فوري بالنص كاملاً
   const runCode = async (q) => {
     if (!q) return;
@@ -129,16 +140,7 @@ export default function ProductPicker({
     const exact = data.find((p) => p.exactUnitId);
     if (exact) return add(exact, exact.exactUnitId);
     if (data.length === 1) return add(data[0]);
-    if (!data.length) {
-      setText("");
-      setResults([]);
-      setOpen(false);
-      if (onUnknownCode && (await onUnknownCode(q))) return;
-      inputRef.current?.blur();
-      setMissing(q);
-      beep();
-      return;
-    }
+    if (!data.length) return notFound(q);
     setResults(data);
     setOpen(true);
     setActive(0);
@@ -164,6 +166,11 @@ export default function ProductPicker({
         if (exact.length === 1 && q.length >= 4 && !/\s/.test(q)) {
           scan.cancel();
           return add(exact[0], exact[0].exactUnitId);
+        }
+        // باركود (8 أرقام أو أكتر) ومفيش ولا صنف ← رسالة «غير موجود» من غير Enter
+        if (!data.length && /^\d{8,}$/.test(q)) {
+          scan.cancel();
+          return notFound(q);
         }
         setResults(data);
         setOpen(true);
