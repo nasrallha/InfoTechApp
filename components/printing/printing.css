@@ -250,6 +250,9 @@
   visibility: hidden;
   pointer-events: none;
   z-index: -1;
+  /* زوم الكاشير للشاشات الصغيرة (--pos-zoom على html) مايأثرش على الطباعة:
+     المستند بيرجع لمقاسه الحقيقي (الخط مايصغرش، والصفحة ماتطولش بفراغ فوق وتحت) */
+  zoom: calc(1 / var(--pos-zoom, 1));
 }
 
 @media print {
