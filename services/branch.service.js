@@ -16,6 +16,8 @@ const branchSelect = {
   address: true,
   isActive: true,
   phone: true,
+  arTradeName: true,
+  enTradeName: true,
   idScheme: true,
   registrationNo: true,
   city: true,

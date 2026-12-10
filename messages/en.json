@@ -2350,6 +2350,9 @@
     }
   },
   "Branches": {
+    "ArTradeName": "Branch trade name (Arabic)",
+    "EnTradeName": "Branch trade name (English)",
+    "TradeNameHint": "Shown in the invoice and document header instead of the company name, with the official company name below it in small text. Leave empty to show the company name.",
     "Code": "Branch code",
     "CodeAuto": "Auto",
     "CodeHint": "Shown before the branch document numbers such as DM-SI-5: English letters and digits up to 6, starting with a letter. Empty = generated from the English name. Locked for good with the first document of the branch",
@@ -3486,6 +3489,8 @@
     "LoyaltyNextFree": "Next one is free"
   },
   "Zatca": {
+    "Search": "Search",
+    "SearchHint": "Document number or customer name (all dates)",
     "Title": "ZATCA Integration",
     "Branch": "Branch",
     "Inactive": "Inactive",

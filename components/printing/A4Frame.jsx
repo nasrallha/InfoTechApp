@@ -76,7 +76,7 @@ export function BilingualHeader({ company, branch }) {
   return (
     <header className="bi-head">
       <div className="bi-head__side" dir="rtl">
-        <div className="bi-head__name">{company.arName}</div>
+        <div className="bi-head__name">{info.arName}</div>
         {info.taxNo && (
           <div>
             الرقم الضريبي: <bdi className="bi-head__num">{info.taxNo}</bdi>
@@ -98,7 +98,7 @@ export function BilingualHeader({ company, branch }) {
         {info.logo && <img src={imageUrl(info.logo)} alt="" />}
       </div>
       <div className="bi-head__side" dir="ltr">
-        <div className="bi-head__name">{company.enName || company.arName}</div>
+        <div className="bi-head__name">{info.enName}</div>
         {info.taxNo && (
           <div>
             VAT No: <span className="bi-head__num">{info.taxNo}</span>

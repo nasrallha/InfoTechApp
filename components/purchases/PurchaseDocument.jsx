@@ -115,7 +115,7 @@ export default function PurchaseDocument({ settings, company, purchase }) {
         )}
         <div className="inv__company">
           <div className="inv__company-name">
-            {company ? N(company.arName, company.enName) : ""}
+            {company ? N(info.arName, info.enName) : ""}
           </div>
           {purchase.branch && (
             <div>{N(purchase.branch.arName, purchase.branch.enName)}</div>

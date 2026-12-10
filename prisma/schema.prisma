@@ -63,6 +63,9 @@ model Branch {
   isActive Boolean @default(true)
 
   // بيانات الفرع في الفاتورة (لو فاضية تُؤخذ من بيانات الشركة)
+  // الاسم التجاري للفرع في رأس الفاتورة (فاضي = اسم الشركة)
+  arTradeName    String? @db.VarChar(150)
+  enTradeName    String? @db.VarChar(150)
   phone          String? @db.VarChar(20)
   // معرّف الفرع في الفاتورة: النوع (CRN سجل تجاري | 700 الرقم الموحد | MOM | MLS | SAG | OTH)
   // + الرقم في registrationNo (فاضي = معرّف الشركة)

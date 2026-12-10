@@ -76,10 +76,11 @@ export default function VoucherDocument({
       ? v.paymentMethod.enName
       : v.paymentMethod.arName
     : null;
+  // الاسم التجاري للفرع (لو موجود) بدل اسم الشركة
   const companyName = company
     ? lang === "en"
-      ? company.enName
-      : company.arName
+      ? info.enName
+      : info.arName
     : "";
 
   const body = (

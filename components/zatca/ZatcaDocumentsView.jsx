@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Col,
+  Input,
   Popover,
   Row,
   Select,
@@ -102,6 +103,8 @@ export default function ZatcaDocumentsView({
     setData(res.data);
   };
   const set = (patch) => load({ ...filters, ...patch });
+  // البحث برقم المستند أو اسم العميل (Enter أو الزرار)
+  const [search, setSearch] = useState(initialFilters.search ?? "");
 
   const sendOne = async (row) => {
     setBusy(row.id);
@@ -360,6 +363,22 @@ export default function ZatcaDocumentsView({
 
       <Card size="small" className="mb-3">
         <Row gutter={[12, 12]} align="bottom">
+          {/* البحث: رقم المستند أو العميل في كل التواريخ (وكل الفروع لو مسموح) */}
+          <Col xs={24} md={8}>
+            <div className="zatca-muted">{t("Search")}</div>
+            <Input.Search
+              allowClear
+              enterButton
+              autoComplete="off"
+              placeholder={t("SearchHint")}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                if (!e.target.value && filters.search) set({ search: null });
+              }}
+              onSearch={(v) => set({ search: v.trim() || null })}
+            />
+          </Col>
           {/* السنة المالية ← من / إلى بتواريخها */}
           <Col xs={12} md={3}>
             <FiscalYearPicker

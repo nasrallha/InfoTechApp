@@ -28,10 +28,11 @@ export default function LaundryReceipt({ order: o, paperSize, lang = "both" }) {
   const nm = (x, ar = "arName", en = "enName") =>
     lang === "en" ? x[en] || x[ar] : x[ar] || x[en];
   const info = documentInfo(company, o.branch);
+  // الاسم التجاري للفرع (لو موجود) بدل اسم الشركة
   const companyName = company
     ? lang === "en"
-      ? company.enName
-      : company.arName
+      ? info.enName
+      : info.arName
     : "";
 
   return (

@@ -359,8 +359,11 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
           )}
           <div>
             <div className="a4__company-name">
-              {company ? N(company.arName, company.enName) : ""}
+              {company ? N(info.arName, info.enName) : ""}
             </div>
+            {info.legalName && (
+              <div className="a4__legal">{N(info.legalName, info.legalEnName)}</div>
+            )}
             {info.taxNo && (
               <div>
                 {L("الرقم الضريبي", "VAT No")}: <bdi>{info.taxNo}</bdi>

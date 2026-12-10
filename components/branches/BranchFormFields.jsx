@@ -14,6 +14,8 @@ export const branchPayload = (values) => ({
   address: values.address,
   isActive: values.isActive,
   phone: values.phone ?? "",
+  arTradeName: values.arTradeName ?? "",
+  enTradeName: values.enTradeName ?? "",
   idScheme: values.idScheme ?? "CRN",
   registrationNo: values.registrationNo ?? "",
   city: values.city ?? "",
@@ -39,6 +41,8 @@ export const branchFormValues = (branch) => ({
   address: branch?.address ?? "",
   isActive: branch?.isActive ?? true,
   phone: branch?.phone ?? "",
+  arTradeName: branch?.arTradeName ?? "",
+  enTradeName: branch?.enTradeName ?? "",
   idScheme: branch?.idScheme ?? "CRN",
   registrationNo: branch?.registrationNo ?? "",
   city: branch?.city ?? "",
@@ -185,6 +189,29 @@ export default function BranchFormFields({
           </span>
         </Tooltip>
       </Divider>
+      {/* الاسم التجاري للفرع في رأس الفاتورة (فاضي = اسم الشركة) */}
+      <Row gutter={[12, 0]}>
+        <Col xs={24} sm={12}>
+          <Form.Item
+            label={t("ArTradeName")}
+            name="arTradeName"
+            tooltip={t("TradeNameHint")}
+            rules={[{ max: 150, message: tAlerts("TextTooLong") }]}
+          >
+            <Input />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Form.Item
+            label={t("EnTradeName")}
+            name="enTradeName"
+            tooltip={t("TradeNameHint")}
+            rules={[{ max: 150, message: tAlerts("TextTooLong") }]}
+          >
+            <Input dir="ltr" />
+          </Form.Item>
+        </Col>
+      </Row>
       <Row gutter={[12, 0]}>
         <Col xs={12} sm={12} lg={6}>
           <PhoneField label={t("Phone")} />

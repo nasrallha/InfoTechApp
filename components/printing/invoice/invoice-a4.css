@@ -57,6 +57,11 @@
   object-fit: contain;
 }
 
+/* الاسم الرسمي للشركة تحت الاسم التجاري للفرع */
+.a4__legal {
+  font-size: 0.85em;
+}
+
 .a4__company-name {
   font-size: 1.45em;
   font-weight: var(--w-head);

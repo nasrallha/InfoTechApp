@@ -45,6 +45,9 @@ const branchFields = z.object({
   ),
   // بيانات الفاتورة (لو فاضية تُؤخذ من بيانات الشركة)
   phone: optionalText(20),
+  // الاسم التجاري للفرع في الفاتورة (فاضي = اسم الشركة)
+  arTradeName: optionalText(150),
+  enTradeName: optionalText(150),
   // معرّف الفرع: النوع + الرقم (فاضي = معرّف الشركة)
   idScheme: z.enum(SELLER_ID_SCHEMES, "ValidationError").default("CRN"),
   registrationNo: optionalText(30),

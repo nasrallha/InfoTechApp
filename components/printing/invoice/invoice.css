@@ -55,6 +55,11 @@
   font-size: 1.3em;
 }
 
+/* الاسم الرسمي للشركة تحت الاسم التجاري للفرع */
+.inv__legal {
+  font-size: 0.85em;
+}
+
 .inv__title {
   margin: 2mm 0;
   padding: 1.2mm 0;

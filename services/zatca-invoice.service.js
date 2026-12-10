@@ -712,7 +712,23 @@ const scopeOf = (user, branchId) =>
       : {}
     : { branchId: user.branch.id };
 
+// البحث: رقم المستند (DM-SI-15 أو 15) أو اسم العميل
+function searchWhere(text) {
+  const q = (text ?? "").trim();
+  if (!q) return null;
+  const num = q.match(/(\d+)\s*$/);
+  return {
+    OR: [
+      ...(num ? [{ number: Number(num[1]) }] : []),
+      { customerArName: { contains: q } },
+      { customerEnName: { contains: q } },
+    ],
+  };
+}
+
 export async function listZatcaDocuments(filters, user) {
+  // البحث بيدوّر في كل التواريخ (والفروع المسموحة للمستخدم)
+  const found = searchWhere(filters.search);
   const where = {
     ...scopeOf(user, filters.branchId),
     ...(filters.status ? { status: filters.status } : {}),
@@ -721,7 +737,9 @@ export async function listZatcaDocuments(filters, user) {
       ? { docType: filters.docType }
       : {}),
     sale: {
-      date: { gte: dayStart(filters.from), lte: dayEnd(filters.to) },
+      ...(found ?? {
+        date: { gte: dayStart(filters.from), lte: dayEnd(filters.to) },
+      }),
       // فواتير التصدير وإشعاراتها
       ...(filters.docType === "export" ? { isExport: true } : {}),
     },

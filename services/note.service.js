@@ -1188,6 +1188,8 @@ export async function getNote(side, id, user) {
           idScheme: true,
           registrationNo: true,
           logo: true, // شعار الفرع (فاضي = شعار الشركة)
+          arTradeName: true, // الاسم التجاري للفرع (فاضي = اسم الشركة)
+          enTradeName: true,
           city: true,
           district: true,
           street: true,

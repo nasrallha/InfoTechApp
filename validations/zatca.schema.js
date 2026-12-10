@@ -66,6 +66,8 @@ export const zatcaDocsFilterSchema = z.object({
   kind: z.enum(["simplified", "standard"]).nullish(),
   // نوع المستند: فاتورة / إشعار دائن / إشعار مدين / export = فواتير التصدير وإشعاراتها
   docType: z.enum(["invoice", "credit", "debit", "export"]).nullish(),
+  // بحث برقم المستند أو اسم العميل (في كل التواريخ والفروع المسموحة)
+  search: z.string().trim().max(60, "TextTooLong").nullish(),
 });
 
 export const zatcaSaleSchema = z.object({ saleId: idField });
