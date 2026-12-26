@@ -27,7 +27,7 @@ import {
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
-import { calcInvoice, round } from "@/lib/invoice-calc";
+import { calcInvoice, priceFromLineTotal, round } from "@/lib/invoice-calc";
 import { applyPromotions } from "@/lib/promotions";
 import { dayOf, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
@@ -259,7 +259,7 @@ const savedLines = (doc) =>
 // mode: "sale" | "quotation"
 // sale: فاتورة للتعديل، quotation: عرض سعر للتعديل (mode=quotation)
 //   أو للتحويل لفاتورة (mode=sale)
-// perms: { changePrice, discount, credit, changeDate }
+// perms: { changePrice, editLineTotal, discount, credit, changeDate }
 // ============================================================
 export default function SaleForm({
   mode = "sale",
@@ -514,6 +514,30 @@ export default function SaleForm({
     setItems((prev) =>
       prev.map((l) => (l.key === key ? { ...l, ...patch } : l)),
     );
+  // تعديل إجمالي السطر (بصلاحية editLineTotal): يكتب الإجمالي النهائي
+  // فيتحسب سعر البيع عكسيًا للسطر ده في الفاتورة دي بس،
+  // من غير ما سعر الصنف في شاشة الأصناف يتغيّر
+  const [totalDraft, setTotalDraft] = useState({});
+  const commitLineTotal = (l) => {
+    const raw = totalDraft[l.key];
+    setTotalDraft((prev) => {
+      const next = { ...prev };
+      delete next[l.key];
+      return next;
+    });
+    if (raw == null || raw === "") return;
+    const result = priceFromLineTotal({
+      total: raw,
+      qty: l.qty,
+      discountType: l.discountType,
+      discountValue: l.discountValue,
+      invoiceDiscount: l.invoiceDiscount ?? 0,
+      taxRate: exportMode ? 0 : l.taxRate,
+      taxMode: exportMode ? "exclusive" : l.taxMode,
+      decimals,
+    });
+    if (result) updateLine(l.key, { price: result.price });
+  };
   const changeUnit = (line, unitId) => {
     const unit = line.units.find((u) => u.unit.id === unitId);
     updateLine(line.key, {
@@ -1020,7 +1044,25 @@ export default function SaleForm({
       key: "total",
       width: 110,
       align: "end",
-      render: (_, l) => <b>{money(l.total)}</b>,
+      render: (_, l) =>
+        perms.editLineTotal && !l.promo ? (
+          <ScanSafeNumber
+            field="price"
+            size="small"
+            style={{ width: "100%" }}
+            min={0}
+            precision={decimals}
+            controls={false}
+            value={totalDraft[l.key] ?? l.total}
+            onChange={(v) =>
+              setTotalDraft((prev) => ({ ...prev, [l.key]: v }))
+            }
+            onPressEnter={() => commitLineTotal(l)}
+            onBlur={() => commitLineTotal(l)}
+          />
+        ) : (
+          <b>{money(l.total)}</b>
+        ),
     },
     {
       title: "",
