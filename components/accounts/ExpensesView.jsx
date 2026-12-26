@@ -23,6 +23,7 @@ import {
   updateExpenseAction,
 } from "@/actions/account.actions";
 import { message } from "@/components/common/feedback";
+import ClientOnly from "@/components/common/ClientOnly";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import DayPicker from "@/components/common/DayPicker";
@@ -338,11 +339,13 @@ export default function ExpensesView({ data, options, filters }) {
         />
       </Card>
 
+      {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
+      <ClientOnly>
       <Modal
         open={Boolean(editing)}
         onCancel={() => setEditing(null)}
         footer={null}
-        destroyOnHidden
+        forceRender
         title={editing?.id ? t("Edit") : t("New")}
       >
         <Form form={form} layout="vertical" onFinish={save}>
@@ -385,6 +388,7 @@ export default function ExpensesView({ data, options, filters }) {
           </Button>
         </Form>
       </Modal>
+      </ClientOnly>
     </div>
   );
 }

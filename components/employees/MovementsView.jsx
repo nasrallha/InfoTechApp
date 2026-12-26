@@ -24,6 +24,7 @@ import {
   saveMovementAction,
 } from "@/actions/employee.actions";
 import { message } from "@/components/common/feedback";
+import ClientOnly from "@/components/common/ClientOnly";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import DayPicker from "@/components/common/DayPicker";
@@ -217,11 +218,13 @@ export default function MovementsView({ movements, employees, options, filters }
         />
       </Card>
 
+      {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
+      <ClientOnly>
       <Modal
         open={Boolean(editing)}
         onCancel={() => setEditing(null)}
         footer={null}
-        destroyOnHidden
+        forceRender
         title={editing?.id ? t("EditMovement") : t("NewMovement")}
       >
         <Form form={form} layout="vertical" onFinish={save}>
@@ -307,6 +310,7 @@ export default function MovementsView({ movements, employees, options, filters }
           </Button>
         </Form>
       </Modal>
+      </ClientOnly>
     </div>
   );
 }

@@ -33,6 +33,7 @@ import {
   togglePromotionAction,
 } from "@/actions/promotion.actions";
 import { message } from "@/components/common/feedback";
+import ClientOnly from "@/components/common/ClientOnly";
 import { showActionError } from "@/components/common/actionError";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCan } from "@/components/auth/AuthProvider";
@@ -360,6 +361,8 @@ export default function PromotionsView({ promotions, options }) {
         pagination={promotions.length > 20 ? { pageSize: 20 } : false}
       />
 
+      {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
+      <ClientOnly>
       <Modal
         open={Boolean(editing)}
         width={760}
@@ -629,6 +632,7 @@ export default function PromotionsView({ promotions, options }) {
           </Row>
         </Form>
       </Modal>
+      </ClientOnly>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   saveExpenseCategoryAction,
 } from "@/actions/account.actions";
 import { message } from "@/components/common/feedback";
+import ClientOnly from "@/components/common/ClientOnly";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 
@@ -154,6 +155,8 @@ export default function ExpenseCategoriesView({ categories }) {
         pagination={false}
         scroll={{ x: 700 }}
       />
+      {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
+      <ClientOnly>
       <Modal
         open={Boolean(editing)}
         title={editing?.id ? t("EditExpenseCategory") : t("NewExpenseCategory")}
@@ -186,6 +189,7 @@ export default function ExpenseCategoriesView({ categories }) {
           </Form.Item>
         </Form>
       </Modal>
+      </ClientOnly>
     </div>
   );
 }

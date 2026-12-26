@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { payPayrollAction, unpayPayrollAction } from "@/actions/employee.actions";
 import { message } from "@/components/common/feedback";
+import ClientOnly from "@/components/common/ClientOnly";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import ExportButtons from "@/components/reports/ExportButtons";
@@ -260,6 +261,8 @@ export default function PayrollView({ data, options, filters }) {
         />
       </Card>
 
+      {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
+      <ClientOnly>
       <Modal
         open={Boolean(paying)}
         onCancel={() => setPaying(null)}
@@ -267,7 +270,7 @@ export default function PayrollView({ data, options, filters }) {
         confirmLoading={saving}
         okText={t("Pay")}
         title={t("PayTitle")}
-        destroyOnHidden
+        forceRender
       >
         {paying && (
           <>
@@ -284,6 +287,7 @@ export default function PayrollView({ data, options, filters }) {
           </>
         )}
       </Modal>
+      </ClientOnly>
     </div>
   );
 }
