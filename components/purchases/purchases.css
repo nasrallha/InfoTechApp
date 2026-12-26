@@ -362,49 +362,89 @@
     top: 0;
     z-index: 2;
   }
-  /* صفوف الجدول مضغوطة: حشو أقل ومدخلات أصغر */
-  .pur-doc__table .ant-table-thead > tr > th,
+  /* صفوف الجدول مضغوطة جدًا: حشو رأسي شبه صفر ومدخلات أصغر،
+     عشان يظهر أكبر عدد أصناف من غير سكرول */
+  .pur-doc__table .ant-table-thead > tr > th {
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
   .pur-doc__table .ant-table-tbody > tr > td,
   .pur-doc__table .ant-table-summary > tr > td {
-    padding: 4px 8px;
-    line-height: 1.35;
+    padding: 2px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .pur-doc__table .ant-input-number,
+  .pur-doc__table .ant-input-affix-wrapper {
+    height: 26px;
   }
   .pur-doc__table .ant-input-number-input,
   .pur-doc__table .ant-input {
-    height: 28px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    height: 24px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    font-size: 13px;
+  }
+  .pur-doc__table .ant-select-single {
+    height: 26px;
+  }
+  .pur-doc__table .ant-select-single .ant-select-selector {
+    align-items: center;
+    font-size: 13px;
   }
   .pur-doc__table .ant-btn {
-    height: 28px;
+    height: 26px;
+    font-size: 13px;
   }
   .pur-doc__table .disc-input {
-    padding: 3px;
-    gap: 4px;
+    padding: 2px;
+    gap: 3px;
   }
   .pur-doc__table .disc-input .disc-input__type,
   .pur-doc__table .disc-input .disc-input__value {
-    height: 26px;
-    min-width: 40px;
+    height: 24px;
+    min-width: 38px;
     font-size: 13px;
   }
+  /* خلية الصنف: الاسم/الكود/الملاحظة أسطر لاصقة في بعض من غير فراغات */
   .pur-doc__table .pur-line__name {
-    line-height: 1.25;
+    font-size: 13px;
+    line-height: 1.15;
+    margin: 0;
   }
   .pur-doc__table .pur-line__code {
     font-size: 11px;
-    line-height: 1.25;
+    line-height: 1.15;
+    margin: 0;
+  }
+  /* وسم المخزون جنب الكود ما يطوّلش السطر */
+  .pur-doc__table .ant-tag {
+    margin-inline-end: 0;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
   }
   .pur-doc__table .line-note {
     margin-top: 0;
     font-size: 11px;
-    line-height: 1.25;
+    line-height: 1.15;
   }
   .pur-doc__table .line-note__add.ant-btn {
     height: auto;
     margin-top: 0;
+    padding-block: 0;
     font-size: 11px;
-    line-height: 1.25;
+    line-height: 1.15;
+  }
+  .pur-doc__table .line-note__input {
+    margin-top: 2px;
+  }
+  /* تعليق السعر (شامل/غير شامل الضريبة) والسعر بعد الخصم */
+  .pur-doc__table .sale-price-after {
+    font-size: 11px;
+    line-height: 1.15;
+    margin-top: 1px;
   }
   /* الدفع والإجماليات: أضيق عشان الجدول يكبر */
   .pur-doc__bottom .ant-card {
