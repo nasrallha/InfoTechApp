@@ -237,3 +237,253 @@
 .line-note__input {
   margin-top: 6px;
 }
+
+/* ============================================================
+   شاشات الفواتير (بيع/مرتجع/مشتريات/تصدير): صفحة ثابتة الارتفاع
+   الهيدر والبحث والدفع والإجماليات وأزرار الحفظ ثابتة،
+   وجدول الأصناف ياخد باقي المساحة والسكرول جواه بس.
+   على الشاشات الصغيرة الصفحة بتسكرول عادي.
+   ============================================================ */
+@media (min-width: 992px) {
+  .pur-doc {
+    display: flex;
+    flex-direction: column;
+    /* ارتفاع الشاشة ناقص الهيدر العلوي (54) وهوامش وحشو المحتوى (8+10+10) */
+    height: calc(100vh - 82px);
+    height: calc(100dvh - 82px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* الأقسام الثابتة ما تتزنقش، والمسافات بين الكروت أضيق */
+  .pur-doc > * {
+    flex-shrink: 0;
+  }
+  .pur-doc .ant-card {
+    margin-bottom: 6px;
+  }
+  .pur-doc .ant-card .ant-card-body {
+    padding: 8px 10px;
+  }
+  .pur-doc .ant-card .ant-card-head {
+    min-height: 0;
+    padding: 0 10px;
+  }
+  .pur-doc .ant-card .ant-card-head-title {
+    padding: 6px 0;
+    font-size: 14px;
+  }
+  .pur-doc .ant-alert {
+    margin-bottom: 6px;
+    padding: 4px 10px;
+  }
+  .pur-doc .ant-form-item {
+    margin-bottom: 4px;
+  }
+  .pur-doc .ant-form-item .ant-form-item-label {
+    padding-bottom: 2px;
+  }
+  .pur-doc .ant-form-item .ant-form-item-label > label {
+    height: auto;
+    font-size: 13px;
+  }
+  /* شريط البحث عن صنف: أضيق */
+  .pur-doc .pur-add-bar {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper,
+  .pur-doc .pur-add-bar .ant-btn {
+    height: 34px;
+  }
+  /* توسيط نص/placeholder البحث رأسيًا: الارتفاع على الغلاف فقط،
+     والحقل الداخلي بلا ارتفاع أو حشو رأسي إضافي */
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper > input.ant-input {
+    height: auto;
+    padding-block: 0;
+    line-height: 1.5;
+  }
+  .pur-doc .pur-add-bar .ant-input-prefix,
+  .pur-doc .pur-add-bar .ant-input-suffix {
+    display: flex;
+    align-items: center;
+  }
+  .pur-doc .pur-add-bar > .ant-input,
+  .pur-doc .pur-add-bar .pur-add-bar__search > .ant-input {
+    height: 34px;
+    padding-block: 0;
+    line-height: 32px;
+  }
+  /* كارت الأصناف: يملأ باقي الارتفاع */
+  .pur-doc > .pur-doc__items {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+  .pur-doc__items > .ant-card-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* الجدول نفسه: السكرول الرأسي جواه.
+     ملحوظة: antd 6 بيغلّف الجدول بـ .ant-spin مباشرة (مش ant-spin-nested-loading)،
+     فلازم السلسلة تشملها وإلا الارتفاع ما يتقيّدش والصفوف تفيض لتحت. */
+  .pur-doc__table {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pur-doc__table .ant-spin,
+  .pur-doc__table .ant-spin-nested-loading,
+  .pur-doc__table .ant-spin-container,
+  .pur-doc__table .ant-table,
+  .pur-doc__table .ant-table-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pur-doc__table .ant-table-content,
+  .pur-doc__table .ant-table-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto !important;
+  }
+  /* رأس الجدول ثابت أثناء السكرول */
+  .pur-doc__table .ant-table-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  /* صفوف الجدول مضغوطة جدًا: حشو رأسي شبه صفر ومدخلات أصغر،
+     عشان يظهر أكبر عدد أصناف من غير سكرول */
+  .pur-doc__table .ant-table-thead > tr > th {
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .pur-doc__table .ant-table-tbody > tr > td,
+  .pur-doc__table .ant-table-summary > tr > td {
+    padding: 2px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .pur-doc__table .ant-input-number,
+  .pur-doc__table .ant-input-affix-wrapper {
+    height: 26px;
+  }
+  .pur-doc__table .ant-input-number-input,
+  .pur-doc__table .ant-input {
+    height: 24px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    font-size: 13px;
+  }
+  .pur-doc__table .ant-select-single {
+    height: 26px;
+  }
+  .pur-doc__table .ant-select-single .ant-select-selector {
+    align-items: center;
+    font-size: 13px;
+  }
+  .pur-doc__table .ant-btn {
+    height: 26px;
+    font-size: 13px;
+  }
+  .pur-doc__table .disc-input {
+    padding: 2px;
+    gap: 3px;
+  }
+  .pur-doc__table .disc-input .disc-input__type,
+  .pur-doc__table .disc-input .disc-input__value {
+    height: 24px;
+    min-width: 38px;
+    font-size: 13px;
+  }
+  /* خلية الصنف: الاسم/الكود/الملاحظة أسطر لاصقة في بعض من غير فراغات */
+  .pur-doc__table .pur-line__name {
+    font-size: 13px;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .pur-doc__table .pur-line__code {
+    font-size: 11px;
+    line-height: 1.15;
+    margin: 0;
+  }
+  /* وسم المخزون جنب الكود ما يطوّلش السطر */
+  .pur-doc__table .ant-tag {
+    margin-inline-end: 0;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .pur-doc__table .line-note {
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .pur-doc__table .line-note__add.ant-btn {
+    height: auto;
+    margin-top: 0;
+    padding-block: 0;
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .pur-doc__table .line-note__input {
+    margin-top: 2px;
+  }
+  /* تعليق السعر (شامل/غير شامل الضريبة) والسعر بعد الخصم */
+  .pur-doc__table .sale-price-after {
+    font-size: 11px;
+    line-height: 1.15;
+    margin-top: 1px;
+  }
+  /* الدفع والإجماليات: أضيق عشان الجدول يكبر */
+  .pur-doc__bottom .ant-card {
+    margin-bottom: 0;
+  }
+  .pur-doc .pur-payments__row {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .pur-doc .pur-payments__row .ant-btn {
+    height: 32px;
+    padding-inline: 12px;
+  }
+  .pur-doc .pur-payments__summary {
+    padding: 6px 10px;
+    gap: 16px;
+  }
+  .pur-doc .pur-invoice-discount {
+    margin-bottom: 6px;
+  }
+  .pur-doc .pur-totals > div {
+    padding: 3px 0;
+    line-height: 1.4;
+  }
+  .pur-doc .pur-totals__grand {
+    font-size: 16px;
+    padding-top: 6px !important;
+  }
+  /* أزرار الحفظ: حشو أضيق */
+  .pur-doc__actions {
+    margin-top: 6px;
+    margin-bottom: 0;
+  }
+  .pur-doc__actions .ant-card-body {
+    padding: 6px 10px;
+  }
+  .pur-doc__actions .ant-btn-lg {
+    height: 36px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+}

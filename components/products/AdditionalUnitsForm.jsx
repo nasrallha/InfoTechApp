@@ -155,7 +155,21 @@ const AdditionalUnitsForm = ({
                         name={[name, "barcode"]}
                         label={tUnits("Barcode")}
                       >
-                        <Input placeholder={tPlaceholders("Barcode")} />
+                        <Input
+                          placeholder={tPlaceholders("Barcode")}
+                          // Enter من قارئ الباركود: ما يحفظش الفورم،
+                          // ينقل المؤشر لخانة سعر الوحدة اللي بعدها
+                          onPressEnter={(e) => {
+                            e.preventDefault();
+                            const row = e.currentTarget.closest(".ant-row");
+                            const inputs = row
+                              ? [...row.querySelectorAll("input")]
+                              : [];
+                            const next = inputs[inputs.indexOf(e.currentTarget) + 1];
+                            next?.focus();
+                            next?.select?.();
+                          }}
+                        />
                       </Form.Item>
                     </Col>
                     )}

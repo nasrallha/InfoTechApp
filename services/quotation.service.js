@@ -86,7 +86,10 @@ async function prepareQuotation(data, user, existing = null) {
   );
   // تغيير السعر في العرض: صلاحية العرض أو صلاحية البيع
   const canChangePrice =
-    can(user, "quotations.changePrice") || can(user, "sales.changePrice");
+    can(user, "quotations.changePrice") ||
+    can(user, "sales.changePrice") ||
+    can(user, "quotations.editLineTotal") ||
+    can(user, "sales.editLineTotal");
 
   const items = data.items.map((it, i) => {
     const product = byId.get(it.productId);

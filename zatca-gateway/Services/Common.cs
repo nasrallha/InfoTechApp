@@ -17,7 +17,9 @@ public sealed class GatewayOptions
     public string ApiKey { get; set; } = "";
     public int ZatcaTimeoutSeconds { get; set; } = 30;
     /// <summary>كسور سعر الوحدة في الـ XML</summary>
-    public int PriceDecimals { get; set; } = 2;
+    // 6 خانات: سعر الوحدة ممكن يكون 4 خانات (تعديل إجمالي السطر) ولو شامل ضريبة بيطلع كسور أطول؛
+    // تقريبه لخانتين كان بيخترع خصم/فرق وهمي في AllowanceCharge
+    public int PriceDecimals { get; set; } = 6;
     /// <summary>لغة رسائل الهيئة الافتراضية: en | ar</summary>
     public string Language { get; set; } = "en";
     /// <summary>تغيير روابط البوابة (اختياري): { "developer": "...", "simulation": "...", "production": "..." }</summary>

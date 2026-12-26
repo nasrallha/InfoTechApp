@@ -78,3 +78,9 @@ skills-lock.json
 /print-agent/node_modules
 /print-agent/dist
 /public/downloads/InfoTech-Print-Agent.exe
+
+# أسرار وملفات تشغيل حساسة إضافية (متترفعش على git أبداً)
+!.env.example
+*.rar
+*.key
+DEPLOY*.txt

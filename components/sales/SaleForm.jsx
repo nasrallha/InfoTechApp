@@ -27,7 +27,12 @@ import {
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
-import { calcInvoice, round } from "@/lib/invoice-calc";
+import {
+  calcInvoice,
+  priceFromLineTotal,
+  round,
+  solvePriceForLineTotal,
+} from "@/lib/invoice-calc";
 import { applyPromotions } from "@/lib/promotions";
 import { dayOf, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
@@ -259,7 +264,7 @@ const savedLines = (doc) =>
 // mode: "sale" | "quotation"
 // sale: فاتورة للتعديل، quotation: عرض سعر للتعديل (mode=quotation)
 //   أو للتحويل لفاتورة (mode=sale)
-// perms: { changePrice, discount, credit, changeDate }
+// perms: { changePrice, editLineTotal, discount, credit, changeDate }
 // ============================================================
 export default function SaleForm({
   mode = "sale",
@@ -514,6 +519,72 @@ export default function SaleForm({
     setItems((prev) =>
       prev.map((l) => (l.key === key ? { ...l, ...patch } : l)),
     );
+  // تعديل إجمالي السطر (بصلاحية editLineTotal): يكتب الإجمالي النهائي
+  // فيتحسب سعر البيع عكسيًا للسطر ده في الفاتورة دي بس،
+  // من غير ما سعر الصنف في شاشة الأصناف يتغيّر
+  const [totalDraft, setTotalDraft] = useState({});
+  const commitLineTotal = (l) => {
+    const raw = totalDraft[l.key];
+    setTotalDraft((prev) => {
+      const next = { ...prev };
+      delete next[l.key];
+      return next;
+    });
+    if (raw == null || raw === "") return;
+    const estimate = priceFromLineTotal({
+      total: raw,
+      qty: l.qty,
+      discountType: l.discountType,
+      discountValue: l.discountValue,
+      invoiceDiscount: l.invoiceDiscount ?? 0,
+      taxRate: exportMode ? 0 : l.taxRate,
+      taxMode: exportMode ? "exclusive" : l.taxMode,
+      decimals,
+    });
+    if (!estimate) return;
+    // الحل النهائي بحساب الفاتورة كاملة (نفس خطوات الشاشة والسيرفر):
+    // خصم الفاتورة/الكوبون/الكاش باك بيتوزعوا من جديد مع كل سعر،
+    // فالإجمالي اللي يظهر بعد التعديل = اللي هيتحفظ ويتبعت للهيئة
+    const index = items.findIndex((x) => x.key === l.key);
+    const lineTotalAt = (price) => {
+      const nextItems = items.map((x) =>
+        x.key === l.key ? { ...x, price } : x,
+      );
+      const applied = applyPromotions({
+        items: exportMode
+          ? nextItems.map((x) => ({ ...x, taxRate: 0, taxMode: "exclusive" }))
+          : nextItems,
+        promos: promotions,
+        discountType: discount.type,
+        discountValue: discount.value,
+        decimals,
+        loyalty,
+      });
+      const args = {
+        items: applied.items,
+        taxMode: "exclusive",
+        discountType: applied.discountType,
+        discountValue: applied.discountValue,
+        decimals,
+      };
+      if (!rewardsOn) return calcInvoice(args).lines[index]?.total ?? 0;
+      const plain = calcInvoice(args);
+      const base = round(
+        plain.totals.subtotal - plain.totals.itemsDiscount,
+        decimals,
+      );
+      return (
+        calcInvoice({ ...args, ...rewardArgs(base) }).lines[index]?.total ?? 0
+      );
+    };
+    const result = solvePriceForLineTotal({
+      total: raw,
+      initialPrice: estimate.price,
+      lineTotalAt,
+      decimals,
+    });
+    if (result) updateLine(l.key, { price: result.price });
+  };
   const changeUnit = (line, unitId) => {
     const unit = line.units.find((u) => u.unit.id === unitId);
     updateLine(line.key, {
@@ -1020,7 +1091,25 @@ export default function SaleForm({
       key: "total",
       width: 110,
       align: "end",
-      render: (_, l) => <b>{money(l.total)}</b>,
+      render: (_, l) =>
+        perms.editLineTotal && !l.promo ? (
+          <ScanSafeNumber
+            field="price"
+            size="small"
+            style={{ width: "100%" }}
+            min={0}
+            precision={decimals}
+            controls={false}
+            value={totalDraft[l.key] ?? l.total}
+            onChange={(v) =>
+              setTotalDraft((prev) => ({ ...prev, [l.key]: v }))
+            }
+            onPressEnter={() => commitLineTotal(l)}
+            onBlur={() => commitLineTotal(l)}
+          />
+        ) : (
+          <b>{money(l.total)}</b>
+        ),
     },
     {
       title: "",
@@ -1065,9 +1154,10 @@ export default function SaleForm({
   };
 
   return (
-    <div className="pur">
+    <div className="pur pur-doc">
       <SavedDocPrint job={printJob} onClose={() => setPrintJob(null)} />
       <PageHeader
+        className="mb-2"
         title={
           isEdit ? (
             title
@@ -1313,7 +1403,7 @@ export default function SaleForm({
         </Form>
       </Card>
 
-      <Card size="small" className="mb-3">
+      <Card size="small" className="mb-3 pur-doc__items">
         <div className="pur-add-bar">
           <div className="pur-add-bar__search">
             <ProductPicker
@@ -1345,7 +1435,7 @@ export default function SaleForm({
           )}
         </div>
         <Table
-          className="mt-3"
+          className="mt-2 pur-doc__table"
           size="small"
           bordered
           rowKey="key"
@@ -1358,7 +1448,7 @@ export default function SaleForm({
         />
       </Card>
 
-      <Row gutter={[12, 12]}>
+      <Row gutter={[12, 12]} className="pur-doc__bottom">
         {!isQuotation && (
           <Col xs={24} lg={14}>
             <Card size="small" title={tP("Payments")} className="h-full">
@@ -1433,7 +1523,7 @@ export default function SaleForm({
         </Col>
       </Row>
 
-      <Card size="small" className="mt-3">
+      <Card size="small" className="mt-3 pur-doc__actions">
         <Space wrap>
           {zatcaOn && (
             <Tooltip title={tZ("SendOnSaveHint")}>
