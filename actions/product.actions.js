@@ -14,8 +14,13 @@ import {
   updateProduct,
   deleteProducts,
   getProductDetails,
+  getProductsPage,
+  getProductsForExport,
   nextProductCode,
 } from "@/services/product.service";
+import { getVisibleWarehouses, userWarehouseId } from "@/services/stock.service";
+import { can } from "@/lib/permissions";
+import { z } from "zod";
 import { idField } from "@/validations/common.schema";
 import { isAnyZatcaActive } from "@/services/zatca.service";
 
@@ -140,6 +145,49 @@ export async function deleteProductsAction(ids) {
     permission: "products.delete",
     refresh: true,
   });
+}
+
+// شاشة الأصناف: صفحة واحدة من السيرفر (فلترة/ترتيب/ترقيم في القاعدة)
+const productsPageSchema = z.object({
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(1).max(200).default(50),
+  code: z.string().trim().max(100).default(""),
+  name: z.string().trim().max(100).default(""),
+  category: z.string().trim().max(100).default(""),
+  warehouseId: z.number().int().nullable().default(null),
+  serial: z.boolean().nullable().default(null),
+  status: z.boolean().nullable().default(null),
+  sortField: z.enum(["code", "name", "cost", "price"]).nullable().default(null),
+  sortOrder: z.enum(["ascend", "descend"]).nullable().default(null),
+});
+
+async function productsScope(user) {
+  const warehouses = await getVisibleWarehouses(user);
+  const all = can(user, "allBranches.view");
+  return {
+    warehouseIds: warehouses.map((w) => w.id),
+    onlyWarehouseId: all ? null : await userWarehouseId(user),
+  };
+}
+
+export async function getProductsPageAction(input) {
+  return runAction(
+    productsPageSchema,
+    input,
+    async (data, user) => getProductsPage({ ...data, ...(await productsScope(user)) }),
+    { permission: "products.view" },
+  );
+}
+
+// تصدير الأصناف (كلها أو المحدد) - بيتطلب وقت التصدير بس
+export async function getProductsExportAction(ids) {
+  return runAction(
+    z.array(z.number().int()).max(100000).default([]),
+    ids ?? [],
+    async (data, user) =>
+      getProductsForExport({ ids: data, ...(await productsScope(user)) }),
+    { permission: "products.exportList" },
+  );
 }
 
 // كارت الصنف (نافذة عرض الصنف بالتفصيل)

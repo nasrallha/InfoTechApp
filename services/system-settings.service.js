@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_SCALE } from "@/lib/scale-barcode";
 import { writeAppLocale } from "@/lib/app-locale";
+import { cached, invalidateCache } from "@/lib/server-cache";
 
 // الإعدادات العامة للنظام: صف واحد فقط (id = 1)
 const SETTINGS_ID = 1;
@@ -24,6 +25,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   // بداية يوم العمل (0 = منتصف الليل)
   dayStartHour: 0,
   purchaseTaxMode: "exclusive",
+  updateCostFromPurchases: true,
   // باركود الميزان
   ...DEFAULT_SCALE,
   // اللغة الافتراضية
@@ -55,6 +57,7 @@ const select = {
   bookingNote: true,
   dayStartHour: true,
   purchaseTaxMode: true,
+  updateCostFromPurchases: true,
   scaleEnabled: true,
   scaleFormat: true,
   scaleFlag: true,
@@ -74,6 +77,8 @@ const select = {
 
 // إعدادات باركود الميزان بس (للبحث بالباركود في البيع)
 export async function getScaleSettings() {
+  // كاش دقيقة لكل شركة - بتتقرا مع كل بحث باركود في البيع
+  return cached("settings:scale", 60_000, async () => {
   const s = await prisma.systemSettings.findUnique({
     where: { id: SETTINGS_ID },
     select: {
@@ -86,6 +91,7 @@ export async function getScaleSettings() {
     },
   });
   return s ?? DEFAULT_SCALE;
+  });
 }
 
 // Decimal ← رقم
@@ -109,6 +115,7 @@ export async function saveSystemSettings(data) {
   });
   // الـ proxy بيقرا اللغة من ملف (lib/app-locale)، لكل شركة ملفها
   writeAppLocale(saved, await localeCode());
+  await invalidateCache("settings:");
   return toDTO(saved);
 }
 

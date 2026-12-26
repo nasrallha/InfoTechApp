@@ -409,6 +409,13 @@ async function preparePurchase(data, user, existing = null) {
 // from: تاريخ التغيير ← فواتير البيع من التاريخ ده ورايح تكلفتها بتتصحح
 // ------------------------------------------------------------
 async function refreshCost(tx, productIds, from) {
+  // إعداد عام: تحديث سعر شراء/تكلفة الصنف من المشتريات (الافتراضي مفعّل)
+  // مقفول ← التكلفة المسجلة في شاشة الأصناف متتلمسش بالمشتريات
+  const settings = await tx.systemSettings.findUnique({
+    where: { id: 1 },
+    select: { updateCostFromPurchases: true },
+  });
+  if (settings && settings.updateCostFromPurchases === false) return;
   await recomputeAvgCost(tx, productIds, from ? new Date(from) : null);
 }
 
@@ -1439,6 +1446,19 @@ export async function pickerProductsByIds(ids) {
 export async function searchPurchaseProducts(query, { models = false } = {}) {
   const q = query.trim();
   if (!q) return [];
+
+  // مسار سريع للماسح: كود/باركود مطابق تماماً (فهرس فريد)
+  const exactProduct = await prisma.product.findFirst({
+    where: {
+      isActive: true,
+      OR: [{ code: q }, { productUnits: { some: { barcode: q } } }],
+    },
+    select: pickerSelect,
+  });
+  if (exactProduct) {
+    const p = toPickerProduct(exactProduct, q);
+    if (p.exactUnitId) return [p];
+  }
 
   const products = await prisma.product.findMany({
     where: { isActive: true, ...productSearchWhere(q) },

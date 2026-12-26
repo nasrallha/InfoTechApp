@@ -2259,6 +2259,8 @@
     "Purchases": "Purchases",
     "PurchaseTaxMode": "Prices in purchase invoices",
     "PurchaseTaxModeHint": "Default for every new purchase invoice. Changing it on the invoice needs the \"Change VAT mode\" permission; \"No VAT\" is always allowed for suppliers without a VAT number",
+    "UpdateCostFromPurchases": "Update item purchase price from purchases",
+    "UpdateCostFromPurchasesHint": "On: every purchase invoice updates the item purchase price/cost in the items screen using the weighted average of purchase prices. Off: the purchase price recorded in the items screen stays as is and purchases do not change it",
     "Tax": "Tax",
     "TaxRate": "VAT rate",
     "TaxRateHint": "The program's VAT rate (enter 0 if the company isn't VAT registered). Every new item gets this rate automatically and you can change it per item; existing items are not changed",

@@ -178,6 +178,7 @@ export default function SystemSettingsForm({
           bookingHome: settings.bookingHome ?? false,
           bookingNote: settings.bookingNote ?? "",
           purchaseTaxMode: settings.purchaseTaxMode,
+          updateCostFromPurchases: settings.updateCostFromPurchases ?? true,
           dayStartHour: settings.dayStartHour ?? 0,
           scaleEnabled: settings.scaleEnabled,
           scaleFormat: settings.scaleFormat,
@@ -280,6 +281,14 @@ export default function SystemSettingsForm({
                 buttonStyle="solid"
                 options={TAX_MODES.map((m) => ({ value: m, label: tTax(m) }))}
               />
+            </Form.Item>
+            <Form.Item
+              name="updateCostFromPurchases"
+              label={t("UpdateCostFromPurchases")}
+              tooltip={t("UpdateCostFromPurchasesHint")}
+              valuePropName="checked"
+            >
+              <Switch />
             </Form.Item>
           </Card>
 

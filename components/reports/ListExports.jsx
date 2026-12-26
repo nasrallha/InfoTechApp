@@ -133,14 +133,20 @@ export function UsersExport({ users, selectedIds }) {
   return <ExportButtons build={build} disabled={!users.length} />;
 }
 
-export function ProductsExport({ products, selectedIds }) {
+export function ProductsExport({ products, total, selectedIds, loadAll }) {
   const can = useCan();
   const t = useTranslations("Exports");
   const tSidebar = useTranslations("Sidebar");
   const { nm } = useNames();
   const scope = useScope();
-  const build = () => {
-    const { rows: list, info } = scope(products, selectedIds);
+  const build = (all) => {
+    // loadAll: كل الأصناف من السيرفر وقت التصدير (الجدول مقسم صفحات)
+    const { rows: list, info } = loadAll
+      ? {
+          rows: all ?? [],
+          info: [[t("Count"), selectedIds?.length ? t("SelectedOf", { count: (all ?? []).length, total: total ?? (all ?? []).length }) : String((all ?? []).length)]],
+        }
+      : scope(products, selectedIds);
     return {
       title: tSidebar("Products"),
       info,
@@ -170,7 +176,7 @@ export function ProductsExport({ products, selectedIds }) {
     };
   };
   if (!can("products.exportList")) return null;
-  return <ExportButtons build={build} disabled={!products.length} />;
+  return <ExportButtons build={build} loadAll={loadAll} disabled={!(total ?? products.length)} />;
 }
 
 export function UnitsExport({ units, selectedIds }) {

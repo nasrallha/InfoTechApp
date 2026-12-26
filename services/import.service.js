@@ -8,6 +8,7 @@ import { assertPlanLimit } from "@/lib/plan-limits";
 import { phoneRule } from "@/lib/phone";
 import { dayToDbDate } from "@/lib/dates";
 import { EXEMPTION_CODES } from "@/lib/zatca-tax";
+import { invalidateCache } from "@/lib/server-cache";
 import { canAllBranches, resolvePartyBranches } from "@/lib/party-scope";
 import {
   IMPORT_FIELDS,
@@ -772,6 +773,7 @@ export async function runProducts(rows, user, options) {
       });
     }
   }
+  await invalidateCache("catalog:");
   return { results, added, updated };
 }
 

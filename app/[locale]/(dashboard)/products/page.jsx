@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { getPageAccess } from "@/lib/auth";
 import NoAccess from "@/components/common/NoAccess";
 import { connection } from "next/server";
-import { getProducts } from "@/services/product.service";
+import { getProductsPage } from "@/services/product.service";
 import {
   getVisibleWarehouses,
   userWarehouseId,
@@ -22,13 +22,15 @@ async function ProductsContent() {
   const warehouses = await getVisibleWarehouses(user);
   // موظف الفرع: أصناف مستودع فرعه بس | المدير: الكل + فلتر بالمستودع
   const all = can(user, "allBranches.view");
-  const products = await getProducts({
+  // أول صفحة بس (50) - الباقي بييجي من السيرفر مع الترقيم والفلترة
+  const { rows, total } = await getProductsPage({
     warehouseIds: warehouses.map((w) => w.id),
     onlyWarehouseId: all ? null : await userWarehouseId(user),
   });
   return (
     <ProductsView
-      products={products}
+      products={rows}
+      total={total}
       warehouses={all && warehouses.length > 1 ? warehouses : []}
     />
   );

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
 import { suggestBranchCode } from "./sequence.service";
 import { deleteImage, saveImage } from "@/lib/upload";
+import { invalidateCache } from "@/lib/server-cache";
 
 // الحقول التي نرجعها للواجهة
 const branchSelect = {
@@ -120,12 +121,14 @@ export async function createBranch(input, user) {
   // حد الفروع في الباقة
   await assertPlanLimit("branches", user);
   try {
-    return await prisma.$transaction(async (tx) =>
+    const created = await prisma.$transaction(async (tx) =>
       tx.branch.create({
         data: await withCode(tx, await withNewWarehouse(tx, input)),
         select: branchSelect,
       }),
     );
+    await invalidateCache("catalog:");
+    return created;
   } catch (error) {
     handleUniqueError(error);
   }
@@ -142,13 +145,15 @@ export async function updateBranch({ id, ...input }) {
 
   try {
     // فرع موجود على الرئيسي: «مستودع جديد باسم الفرع» بيتعمل ويتربط
-    return await prisma.$transaction(async (tx) =>
+    const updated = await prisma.$transaction(async (tx) =>
       tx.branch.update({
         where: { id },
         data: await withCode(tx, await withNewWarehouse(tx, input), id),
         select: branchSelect,
       }),
     );
+    await invalidateCache("catalog:");
+    return updated;
   } catch (error) {
     handleUniqueError(error);
   }

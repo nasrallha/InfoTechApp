@@ -17,6 +17,8 @@ export const systemSettingsSchema = z
       .max(100, "ValueOutOfRange"),
     // سعر الصنف الجديد شامل الضريبة؟
     productPriceIncludesTax: z.boolean(),
+    // سعر الشراء يحدّث تكلفة الصنف في شاشة الأصناف (الافتراضي: مفعّل)
+    updateCostFromPurchases: z.boolean().default(true),
     // السماح بالبيع/الإخراج بأكثر من الرصيد (الرصيد يصبح سالباً)
     allowNegativeStock: z.boolean(),
     // إلزام الرقم التسلسلي عند البيع (يظهر لو وحدة serials مفعّلة بس)

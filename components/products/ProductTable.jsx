@@ -43,9 +43,10 @@ const formatMoney = (v) =>
     maximumFractionDigits: 2,
   });
 
-// products: المنتجات من قاعدة البيانات (تتحدث تلقائياً بعد الحذف)
+// products: صفحة واحدة من السيرفر (الترقيم والفلترة والترتيب في القاعدة)
+// total: إجمالي الأصناف بعد الفلترة | onLoadPage(params): تجيب صفحة جديدة
 // warehouses: (المدير + أكتر من مستودع) عمود المستودعات المتاح فيها الصنف وفلتره
-const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => {
+const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, onLoadPage, warehouses = [], onSelectionChange }) => {
   const [selectedRows, setSelectedRows] = useState([]);
   // التحديد يُستخدم كمان في التصدير (Excel / طباعة / PDF): المحدد فقط أو الكل
   useEffect(() => {
@@ -55,6 +56,8 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
   const [page, setPage] = useState(1);
   // 50 في الصفحة (وتتغير) - الجدول بياخد ارتفاع الشاشة
   const [pageSize, setPageSize] = useState(50);
+  // آخر فلترة/ترتيب (لإعادة التحميل بعد الحذف)
+  const [query, setQuery] = useState({});
   // الصنف المعروض في نافذة "كارت الصنف"
   const [viewId, setViewId] = useState(null);
 
@@ -107,6 +110,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       });
     else message.success(tAlerts("ProductDeleted"));
     setSelectedRows([]);
+    onLoadPage?.({ page, pageSize, ...query });
   };
 
   const columns = [
@@ -141,11 +145,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       width: 160,
       ellipsis: true,
       align: "center",
-      // ترتيب طبيعي: 2 قبل 10، والأكواد اللي فيها حروف كمان (A2 قبل A10)
-      sorter: (a, b) =>
-        String(a.code ?? "").localeCompare(String(b.code ?? ""), undefined, {
-          numeric: true,
-        }),
+      sorter: true,
       ...textFilter({
         getValue: (r) => r.code,
         placeholder: tTable("Code"),
@@ -168,7 +168,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
           )}
         </>
       ),
-      sorter: (a, b) => nameOf(a).localeCompare(nameOf(b)),
+      sorter: true,
       // البحث في الاسم العربي والإنجليزي معاً
       ...textFilter({
         getValue: (r) => `${r.arName} ${r.enName}`,
@@ -199,10 +199,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
             ellipsis: true,
             align: "center",
             filters: warehouses.map((w) => ({ text: nameOf(w), value: w.id })),
-            onFilter: (id, r) =>
-              r.allWarehouses ||
-              warehouses.find((w) => w.id === id)?.isMain ||
-              r.warehouseIds.includes(id),
+            filterMultiple: false,
             render: (_, r) =>
               r.allWarehouses ? (
                 <span style={{ color: C.muted }}>{tForm("AllWarehouses")}</span>
@@ -232,7 +229,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       key: "cost",
       width: 130,
       align: "center",
-      sorter: (a, b) => a.cost - b.cost,
+      sorter: true,
       render: formatMoney,
     },
     {
@@ -241,7 +238,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       key: "price",
       width: 130,
       align: "center",
-      sorter: (a, b) => a.price - b.price,
+      sorter: true,
       render: formatMoney,
     },
     {
@@ -266,7 +263,6 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
       key: "stock",
       width: 140,
       align: "center",
-      sorter: (a, b) => a.stock - b.stock,
       render: (_, r) => (
         <Tooltip
           title={
@@ -303,7 +299,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
               { text: tSerial("Tracked"), value: true },
               { text: tSerial("Count0"), value: false },
             ],
-            onFilter: (v, r) => r.serialCount > 0 === v,
+            filterMultiple: false,
             render: (_, r) =>
               r.serialCount > 0 ? (
                 <Tag color="purple">{tSerial(`Count${r.serialCount}`)}</Tag>
@@ -448,7 +444,7 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
         rowKey="id"
         columns={columns}
         dataSource={products}
-        loading={deleting}
+        loading={deleting || pageLoading}
         /* عرض ثابت لكل عمود حتى يتطابق الهيدر مع الصفوف (مهم مع scroll.y) */
         tableLayout="fixed"
         // الارتفاع: الشاشة كلها ناقص الرأس والفلاتر والترقيم (بحد أدنى على الشاشات الصغيرة)
@@ -457,12 +453,30 @@ const ProductTable = ({ products = [], warehouses = [], onSelectionChange }) => 
         pagination={{
           current: page,
           pageSize,
+          total,
           showSizeChanger: true,
           pageSizeOptions: [20, 50, 100, 200],
-          onChange: (p, ps) => {
-            setPage(p);
-            setPageSize(ps);
-          },
+        }}
+        onChange={(pagination, filters, sorter) => {
+          const p = pagination.current ?? 1;
+          const ps = pagination.pageSize ?? 50;
+          setPage(p);
+          setPageSize(ps);
+          const params = {
+            code: filters.code?.[0] ?? "",
+            name: filters.name?.[0] ?? "",
+            category: filters.category?.[0] ?? "",
+            warehouseId: filters.warehouses?.[0] ?? null,
+            serial: filters.serialCount?.[0] ?? null,
+            status: filters.isActive?.[0] ?? null,
+            sortField: sorter?.order ? sorter.columnKey : null,
+            sortOrder: sorter?.order ?? null,
+          };
+          // الفلتر أو الترتيب اتغير ← نرجع لأول صفحة
+          const changed = JSON.stringify(params) !== JSON.stringify(query);
+          setQuery(params);
+          onLoadPage?.({ page: changed ? 1 : p, pageSize: ps, ...params });
+          if (changed) setPage(1);
         }}
         // التحديد متاح دائماً (للتصدير والباركود)، والحذف بصلاحيته
         rowSelection={{

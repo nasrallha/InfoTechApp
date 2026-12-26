@@ -14,6 +14,7 @@ import {
 import { can } from "@/lib/permissions";
 import { saveImage, deleteImage } from "@/lib/upload";
 import { hasModule } from "@/lib/modules";
+import { invalidateCache } from "@/lib/server-cache";
 
 // مجلد صور المنتجات داخل uploads
 const IMAGES_FOLDER = "products";
@@ -147,6 +148,106 @@ export async function getProducts({
     warehouseIds: warehouses.map((w) => w.warehouseId),
     units: unitsList({ ...p, productUnits }),
     stock: sumQty(stockBalances),
+  }));
+}
+
+// ------------------------------------------------------------
+// شاشة الأصناف: صفحة واحدة من السيرفر (فلترة وترتيب في القاعدة)
+// قبل كده كل الأصناف (30-35 ألف عند البقالات) كانت بتتبعت للمتصفح مرة
+// واحدة وده كان بياخد ثواني. دلوقتي اللي بيتبعت = صفحة الجدول بس (50)
+// ------------------------------------------------------------
+const listSelect = (warehouseIds) => ({
+  id: true, code: true, arName: true, enName: true, image: true,
+  cost: true, price: true, wholesalePrice: true, taxRate: true,
+  isActive: true, isService: true, serialCount: true, modelId: true,
+  category: { select: nameSelect },
+  baseUnit: { select: nameSelect },
+  warehouses: { select: { warehouseId: true } },
+  allWarehouses: true,
+  _count: { select: { productUnits: true } },
+  productUnits: { select: { conversionFactor: true, unit: { select: nameSelect } } },
+  stockBalances: { where: { warehouseId: { in: warehouseIds } }, select: { qty: true } },
+});
+
+const toListRow = ({ productUnits, stockBalances, warehouses, ...p }) => ({
+  ...toProductDTO(p),
+  warehouseIds: warehouses.map((w) => w.warehouseId),
+  units: unitsList({ ...p, productUnits }),
+  stock: sumQty(stockBalances),
+});
+
+const SORTS = {
+  code: "code", name: "arName", cost: "cost", price: "price",
+};
+
+export async function getProductsPage({
+  warehouseIds = [], onlyWarehouseId = null,
+  page = 1, pageSize = 50, code = "", name = "", category = "",
+  warehouseId = null, serial = null, status = null,
+  sortField = null, sortOrder = null,
+} = {}) {
+  const conditions = [];
+  const avail = await availableInWhere(onlyWarehouseId);
+  if (avail?.OR) conditions.push(avail);
+  if (code) conditions.push({ code: { contains: code } });
+  if (name)
+    conditions.push({ OR: [{ arName: { contains: name } }, { enName: { contains: name } }] });
+  if (category)
+    conditions.push({
+      OR: [
+        { category: { arName: { contains: category } } },
+        { category: { enName: { contains: category } } },
+      ],
+    });
+  // المستودع الرئيسي فيه كل الأصناف دايماً ← فلتره = من غير شرط
+  if (warehouseId && warehouseId !== (await getMainWarehouseId()))
+    conditions.push({
+      OR: [
+        { allWarehouses: true },
+        { warehouses: { some: { warehouseId } } },
+      ],
+    });
+  if (serial === true) conditions.push({ serialCount: { gt: 0 } });
+  if (serial === false) conditions.push({ serialCount: 0 });
+  if (status !== null && status !== undefined)
+    conditions.push({ isActive: Boolean(status) });
+  const where = conditions.length ? { AND: conditions } : {};
+  const field = SORTS[sortField];
+  const orderBy = field
+    ? { [field]: sortOrder === "ascend" ? "asc" : "desc" }
+    : { id: "desc" };
+  const take = Math.min(Math.max(pageSize, 1), 200);
+  const [total, products] = await Promise.all([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where, orderBy,
+      skip: (Math.max(page, 1) - 1) * take, take,
+      select: listSelect(warehouseIds),
+    }),
+  ]);
+  return { total, rows: products.map(toListRow) };
+}
+
+// تصدير قائمة الأصناف: حقول التصدير بس، وبيتطلب وقت التصدير بس
+// ids فاضية = الكل | فيها أرقام = المحدد بس
+export async function getProductsForExport({ warehouseIds = [], onlyWarehouseId = null, ids = [] } = {}) {
+  const avail = await availableInWhere(onlyWarehouseId);
+  const products = await prisma.product.findMany({
+    where: {
+      ...(avail?.OR ? avail : {}),
+      ...(ids.length ? { id: { in: ids } } : {}),
+    },
+    orderBy: { id: "desc" },
+    select: {
+      id: true, code: true, arName: true, enName: true,
+      cost: true, price: true, taxRate: true, isActive: true,
+      category: { select: nameSelect },
+      baseUnit: { select: nameSelect },
+      stockBalances: { where: { warehouseId: { in: warehouseIds } }, select: { qty: true } },
+    },
+  });
+  return products.map(({ stockBalances, ...p }) => ({
+    ...toProductDTO(p), stock: sumQty(stockBalances),
   }));
 }
 
@@ -673,6 +774,7 @@ export async function createProduct(
     );
     // متتبع بالصلاحية: الرصيد الافتتاحي ← الدفعة غير المحددة
     await alignBatches(prisma, product.id);
+    await invalidateCache("catalog:");
     return product;
   } catch (error) {
     await deleteImage(imagePath);
@@ -791,6 +893,7 @@ export async function updateProduct(
     );
     // متتبع بالصلاحية (أو رصيده اتغير): الرصيد اللي مالوش دفعة ← غير محددة
     await alignBatches(prisma, id);
+    await invalidateCache("catalog:");
     return product;
   } catch (error) {
     if (newImagePath) await deleteImage(newImagePath);
@@ -839,6 +942,7 @@ export async function deleteProducts(ids) {
   });
 
   for (const p of new Set(images.map((x) => x.image))) await dropImage(p);
+  await invalidateCache("catalog:");
 
   return {
     deleted: count,

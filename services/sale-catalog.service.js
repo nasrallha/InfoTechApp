@@ -8,6 +8,7 @@ import { dayToDbDate, today } from "@/lib/dates";
 import { getScaleSettings } from "./system-settings.service";
 import { availableInWhere, getMainWarehouseId } from "./stock.service";
 import { hasModule } from "@/lib/modules";
+import { cached } from "@/lib/server-cache";
 import {
   asModel,
   collapseModels,
@@ -32,6 +33,9 @@ const unitSelect = {
 // مستودع الفرع وقائمة أسعاره (الفرع بدون مستودع ← الرئيسي)
 // + available: شرط الأصناف المتاحة في مستودع الفرع (الفرع بيشوف أصنافه بس)
 export async function getBranchSaleContext(branchId) {
+  // كاش دقيقة لكل شركة+فرع (بيتلغي عند تعديل الفرع) - البحث بالباركود
+  // كان بيعمل الاستعلام ده + المستودع الرئيسي مع كل مسحة
+  return cached(`catalog:branch:${branchId}`, 60_000, async () => {
   const branch = await prisma.branch.findUnique({
     where: { id: branchId },
     select: { warehouseId: true, priceListId: true },
@@ -42,6 +46,7 @@ export async function getBranchSaleContext(branchId) {
     priceListId: branch?.priceListId ?? null,
     available: await availableInWhere(warehouseId),
   };
+  });
 }
 
 // شرط البحث + أصناف الفرع بس
@@ -207,6 +212,20 @@ export async function searchSaleProducts(query, user, { models = false } = {}) {
   const q = query.trim();
   if (!q) return [];
   const ctx = await getBranchSaleContext(user.branch.id);
+
+  // مسار سريع للماسح: باركود/كود مطابق تماماً (فهرس فريد) ← صنف واحد
+  // على طول، من غير بحث «يحتوي» على كل الأصناف ولا فحوصات الميزان/GS1
+  const exactProduct = await prisma.product.findFirst({
+    where: inBranch(ctx, {
+      isActive: true,
+      OR: [{ code: q }, { productUnits: { some: { barcode: q } } }],
+    }),
+    select: saleProductSelect(ctx),
+  });
+  if (exactProduct) {
+    const p = toSaleProduct(exactProduct, q);
+    if (p.exactUnitId) return [p];
+  }
 
   // باركود الميزان: كود الصنف + الوزن (أو الإجمالي) جوه الباركود
   const scale = parseScaleBarcode(q, await getScaleSettings());
@@ -378,6 +397,8 @@ export async function browseSaleProducts(
 
 // الأقسام للكاشير: الرئيسية وتحت كل واحد أقسامه الفرعية (النشطة فقط)
 export async function getSaleCategories() {
+  // كاش دقيقة لكل شركة (بيتلغي عند إضافة/تعديل/حذف صنف أو قسم أو استيراد)
+  return cached("catalog:categories", 60_000, async () => {
   const all = await prisma.category.findMany({
     where: { isActive: true },
     orderBy: [{ parentId: "asc" }, { arName: "asc" }],
@@ -400,6 +421,7 @@ export async function getSaleCategories() {
     parent: c.parent,
     productsCount: c._count.products,
   }));
+  });
 }
 
 // العملاء النشطون المتاحين في فرع المستخدم (لاختيار العميل في البيع)

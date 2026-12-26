@@ -534,6 +534,10 @@ model Product {
   @@index([categoryId])
   @@index([baseUnitId])
   @@index([modelId])
+  // أداء البقالات (30-35 ألف صنف): ترتيب/فلترة شاشة الأصناف والكاشير
+  @@index([arName])
+  @@index([enName])
+  @@index([isActive, categoryId])
   // سيارة تأجير (وحدة carRental)
   rentalCar RentalCar?
   // القيم الغذائية (وحدة mealPlans): لكل وحدة بيع
@@ -1046,6 +1050,9 @@ model SystemSettings {
   // (وضع الشركات: من نسخة الاشتراك اللي اللوحة بتكتبها)
   enabledModules Json?
   purchaseTaxMode String @default("exclusive") @db.VarChar(10)
+  // المشتريات: سعر الشراء يحدّث سعر شراء/تكلفة الصنف في شاشة الأصناف؟
+  // true = المتوسط المرجّح من المشتريات (السلوك الحالي) | false = التكلفة المسجلة يدوياً لا تتغير بالمشتريات
+  updateCostFromPurchases Boolean @default(true)
 
   // الضريبة: نسبة الضريبة في البرنامج (0 لو الشركة غير مسجلة في الضريبة)
   // تُستخدم كقيمة افتراضية للأصناف الجديدة

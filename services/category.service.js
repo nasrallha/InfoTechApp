@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
 import { saveImage, deleteImage } from "@/lib/upload";
+import { invalidateCache } from "@/lib/server-cache";
 
 // مجلد صور الأقسام داخل uploads
 const IMAGES_FOLDER = "categories";
@@ -81,10 +82,12 @@ export async function createCategory({ image, ...data }) {
   const imagePath = image ? await saveImage(image, IMAGES_FOLDER) : null;
 
   try {
-    return await prisma.category.create({
+    const created = await prisma.category.create({
       data: { ...data, image: imagePath },
       select: categorySelect,
     });
+    await invalidateCache("catalog:");
+    return created;
   } catch (error) {
     // فشل الحفظ في قاعدة البيانات: نحذف الصورة حتى لا تبقى ملفات بدون قسم
     await deleteImage(imagePath);
@@ -136,7 +139,7 @@ export async function updateCategory({ id, image, removeImage, ...data }) {
 
     // بعد نجاح الحفظ فقط نحذف الصورة القديمة
     if (imageChanged) await deleteImage(current.image);
-
+    await invalidateCache("catalog:");
     return updated;
   } catch (error) {
     // فشل الحفظ: نحذف الصورة الجديدة ونترك القديمة كما هي
@@ -189,5 +192,6 @@ export async function deleteCategories(ids) {
   // حذف ملفات الصور بعد نجاح الحذف من قاعدة البيانات
   await Promise.all(images.map((c) => deleteImage(c.image)));
 
+  await invalidateCache("catalog:");
   return { deleted: children.count + parents.count };
 }
