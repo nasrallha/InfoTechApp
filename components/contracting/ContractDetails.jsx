@@ -613,7 +613,7 @@ export default function ContractDetails({ contract: c, perms, paymentMethods = [
                     expandedRowRender: (o) => (
                       <Table
                         size="small"
-                        rowKey={(_, i) => i}
+                        rowKey={(l) => l.id ?? `${o.id}|${l.itemNo ?? ""}|${l.description ?? ""}`}
                         pagination={false}
                         dataSource={o.lines}
                         columns={[

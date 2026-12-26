@@ -9,6 +9,8 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
+  Row,
+  Col,
   Select,
   Space,
   Switch,
@@ -24,6 +26,7 @@ import {
 } from "@/actions/employee.actions";
 import { message } from "@/components/common/feedback";
 import ClientOnly from "@/components/common/ClientOnly";
+import "@/components/common/FormModal.css";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import DayPicker from "@/components/common/DayPicker";
@@ -173,14 +176,14 @@ export default function EmployeesView({ employees, options, filters }) {
           <Input.Search
             allowClear
             placeholder={t("SearchHint")}
-            style={{ width: 260 }}
+            style={{ width: 260, maxWidth: "100%" }}
             defaultValue={filters.q ?? ""}
             onSearch={(v) => applyFilters({ q: v })}
           />
           <Select
             allowClear
             placeholder={t("AllBranches")}
-            style={{ width: 200 }}
+            style={{ width: 200, maxWidth: "100%" }}
             value={filters.branchId ? Number(filters.branchId) : undefined}
             onChange={(v) => applyFilters({ branchId: v ? String(v) : "" })}
             options={options.branches.map((b) => ({ value: b.id, label: nm(b) }))}
@@ -206,51 +209,66 @@ export default function EmployeesView({ employees, options, filters }) {
         onCancel={() => setEditing(null)}
         footer={null}
         forceRender
+        width={680}
+        className="compact-modal"
         title={editing?.id ? t("Edit") : t("New")}
       >
-        <Form form={form} layout="vertical" onFinish={save}>
-          <Form.Item
-            name="name"
-            label={t("Name")}
-            rules={[{ required: true, message: tAlerts("RequiredField") }]}
-          >
-            <Input maxLength={100} />
-          </Form.Item>
-          <Space wrap size={12} style={{ display: "flex" }}>
-            <Form.Item name="mobile" label={t("Mobile")} style={{ flex: 1, minWidth: 160 }}>
-              <Input maxLength={30} />
-            </Form.Item>
-            <Form.Item name="job" label={t("Job")} style={{ flex: 1, minWidth: 160 }}>
-              <Input maxLength={100} />
-            </Form.Item>
-          </Space>
-          <Space wrap size={12} style={{ display: "flex" }}>
-            <Form.Item
-              name="branchId"
-              label={t("Branch")}
-              style={{ flex: 1, minWidth: 160 }}
-              rules={[{ required: true, message: tAlerts("RequiredField") }]}
-            >
-              <Select options={options.branches.map((b) => ({ value: b.id, label: nm(b) }))} />
-            </Form.Item>
-            <Form.Item name="hireDate" label={t("HireDate")} style={{ flex: 1, minWidth: 160 }}>
-              <DayPicker allowClear />
-            </Form.Item>
-          </Space>
-          <Space wrap size={12} style={{ display: "flex" }}>
-            <Form.Item name="baseSalary" label={t("BaseSalary")} style={{ flex: 1, minWidth: 160 }}>
-              <InputNumber min={0} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item name="allowances" label={t("Allowances")} style={{ flex: 1, minWidth: 160 }}>
-              <InputNumber min={0} style={{ width: "100%" }} />
-            </Form.Item>
-          </Space>
-          <Form.Item name="notes" label={t("Notes")}>
-            <Input maxLength={500} />
-          </Form.Item>
-          <Form.Item name="isActive" label={t("Active")} valuePropName="checked">
-            <Switch />
-          </Form.Item>
+        <Form form={form} layout="vertical" className="compact-modal-form" onFinish={save}>
+          <Row gutter={[12, 0]}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="name"
+                label={t("Name")}
+                rules={[{ required: true, message: tAlerts("RequiredField") }]}
+              >
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="mobile" label={t("Mobile")}>
+                <Input maxLength={30} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="job" label={t("Job")}>
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="branchId"
+                label={t("Branch")}
+                rules={[{ required: true, message: tAlerts("RequiredField") }]}
+              >
+                <Select options={options.branches.map((b) => ({ value: b.id, label: nm(b) }))} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="hireDate" label={t("HireDate")}>
+                <DayPicker allowClear />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="isActive" label={t("Active")} valuePropName="checked">
+                <Switch />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="baseSalary" label={t("BaseSalary")}>
+                <InputNumber min={0} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="allowances" label={t("Allowances")}>
+                <InputNumber min={0} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.Item name="notes" label={t("Notes")}>
+                <Input maxLength={500} />
+              </Form.Item>
+            </Col>
+          </Row>
           <Button type="primary" htmlType="submit" loading={saving} block>
             {t("Save")}
           </Button>

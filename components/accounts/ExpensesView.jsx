@@ -9,6 +9,8 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
+  Row,
+  Col,
   Select,
   Space,
   Table,
@@ -24,6 +26,7 @@ import {
 } from "@/actions/account.actions";
 import { message } from "@/components/common/feedback";
 import ClientOnly from "@/components/common/ClientOnly";
+import "@/components/common/FormModal.css";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import DayPicker from "@/components/common/DayPicker";
@@ -158,8 +161,8 @@ export default function ExpensesView({ data, options, filters }) {
           { title: t("Count"), key: "count", type: "qty" },
           { title: tAccounts("Amount"), key: "total", type: "money" },
         ],
-        rows: data.byCategory.map((g, i) => ({
-          id: i,
+        rows: data.byCategory.map((g) => ({
+          id: g.category?.id ?? nm(g.category),
           name: nm(g.category),
           count: g.count,
           total: g.total,
@@ -247,19 +250,19 @@ export default function ExpensesView({ data, options, filters }) {
           <DayPicker
             value={filters.from}
             onChange={(v) => v && applyFilters({ from: v })}
-            style={{ width: 150 }}
+            style={{ width: 150, maxWidth: "100%" }}
           />
           <DayPicker
             value={filters.to}
             onChange={(v) => v && applyFilters({ to: v })}
-            style={{ width: 150 }}
+            style={{ width: 150, maxWidth: "100%" }}
           />
           <Select
             allowClear
             showSearch
             optionFilterProp="label"
             placeholder={t("AllCategories")}
-            style={{ width: 220 }}
+            style={{ width: 220, maxWidth: "100%" }}
             value={filters.categoryId ? Number(filters.categoryId) : undefined}
             onChange={(v) => applyFilters({ categoryId: v ? String(v) : "" })}
             options={options.categories.map((c) => ({ value: c.id, label: nm(c) }))}
@@ -267,7 +270,7 @@ export default function ExpensesView({ data, options, filters }) {
           <Select
             allowClear
             placeholder={t("AllMethods")}
-            style={{ width: 220 }}
+            style={{ width: 220, maxWidth: "100%" }}
             value={filters.methodId ? Number(filters.methodId) : undefined}
             onChange={(v) => applyFilters({ methodId: v ? String(v) : "" })}
             options={options.methods.map((m) => ({ value: m.id, label: methodLabel(m) }))}
@@ -289,9 +292,10 @@ export default function ExpensesView({ data, options, filters }) {
           <Table
             size="small"
             bordered
-            rowKey={(_, i) => i}
+            rowKey={(g) => g.category?.id ?? nm(g.category)}
             pagination={false}
             dataSource={data.byCategory}
+            scroll={{ x: 360 }}
             columns={[
               { title: t("Category"), key: "n", render: (_, g) => nm(g.category) },
               { title: t("Count"), dataIndex: "count", align: "center", width: 80 },
@@ -309,9 +313,10 @@ export default function ExpensesView({ data, options, filters }) {
           <Table
             size="small"
             bordered
-            rowKey={(_, i) => i}
+            rowKey={(g) => g.method?.id ?? methodLabel(g.method)}
             pagination={false}
             dataSource={data.byMethod}
+            scroll={{ x: 360 }}
             columns={[
               { title: tAccounts("PaymentMethod"), key: "n", render: (_, g) => methodLabel(g.method) },
               { title: t("Count"), dataIndex: "count", align: "center", width: 80 },
@@ -346,9 +351,11 @@ export default function ExpensesView({ data, options, filters }) {
         onCancel={() => setEditing(null)}
         footer={null}
         forceRender
+        width={640}
+        className="compact-modal"
         title={editing?.id ? t("Edit") : t("New")}
       >
-        <Form form={form} layout="vertical" onFinish={save}>
+        <Form form={form} layout="vertical" className="compact-modal-form" onFinish={save}>
           <Form.Item
             name="expenseCategoryId"
             label={t("Category")}
@@ -361,16 +368,22 @@ export default function ExpensesView({ data, options, filters }) {
               options={options.categories.map((c) => ({ value: c.id, label: nm(c) }))}
             />
           </Form.Item>
-          <Form.Item
-            name="amount"
-            label={tAccounts("Amount")}
-            rules={[{ required: true, message: tAlerts("RequiredField") }]}
-          >
-            <InputNumber min={0.01} style={{ width: "100%" }} />
-          </Form.Item>
-          <Form.Item name="date" label={tAccounts("Date")}>
-            <DayPicker max={today()} disabled={!can("expenses.changeDate") && !editing?.id} />
-          </Form.Item>
+          <Row gutter={[12, 0]}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="amount"
+                label={tAccounts("Amount")}
+                rules={[{ required: true, message: tAlerts("RequiredField") }]}
+              >
+                <InputNumber min={0.01} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="date" label={tAccounts("Date")}>
+                <DayPicker max={today()} disabled={!can("expenses.changeDate") && !editing?.id} />
+              </Form.Item>
+            </Col>
+          </Row>
           <Form.Item name="reason" label={t("Reason")}>
             <Input maxLength={500} placeholder={t("ReasonHint")} />
           </Form.Item>

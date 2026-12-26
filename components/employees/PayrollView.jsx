@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "@/i18n/routing";
 import { payPayrollAction, unpayPayrollAction } from "@/actions/employee.actions";
 import { message } from "@/components/common/feedback";
 import ClientOnly from "@/components/common/ClientOnly";
+import "@/components/common/FormModal.css";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import ExportButtons from "@/components/reports/ExportButtons";
@@ -204,12 +205,12 @@ export default function PayrollView({ data, options, filters }) {
             allowClear={false}
             value={dayjs(`${filters.month}-01`)}
             onChange={(d) => d && applyFilters({ month: d.format("YYYY-MM") })}
-            style={{ width: 150 }}
+            style={{ width: 150, maxWidth: "100%" }}
           />
           <Select
             allowClear
             placeholder={t("AllBranches")}
-            style={{ width: 200 }}
+            style={{ width: 200, maxWidth: "100%" }}
             value={filters.branchId ? Number(filters.branchId) : undefined}
             onChange={(v) => applyFilters({ branchId: v ? String(v) : "" })}
             options={options.branches.map((b) => ({ value: b.id, label: nm(b) }))}
@@ -271,6 +272,8 @@ export default function PayrollView({ data, options, filters }) {
         okText={t("Pay")}
         title={t("PayTitle")}
         forceRender
+        width={440}
+        className="compact-modal"
       >
         {paying && (
           <>

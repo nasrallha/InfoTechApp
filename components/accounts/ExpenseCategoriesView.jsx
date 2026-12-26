@@ -7,6 +7,8 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Row,
+  Col,
   Space,
   Switch,
   Table,
@@ -20,6 +22,7 @@ import {
 } from "@/actions/account.actions";
 import { message } from "@/components/common/feedback";
 import ClientOnly from "@/components/common/ClientOnly";
+import "@/components/common/FormModal.css";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 
@@ -133,12 +136,11 @@ export default function ExpenseCategoriesView({ categories }) {
 
   return (
     <div>
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-        <h1 className="font-bold text-xl">{t("ExpenseCategories")}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+        <h1 className="font-bold" style={{ fontSize: 18 }}>{t("ExpenseCategories")}</h1>
         {can("expenseCategories.create") && (
           <Button
             type="primary"
-            size="large"
             icon={<PlusOutlined />}
             onClick={() => open(null)}
           >
@@ -153,7 +155,7 @@ export default function ExpenseCategoriesView({ categories }) {
         columns={columns}
         dataSource={categories}
         pagination={false}
-        scroll={{ x: 700 }}
+        scroll={{ x: 640 }}
       />
       {/* النافذة في المتصفح بس (forceRender من غير hydration error) */}
       <ClientOnly>
@@ -164,22 +166,30 @@ export default function ExpenseCategoriesView({ categories }) {
         onOk={() => form.submit()}
         confirmLoading={saving}
         forceRender
+        width={560}
+        className="compact-modal"
       >
-        <Form form={form} layout="vertical" onFinish={save}>
-          <Form.Item
-            name="arName"
-            label={t("ArName")}
-            rules={[{ required: true, message: tAlerts("RequiredField") }]}
-          >
-            <Input maxLength={100} />
-          </Form.Item>
-          <Form.Item
-            name="enName"
-            label={t("EnName")}
-            rules={[{ required: true, message: tAlerts("RequiredField") }]}
-          >
-            <Input maxLength={100} />
-          </Form.Item>
+        <Form form={form} layout="vertical" className="compact-modal-form" onFinish={save}>
+          <Row gutter={[12, 0]}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="arName"
+                label={t("ArName")}
+                rules={[{ required: true, message: tAlerts("RequiredField") }]}
+              >
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="enName"
+                label={t("EnName")}
+                rules={[{ required: true, message: tAlerts("RequiredField") }]}
+              >
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+          </Row>
           <Form.Item
             name="isActive"
             label={t("Active")}

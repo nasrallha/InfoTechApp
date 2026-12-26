@@ -64,3 +64,20 @@
   margin-bottom: 8px !important;
   padding-block: 4px;
 }
+
+/* نوافذ مضغوطة (مصروفات/موظفون): جسم النافذة يمرر بدل ما تطول عن الشاشة،
+   والحقول بعرض عمودها كامل في أي مقاس */
+.compact-modal .ant-modal-body {
+  max-height: calc(100dvh - 170px);
+  overflow-y: auto;
+}
+.compact-modal-form .ant-select,
+.compact-modal-form .ant-picker,
+.compact-modal-form .ant-input-number {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .compact-modal .ant-modal-body {
+    max-height: calc(100dvh - 140px);
+  }
+}

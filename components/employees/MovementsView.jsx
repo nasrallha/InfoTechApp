@@ -10,6 +10,8 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
+  Row,
+  Col,
   Select,
   Space,
   Table,
@@ -25,6 +27,7 @@ import {
 } from "@/actions/employee.actions";
 import { message } from "@/components/common/feedback";
 import ClientOnly from "@/components/common/ClientOnly";
+import "@/components/common/FormModal.css";
 import { showActionError } from "@/components/common/actionError";
 import { useCan } from "@/components/auth/AuthProvider";
 import DayPicker from "@/components/common/DayPicker";
@@ -192,14 +195,14 @@ export default function MovementsView({ movements, employees, options, filters }
             allowClear={false}
             value={dayjs(`${filters.month}-01`)}
             onChange={(d) => d && applyFilters({ month: d.format("YYYY-MM") })}
-            style={{ width: 150 }}
+            style={{ width: 150, maxWidth: "100%" }}
           />
           <Select
             allowClear
             showSearch
             optionFilterProp="label"
             placeholder={t("AllEmployees")}
-            style={{ width: 240 }}
+            style={{ width: 240, maxWidth: "100%" }}
             value={filters.employeeId ? Number(filters.employeeId) : undefined}
             onChange={(v) => applyFilters({ employeeId: v ? String(v) : "" })}
             options={employees.map((e) => ({ value: e.id, label: e.name }))}
@@ -225,9 +228,11 @@ export default function MovementsView({ movements, employees, options, filters }
         onCancel={() => setEditing(null)}
         footer={null}
         forceRender
+        width={640}
+        className="compact-modal"
         title={editing?.id ? t("EditMovement") : t("NewMovement")}
       >
-        <Form form={form} layout="vertical" onFinish={save}>
+        <Form form={form} layout="vertical" className="compact-modal-form" onFinish={save}>
           <Form.Item
             name="employeeId"
             label={t("Name")}
@@ -239,57 +244,59 @@ export default function MovementsView({ movements, employees, options, filters }
               options={employees.map((e) => ({ value: e.id, label: e.name }))}
             />
           </Form.Item>
-          <Space wrap size={12} style={{ display: "flex" }}>
-            <Form.Item
-              name="type"
-              label={t("MovementType")}
-              style={{ flex: 1, minWidth: 160 }}
-              rules={[{ required: true, message: tAlerts("RequiredField") }]}
-            >
-              <Select
-                onChange={setType}
-                options={Object.keys(TYPE_COLORS).map((k) => ({
-                  value: k,
-                  label: t(`types.${k}`),
-                }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="month"
-              label={t("Month")}
-              style={{ flex: 1, minWidth: 160 }}
-              getValueProps={(v) => ({ value: v ? dayjs(`${v}-01`) : null })}
-              normalize={(d) => (d ? d.format("YYYY-MM") : undefined)}
-              rules={[{ required: true, message: tAlerts("RequiredField") }]}
-            >
-              <DatePicker picker="month" format="MM/YYYY" allowClear={false} style={{ width: "100%" }} />
-            </Form.Item>
-          </Space>
-          <Space wrap size={12} style={{ display: "flex" }}>
-            {type === "absence" ? (
+          <Row gutter={[12, 0]}>
+            <Col xs={24} sm={12}>
               <Form.Item
-                name="days"
-                label={t("AbsenceDays")}
-                style={{ flex: 1, minWidth: 160 }}
-                extra={t("AbsenceHint")}
+                name="type"
+                label={t("MovementType")}
                 rules={[{ required: true, message: tAlerts("RequiredField") }]}
               >
-                <InputNumber min={0.5} step={0.5} max={31} style={{ width: "100%" }} />
+                <Select
+                  onChange={setType}
+                  options={Object.keys(TYPE_COLORS).map((k) => ({
+                    value: k,
+                    label: t(`types.${k}`),
+                  }))}
+                />
               </Form.Item>
-            ) : (
+            </Col>
+            <Col xs={24} sm={12}>
               <Form.Item
-                name="amount"
-                label={t("Amount")}
-                style={{ flex: 1, minWidth: 160 }}
+                name="month"
+                label={t("Month")}
+                getValueProps={(v) => ({ value: v ? dayjs(`${v}-01`) : null })}
+                normalize={(d) => (d ? d.format("YYYY-MM") : undefined)}
                 rules={[{ required: true, message: tAlerts("RequiredField") }]}
               >
-                <InputNumber min={0.01} style={{ width: "100%" }} />
+                <DatePicker picker="month" format="MM/YYYY" allowClear={false} style={{ width: "100%" }} />
               </Form.Item>
-            )}
-            <Form.Item name="date" label={t("Date")} style={{ flex: 1, minWidth: 160 }}>
-              <DayPicker max={today()} />
-            </Form.Item>
-          </Space>
+            </Col>
+            <Col xs={24} sm={12}>
+              {type === "absence" ? (
+                <Form.Item
+                  name="days"
+                  label={t("AbsenceDays")}
+                  extra={t("AbsenceHint")}
+                  rules={[{ required: true, message: tAlerts("RequiredField") }]}
+                >
+                  <InputNumber min={0.5} step={0.5} max={31} style={{ width: "100%" }} />
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  name="amount"
+                  label={t("Amount")}
+                  rules={[{ required: true, message: tAlerts("RequiredField") }]}
+                >
+                  <InputNumber min={0.01} style={{ width: "100%" }} />
+                </Form.Item>
+              )}
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="date" label={t("Date")}>
+                <DayPicker max={today()} />
+              </Form.Item>
+            </Col>
+          </Row>
           {type === "advance" && (
             <Form.Item
               name="paymentMethodId"
