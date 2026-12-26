@@ -34,6 +34,8 @@ import {
   solvePriceForLineTotal,
 } from "@/lib/invoice-calc";
 import { applyPromotions } from "@/lib/promotions";
+import { calcInvoiceProfit } from "@/lib/invoice-profit";
+import { C } from "@/lib/theme";
 import { dayOf, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
 import { formatDocNo, saleDocNo } from "@/lib/doc-number";
@@ -318,8 +320,11 @@ export default function SaleForm({
   const warnExpiry = useExpiryWarning();
   // الإلزام موجود بس لو الوحدة مفعّلة
   // allowDuplicateLines: نفس الصنف يتضاف سطر جديد (كل سطر بوصفه) بدل زيادة الكمية
-  const { serialRequired = false, allowDuplicateLines = false } =
-    useModuleSettings();
+  const {
+    serialRequired = false,
+    allowDuplicateLines = false,
+    showInvoiceProfit = false,
+  } = useModuleSettings();
   const { amount: money, decimals } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
   const saveKey = useSaveKey();
@@ -470,6 +475,13 @@ export default function SaleForm({
     rewards.available,
     rewardArgs,
   ]);
+  // ربح الفاتورة قبل الإتمام (إعداد عام + صلاحية تقرير الأرباح):
+  // شاشة البيع بس (والتصدير معاها) - مش عرض السعر ومش الكاشير
+  const canProfit = useCan()("reports.profit");
+  const invoiceProfit =
+    showInvoiceProfit && canProfit && !isQuotation
+      ? calcInvoiceProfit({ revenue: totals.net, lines, decimals })
+      : null;
   const giftSum = round(gifts.reduce((s, g) => s + (Number(g.amount) || 0), 0), decimals);
   // المطلوب بطرق الدفع العادية (بعد كروت الهدايا)
   const payDue = round(Math.max(0, totals.total - giftSum), decimals);
@@ -1519,6 +1531,22 @@ export default function SaleForm({
               </div>
             )}
             <TotalsSummary totals={totals} taxMode="exclusive" />
+            {invoiceProfit && (
+              <div
+                className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5"
+                style={{
+                  background: C.bg,
+                  color:
+                    invoiceProfit.profit < 0 ? C.dangerText : C.successText,
+                  fontWeight: 800,
+                }}
+              >
+                <span>{t("InvoiceProfit")}</span>
+                <bdi>
+                  {money(invoiceProfit.profit)} ({invoiceProfit.margin}%)
+                </bdi>
+              </div>
+            )}
           </Card>
         </Col>
       </Row>

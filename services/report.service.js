@@ -7,6 +7,7 @@ import { hasModule } from "@/lib/modules";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/permissions";
 import { round } from "@/lib/invoice-calc";
+import { docProfit } from "@/lib/invoice-profit";
 import { dayToDbDate } from "@/lib/dates";
 import { bizDayOf, bizMonthOf, bizRange } from "@/lib/business-day";
 import { getDayStartHour } from "@/lib/business-day-server";
@@ -1039,6 +1040,89 @@ export async function profitReport(f, user) {
       gross: r2(b.revenue - b.cost),
       net: r2(b.revenue - b.cost + b.net),
     })),
+  };
+}
+
+// ------------------------------------------------------------
+// أرباح الفواتير التفصيلي: كل فاتورة (ومرتجع وإشعار) بسطر،
+// الإيراد بدون ضريبة والتكلفة المحفوظة وقت البيع والربح والهامش.
+// المرتجع والإشعار الدائن بالسالب، فإجمالي الفترة = مجمل ربح تقرير الأرباح
+// (من غير المصروفات والخصومات العامة).
+// ترقيم الصفحات من السيرفر، والتصدير (all) بيجيب لحد MAX_ROWS سطر.
+// ------------------------------------------------------------
+export async function invoiceProfitReport(f, user, { page = 1, pageSize = 50, all = false } = {}) {
+  if (!seesAllDocs(user)) f = { ...f, userId: user.id };
+  const h = await getDayStartHour();
+  const num = f.q ? await docNumberWhere(f.q, user, f.branchId) : null;
+  const where = {
+    ...dateRange(f, h),
+    ...reportBranch(user, f.branchId),
+    ...(f.userId ? { createdById: f.userId } : {}),
+    ...(f.customerId ? { customerId: f.customerId } : {}),
+    ...(num ? { number: num.number, AND: [{ branchId: num.branchId }] } : {}),
+  };
+  const size = Math.min(Math.max(pageSize, 1), 200);
+  const [total, groups, docs] = await Promise.all([
+    prisma.sale.count({ where }),
+    prisma.sale.groupBy({
+      by: ["type"],
+      where,
+      _count: { _all: true },
+      _sum: { netAmount: true, costAmount: true },
+    }),
+    prisma.sale.findMany({
+      where,
+      orderBy: [{ date: "desc" }, { id: "desc" }],
+      ...(all ? { take: MAX_ROWS } : { skip: (Math.max(page, 1) - 1) * size, take: size }),
+      select: {
+        id: true,
+        type: true,
+        number: true,
+        docCode: true,
+        source: true,
+        date: true,
+        customerArName: true,
+        customerEnName: true,
+        netAmount: true,
+        costAmount: true,
+        branch: branchSelect,
+        createdBy: userSelect,
+      },
+    }),
+  ]);
+  const totals = { revenue: 0, cost: 0, profit: 0, count: total };
+  for (const g of groups) {
+    const p = docProfit({
+      type: g.type,
+      netAmount: n(g._sum.netAmount),
+      costAmount: n(g._sum.costAmount),
+    });
+    totals.revenue += p.revenue;
+    totals.cost += p.cost;
+    totals.profit += p.profit;
+  }
+  totals.revenue = r2(totals.revenue);
+  totals.cost = r2(totals.cost);
+  totals.profit = r2(totals.profit);
+  totals.margin = totals.revenue ? r2((totals.profit / totals.revenue) * 100) : 0;
+  return {
+    rows: docs.map((d) => ({
+      id: d.id,
+      type: d.type,
+      source: d.source,
+      docNo: saleDocNo(d.type, d.number, d.docCode),
+      date: d.date,
+      customerArName: d.customerArName,
+      customerEnName: d.customerEnName,
+      branch: d.branch,
+      createdBy: d.createdBy,
+      ...docProfit(d),
+    })),
+    totals,
+    total,
+    page: Math.max(page, 1),
+    pageSize: size,
+    truncated: all && total > MAX_ROWS,
   };
 }
 

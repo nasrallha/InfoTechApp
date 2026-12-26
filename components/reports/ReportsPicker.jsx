@@ -35,6 +35,14 @@ export const REPORTS = [
     color: C.successText,
     permission: "reports.profit",
   },
+  // أرباح الفواتير التفصيلي: كل فاتورة وربحها (نفس صلاحية تقرير الأرباح)
+  {
+    key: "invoiceProfit",
+    href: "/reports/invoice-profit",
+    Icon: LineChartOutlined,
+    color: C.successText,
+    permission: "reports.profit",
+  },
   {
     key: "daily",
     href: "/reports/daily",

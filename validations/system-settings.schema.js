@@ -19,6 +19,8 @@ export const systemSettingsSchema = z
     productPriceIncludesTax: z.boolean(),
     // سعر الشراء يحدّث تكلفة الصنف في شاشة الأصناف (الافتراضي: مفعّل)
     updateCostFromPurchases: z.boolean().default(true),
+    // إظهار ربح الفاتورة في شاشة البيع (الافتراضي: مقفول)
+    showInvoiceProfit: z.boolean().default(false),
     // السماح بالبيع/الإخراج بأكثر من الرصيد (الرصيد يصبح سالباً)
     allowNegativeStock: z.boolean(),
     // إلزام الرقم التسلسلي عند البيع (يظهر لو وحدة serials مفعّلة بس)

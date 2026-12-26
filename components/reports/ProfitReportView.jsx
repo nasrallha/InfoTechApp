@@ -1,6 +1,7 @@
 "use client";
 
-import { Alert, Card, Table } from "antd";
+import { Alert, Button, Card, Table } from "antd";
+import { Link } from "@/i18n/routing";
 import { useLocale, useTranslations } from "next-intl";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import ReportFilters from "./ReportFilters";
@@ -125,6 +126,11 @@ function IncomeView({ data, filters, options, info, nm, t }) {
         fields={PROFIT_FIELDS}
         quarters
       />
+      <div className="mb-3">
+        <Link href="/reports/invoice-profit">
+          <Button size="small">{t("names.invoiceProfit")}</Button>
+        </Link>
+      </div>
       <KpiRow
         items={[
           { title: t("NetRevenue"), value: money(D.revenue), color: C.infoText },

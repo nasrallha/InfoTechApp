@@ -179,6 +179,7 @@ export default function SystemSettingsForm({
           bookingNote: settings.bookingNote ?? "",
           purchaseTaxMode: settings.purchaseTaxMode,
           updateCostFromPurchases: settings.updateCostFromPurchases ?? true,
+          showInvoiceProfit: settings.showInvoiceProfit ?? false,
           dayStartHour: settings.dayStartHour ?? 0,
           scaleEnabled: settings.scaleEnabled,
           scaleFormat: settings.scaleFormat,
@@ -320,6 +321,15 @@ export default function SystemSettingsForm({
               tooltip={t("AllowDuplicateLinesHint")}
               valuePropName="checked"
               className="mb-0"
+            >
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              name="showInvoiceProfit"
+              label={t("ShowInvoiceProfit")}
+              tooltip={t("ShowInvoiceProfitHint")}
+              valuePropName="checked"
+              className="mb-0 mt-3"
             >
               <Switch />
             </Form.Item>

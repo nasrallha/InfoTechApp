@@ -26,6 +26,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   dayStartHour: 0,
   purchaseTaxMode: "exclusive",
   updateCostFromPurchases: true,
+  showInvoiceProfit: false,
   // باركود الميزان
   ...DEFAULT_SCALE,
   // اللغة الافتراضية
@@ -58,6 +59,7 @@ const select = {
   dayStartHour: true,
   purchaseTaxMode: true,
   updateCostFromPurchases: true,
+  showInvoiceProfit: true,
   scaleEnabled: true,
   scaleFormat: true,
   scaleFlag: true,
