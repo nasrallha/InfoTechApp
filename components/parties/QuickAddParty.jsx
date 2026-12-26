@@ -16,10 +16,11 @@ import { PARTY_CONFIG } from "./partyConfig";
 // kind: "customers" | "suppliers"
 // يظهر بس لو المستخدم عنده صلاحية الإضافة
 // اختصار الكيبورد: F8 (لو مفيش نافذة تانية مفتوحة)
+// شاشة الكاشير: F8 للنقدي، فبنمرر hotkey="F3" هناك عشان مايتعارضوش
 // ============================================================
 export const QUICK_ADD_KEY = "F8";
 
-export default function QuickAddParty({ kind, onCreated, size }) {
+export default function QuickAddParty({ kind, onCreated, size, hotkey = QUICK_ADD_KEY }) {
   const [open, setOpen] = useState(false);
   const [nextCode, setNextCode] = useState(null);
   const [loadingCode, setLoadingCode] = useState(false);
@@ -41,9 +42,9 @@ export default function QuickAddParty({ kind, onCreated, size }) {
   const openRef = useRef(openForm);
   openRef.current = openForm;
   useEffect(() => {
-    if (!allowed) return undefined;
+    if (!allowed || !hotkey) return undefined;
     const onKey = (e) => {
-      if (e.key !== QUICK_ADD_KEY) return;
+      if (e.key !== hotkey) return;
       // فيه نافذة مفتوحة (دفع، خصم ...): منفتحش فوقها
       if (
         document.querySelector(".ant-modal-wrap:not([style*='display: none'])")
@@ -54,7 +55,7 @@ export default function QuickAddParty({ kind, onCreated, size }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [allowed]);
+  }, [allowed, hotkey]);
 
   if (!allowed) return null;
   const { Icon } = config;
@@ -62,7 +63,7 @@ export default function QuickAddParty({ kind, onCreated, size }) {
 
   return (
     <>
-      <Tooltip title={`${tButtons(config.addButton)} (${QUICK_ADD_KEY})`}>
+      <Tooltip title={hotkey ? `${tButtons(config.addButton)} (${hotkey})` : tButtons(config.addButton)}>
         {/* بلون البرنامج عشان يبان جنب خانة العميل/المورد */}
         <Button
           type="primary"

@@ -642,7 +642,7 @@ export function useLaundryPos({
         />
       </AutoComplete>
       {!ordersLocked && (
-        <QuickAddParty kind="customers" onCreated={pickCustomer} />
+        <QuickAddParty kind="customers" hotkey="F3" onCreated={pickCustomer} />
       )}
       </Space.Compact>
       {looked === true && customer && (

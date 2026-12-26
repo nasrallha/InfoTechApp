@@ -1297,8 +1297,10 @@ export default function PosScreen({
                 }))}
               />
               {/* إضافة عميل جديد من غير ما تسيب الكاشير */}
+              {/* F8 للنقدي في الكاشير، فإضافة العميل على F3 */}
               <QuickAddParty
                 kind="customers"
+                hotkey="F3"
                 onCreated={(c) => {
                   setAddedParties((prev) => [...prev, c]);
                   setCustomerId(c.id);

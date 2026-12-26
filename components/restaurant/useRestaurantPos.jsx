@@ -846,6 +846,7 @@ export function useRestaurantPos({
             {/* تسجيل عميل جديد من غير ما تسيب الكاشير */}
             <QuickAddParty
               kind="customers"
+              hotkey="F3"
               onCreated={(c) => {
                 onCustomerCreated?.(c);
                 setCustomerId(c.id);
