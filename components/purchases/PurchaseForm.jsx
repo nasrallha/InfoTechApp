@@ -589,9 +589,10 @@ export default function PurchaseForm({
   const TABLE_WIDTH = columns.reduce((s, c) => s + c.width, 0);
 
   return (
-    <div className="pur">
+    <div className="pur pur-doc">
       <SavedDocPrint job={printJob} onClose={() => setPrintJob(null)} />
       <PageHeader
+        className="mb-2"
         title={
           isEdit ? (
             `${t("EditPurchase")} ${formatDocNo("purchase", purchase.number, purchase.docCode)}`
@@ -788,7 +789,7 @@ export default function PurchaseForm({
       </Card>
 
       {/* ============ الأصناف ============ */}
-      <Card size="small" className="mb-3">
+      <Card size="small" className="mb-3 pur-doc__items">
         {/* إضافة صنف: بالكتابة أو الماسح، أو من نافذة تصفح الأصناف */}
         <div className="pur-add-bar">
           <div className="pur-add-bar__search">
@@ -816,7 +817,7 @@ export default function PurchaseForm({
           )}
         </div>
         <Table
-          className="mt-3"
+          className="mt-2 pur-doc__table"
           size="small"
           bordered
           rowKey="key"
@@ -830,7 +831,7 @@ export default function PurchaseForm({
       </Card>
 
       {/* ============ الخصم والمدفوعات والإجماليات ============ */}
-      <Row gutter={[12, 12]}>
+      <Row gutter={[12, 12]} className="pur-doc__bottom">
         <Col xs={24} lg={14}>
           <Card size="small" title={t("Payments")} className="h-full">
             <PaymentsEditor
@@ -858,7 +859,7 @@ export default function PurchaseForm({
         </Col>
       </Row>
 
-      <Card size="small" className="mt-3">
+      <Card size="small" className="mt-3 pur-doc__actions">
         {taxMode !== defaultTaxMode && (
           <Alert
             type="warning"
