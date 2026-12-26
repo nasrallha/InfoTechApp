@@ -64,13 +64,24 @@ export async function createExpense(d, user) {
   return createVoucher(toVoucher(d), user, "expenses");
 }
 
+// التعديل/الحذف من شاشة المصروفات على سندات المصروفات بس (مش سندات موردين)
+async function assertExpenseVoucher(id, user) {
+  const v = await prisma.voucher.findFirst({
+    where: { id, type: "payment", partyType: "expense", ...branchScope(user) },
+    select: { id: true },
+  });
+  if (!v) throw new AppError("VoucherNotFound");
+}
+
 export async function updateExpense(d, user) {
+  await assertExpenseVoucher(d.id, user);
   await assertCashOrNetwork(d.paymentMethodId);
   const { requestId, ...rest } = toVoucher(d);
   return updateVoucher({ id: d.id, ...rest }, user, "expenses");
 }
 
 export async function deleteExpense(id, user) {
+  await assertExpenseVoucher(id, user);
   return deleteVoucher(id, user, "expenses");
 }
 
