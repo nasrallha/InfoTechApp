@@ -27,7 +27,12 @@ import {
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
-import { calcInvoice, priceFromLineTotal, round } from "@/lib/invoice-calc";
+import {
+  calcInvoice,
+  priceFromLineTotal,
+  round,
+  solvePriceForLineTotal,
+} from "@/lib/invoice-calc";
 import { applyPromotions } from "@/lib/promotions";
 import { dayOf, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
@@ -526,7 +531,7 @@ export default function SaleForm({
       return next;
     });
     if (raw == null || raw === "") return;
-    const result = priceFromLineTotal({
+    const estimate = priceFromLineTotal({
       total: raw,
       qty: l.qty,
       discountType: l.discountType,
@@ -534,6 +539,48 @@ export default function SaleForm({
       invoiceDiscount: l.invoiceDiscount ?? 0,
       taxRate: exportMode ? 0 : l.taxRate,
       taxMode: exportMode ? "exclusive" : l.taxMode,
+      decimals,
+    });
+    if (!estimate) return;
+    // الحل النهائي بحساب الفاتورة كاملة (نفس خطوات الشاشة والسيرفر):
+    // خصم الفاتورة/الكوبون/الكاش باك بيتوزعوا من جديد مع كل سعر،
+    // فالإجمالي اللي يظهر بعد التعديل = اللي هيتحفظ ويتبعت للهيئة
+    const index = items.findIndex((x) => x.key === l.key);
+    const lineTotalAt = (price) => {
+      const nextItems = items.map((x) =>
+        x.key === l.key ? { ...x, price } : x,
+      );
+      const applied = applyPromotions({
+        items: exportMode
+          ? nextItems.map((x) => ({ ...x, taxRate: 0, taxMode: "exclusive" }))
+          : nextItems,
+        promos: promotions,
+        discountType: discount.type,
+        discountValue: discount.value,
+        decimals,
+        loyalty,
+      });
+      const args = {
+        items: applied.items,
+        taxMode: "exclusive",
+        discountType: applied.discountType,
+        discountValue: applied.discountValue,
+        decimals,
+      };
+      if (!rewardsOn) return calcInvoice(args).lines[index]?.total ?? 0;
+      const plain = calcInvoice(args);
+      const base = round(
+        plain.totals.subtotal - plain.totals.itemsDiscount,
+        decimals,
+      );
+      return (
+        calcInvoice({ ...args, ...rewardArgs(base) }).lines[index]?.total ?? 0
+      );
+    };
+    const result = solvePriceForLineTotal({
+      total: raw,
+      initialPrice: estimate.price,
+      lineTotalAt,
       decimals,
     });
     if (result) updateLine(l.key, { price: result.price });
