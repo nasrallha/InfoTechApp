@@ -254,10 +254,10 @@ export async function logout() {
 }
 
 // ------------------------------------------------------------
-// تغيير الفرع الحالي (مدير النظام فقط)
+// تغيير الفرع الحالي (مدير النظام ومالك البرنامج)
 // ------------------------------------------------------------
 export async function switchBranch(branchId, user) {
-  if (!user.isSuper) throw new AppError("Forbidden");
+  if (!user.isSuper && !user.isOwner) throw new AppError("Forbidden");
 
   const branch = await prisma.branch.findUnique({
     where: { id: branchId },
@@ -273,7 +273,7 @@ export async function switchBranch(branchId, user) {
 
 // الفروع النشطة لقائمة تغيير الفرع في الهيدر
 export async function getSwitchableBranches(user) {
-  if (!user.isSuper) return [];
+  if (!user.isSuper && !user.isOwner) return [];
   return prisma.branch.findMany({
     where: { isActive: true },
     orderBy: { id: "asc" },

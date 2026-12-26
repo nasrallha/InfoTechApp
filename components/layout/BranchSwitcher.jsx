@@ -9,7 +9,7 @@ import { switchBranchAction } from "@/actions/auth.actions";
 import { actionErrorText } from "@/components/common/actionError";
 
 // الفرع الحالي في الهيدر
-// - مدير النظام: قائمة يختار منها أي فرع، فتتحدث كل الصفحات على الفرع الجديد
+// - مدير النظام ومالك البرنامج: قائمة يختار منها أي فرع، فتتحدث كل الصفحات على الفرع الجديد
 // - غيره: لا يظهر شيء هنا (فرعه مكتوب تحت اسمه في منتصف الهيدر)
 export default function BranchSwitcher({ branches = [] }) {
   const user = useCurrentUser();
@@ -26,9 +26,7 @@ export default function BranchSwitcher({ branches = [] }) {
   if (!user) return null;
 
   // غير مدير النظام: الفرع ظاهر تحت اسمه في منتصف الهيدر، فلا نكرره هنا
-  if (!user.isSuper || branches.length < 2) return null;
-  // مالك البرنامج: الفرع مش بيظهر فوق
-  if (user.isOwner) return null;
+  if ((!user.isSuper && !user.isOwner) || branches.length < 2) return null;
 
   const onChange = async (branchId) => {
     setLoading(true);

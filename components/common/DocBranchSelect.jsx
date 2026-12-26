@@ -11,11 +11,11 @@ import { switchBranchAction } from "@/actions/auth.actions";
 import { actionErrorText } from "@/components/common/actionError";
 
 // ============================================================
-// فرع المستند (لمدير النظام بس): يعمل الفاتورة / السند / أي مستند على أي فرع
+// فرع المستند (لمدير النظام ومالك البرنامج): يعمل الفاتورة / السند / أي مستند على أي فرع
 // - الافتراضي: الفرع الحالي
 // - الاختيار = نفس مبدّل الفرع اللي فوق: كل حاجة في الشاشة بتتحدث على الفرع
 //   (الرقم المتوقع برمزه، الأسعار، الرصيد، العملاء المتاحين) والحفظ بيتسجل عليه
-// - غير مدير النظام (أو فرع واحد): مفيش حاجة بتظهر
+// - غير مدير النظام والمالك (أو فرع واحد): مفيش حاجة بتظهر
 // ============================================================
 export default function DocBranchSelect({ size = "middle" }) {
   const user = useCurrentUser();
@@ -25,7 +25,7 @@ export default function DocBranchSelect({ size = "middle" }) {
   const tAlerts = useTranslations("Alerts");
   const [loading, setLoading] = useState(false);
 
-  if (!user?.isSuper || user.isOwner || branches.length < 2) return null;
+  if ((!user?.isSuper && !user?.isOwner) || branches.length < 2) return null;
   const nameOf = (b) => (locale === "ar" ? b.arName : b.enName);
 
   const onChange = async (branchId) => {
