@@ -59,6 +59,13 @@ export const ACCOUNT_PAGES = [
     permissions: ["offsets.view"],
   },
   {
+    key: "expenses",
+    href: "/accounts/expenses",
+    Icon: WalletOutlined,
+    color: C.dangerText,
+    permissions: ["expenses.view"],
+  },
+  {
     key: "expenseCategories",
     href: "/accounts/expense-categories",
     Icon: AppstoreOutlined,

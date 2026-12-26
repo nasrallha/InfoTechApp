@@ -12,11 +12,11 @@ import { exportExcel } from "@/lib/excel";
 import { message } from "@/components/common/feedback";
 import PrintDocument from "@/components/printing/PrintDocument";
 import PdfDocument from "@/components/printing/PdfDocument";
-import ReportSheet from "./ReportSheet";
+import ReportSheet, { ThermalReportSheet } from "./ReportSheet";
 import { C } from "@/lib/theme";
 
 // ============================================================
-// أزرار التصدير لأي تقرير/قائمة: Excel + طباعة A4 + PDF
+// أزرار التصدير لأي تقرير/قائمة: Excel + طباعة A4 + PDF + طباعة كاشير (حرارية 80mm)
 // build(): يرجع شكل التقرير (انظر ReportSheet و lib/excel)
 // loadAll(): (اختياري) يجيب كل الصفوف قبل التصدير (للقوائم المقسمة صفحات)
 // ============================================================
@@ -29,7 +29,7 @@ export default function ExportButtons({
   const t = useTranslations("Exports");
   const locale = useLocale();
   const [busy, setBusy] = useState(null);
-  const [mode, setMode] = useState(null); // "print" | "pdf"
+  const [mode, setMode] = useState(null); // "print" | "pdf" | "thermal"
   const [report, setReport] = useState(null);
 
   const labels = {
@@ -93,6 +93,15 @@ export default function ExportButtons({
         </Button>
         <Button
           size={size}
+          icon={<PrinterOutlined />}
+          loading={busy === "thermal"}
+          disabled={disabled || (busy && busy !== "thermal")}
+          onClick={() => run("thermal")}
+        >
+          {t("PrintThermal")}
+        </Button>
+        <Button
+          size={size}
           icon={<FilePdfOutlined style={{ color: C.dangerText }} />}
           loading={busy === "pdf"}
           disabled={disabled || (busy && busy !== "pdf")}
@@ -108,6 +117,11 @@ export default function ExportButtons({
           onDone={done}
         >
           <ReportSheet report={report} labels={labels} fixedWidth={false} />
+        </PrintDocument>
+      )}
+      {mode === "thermal" && report && (
+        <PrintDocument paperSize="80mm" onDone={done}>
+          <ThermalReportSheet report={report} labels={labels} />
         </PrintDocument>
       )}
       {mode === "pdf" && report && (

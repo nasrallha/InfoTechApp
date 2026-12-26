@@ -537,6 +537,15 @@ const MainLayout = ({
     // الإدارة: الفروع والأدوار، متابعة فواتير الربط
     group("administration", <ApartmentOutlined />, "Administration", [
       link("/branches", <ShopOutlined />, "Branches", "branches.view"),
+      // الموظفون والمرتبات (وحدة employees من اللوحة: صلاحياتها مقفولة لو الوحدة مقفولة)
+      link("/admin/employees", <TeamOutlined />, "Employees", "employees.view"),
+      link(
+        "/admin/employee-movements",
+        <SwapOutlined />,
+        "EmployeeMovements",
+        "employees.movements",
+      ),
+      link("/admin/payroll", <WalletOutlined />, "Payroll", "employees.payroll"),
       link("/roles", <SafetyCertificateOutlined />, "Roles", "roles.view"),
       // السنوات المالية (ترقيم المستندات لكل سنة + الإقفال)
       link("/admin/fiscal-years", <CalendarOutlined />, "FiscalYears", "fiscalYears.view"),

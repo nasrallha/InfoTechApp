@@ -528,8 +528,26 @@
   },
   "Notes": {
     "EditNote": "Edit",
-    "PayTitle": {"sale": {"credit": "Refund to customer", "debit": "Collect from customer"}, "purchase": {"credit": "Refund from supplier", "debit": "Pay to supplier"}},
-    "PayHint": {"sale": {"credit": "Choose Deduct from customer account to reduce the balance, or a payment method only if you actually refunded the money", "debit": "Choose On customer account to add it to the balance, or a payment method if you actually collected the money"}, "purchase": {"credit": "Choose Deduct from our supplier balance to reduce what we owe, or a payment method only if the supplier actually refunded the money", "debit": "Choose On our supplier balance to add it to what we owe, or a payment method if you actually paid it"}},
+    "PayTitle": {
+      "sale": {
+        "credit": "Refund to customer",
+        "debit": "Collect from customer"
+      },
+      "purchase": {
+        "credit": "Refund from supplier",
+        "debit": "Pay to supplier"
+      }
+    },
+    "PayHint": {
+      "sale": {
+        "credit": "Choose Deduct from customer account to reduce the balance, or a payment method only if you actually refunded the money",
+        "debit": "Choose On customer account to add it to the balance, or a payment method if you actually collected the money"
+      },
+      "purchase": {
+        "credit": "Choose Deduct from our supplier balance to reduce what we owe, or a payment method only if the supplier actually refunded the money",
+        "debit": "Choose On our supplier balance to add it to what we owe, or a payment method if you actually paid it"
+      }
+    },
     "ReasonAr": "Reason (Arabic)",
     "ReasonEn": "Reason (English)",
     "DescriptionAr": "Arabic description (sent to ZATCA)",
@@ -782,7 +800,10 @@
     "LaundryServices": "Laundry services",
     "LaundryAddons": "Add-ons",
     "LaundrySettings": "Subscription settings",
-    "Printers": "Printers"
+    "Printers": "Printers",
+    "Employees": "Employees",
+    "EmployeeMovements": "Employee movements",
+    "Payroll": "Payroll report"
   },
   "Buttons": {
     "AddNewCategory": "Add new category",
@@ -842,7 +863,7 @@
     "MainOpeningHint": "In the opening stock field above",
     "StartStockMain": "Opening stock (main)",
     "CodeAuto": "Auto: {code}",
-    "CodeAutoHint": "Type the code or scan the barcode, or leave it empty to get the next number automatically",
+    "CodeAutoHint": "Assigned automatically and cannot be changed",
     "Code": "Code",
     "Name": "Name",
     "ItemName": "Item name",
@@ -878,7 +899,6 @@
     "OpeningBalance": "Opening balance",
     "OpeningBalanceHintCustomer": "Positive = the customer owes us, negative = we owe the customer",
     "OpeningBalanceHintSupplier": "Positive = we owe the supplier, negative = the supplier owes us",
-    "CodeAutoHint": "Assigned automatically and cannot be changed",
     "ArFullname": "Arabic full name",
     "EnFullname": "English full name",
     "Role": "Role",
@@ -1555,7 +1575,15 @@
     "PrinterNotFound": "The printer was not found or is inactive in this branch",
     "PrinterA4NeedsWindows": "An A4 printer must use the «Windows» or «Browser» connection, with the cashier type",
     "ProductsPartlyDeleted": "{deleted} items deleted. {kept} were kept because they have transactions: {names}. You can deactivate them instead.",
-    "PartiesPartlyDeleted": "{deleted} deleted. {kept} were kept because they have invoices or transactions: {names}. You can deactivate them instead."
+    "PartiesPartlyDeleted": "{deleted} deleted. {kept} were kept because they have invoices or transactions: {names}. You can deactivate them instead.",
+    "ExpenseMethodCashNetwork": "Expenses are cash or network only; choose a cash or network payment method",
+    "VoucherLinkedPayroll": "This voucher belongs to an employee advance/payroll; edit or delete it from the employees screens",
+    "EmployeeNotFound": "Employee not found",
+    "EmployeeInUse": "The employee has movements or paid payroll (deactivate instead of deleting)",
+    "MovementNotFound": "Movement not found",
+    "PayrollAlreadyPaid": "This month payroll is already paid (undo the payment first to edit)",
+    "PayrollNotPaid": "This month payroll is not paid",
+    "PayrollNetNegative": "Net pay is negative (advances/deductions exceed salary) and cannot be paid"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -1753,7 +1781,9 @@
       "laundrySubscriptions": "Laundry subscriptions",
       "restaurant": "Restaurant (menu & delivery)",
       "salesReps": "Sales reps & commissions",
-      "documents": "Documents"
+      "documents": "Documents",
+      "expenses": "Expenses",
+      "employees": "Employees & payroll"
     },
     "actions": {
       "sell": "Sell",
@@ -1824,7 +1854,10 @@
       "assign": "Choose the invoice sales rep",
       "viewAll": "View other users' documents (sales, returns, quotations, notes and purchases)",
       "itemSales": "Item sales report",
-      "openDrawer": "Open the cash drawer manually (logged)"
+      "openDrawer": "Open the cash drawer manually (logged)",
+      "movements": "Advances, deductions & movements",
+      "payroll": "Payroll report",
+      "pay": "Pay payroll & undo payment"
     }
   },
   "Printing": {
@@ -3088,7 +3121,8 @@
       "payments": "Payment vouchers",
       "settlements": "Settlement vouchers",
       "statements": "Account statements",
-      "expenseCategories": "Expense categories"
+      "expenseCategories": "Expense categories",
+      "expenses": "Expenses"
     },
     "pageHints": {
       "offsets": "Close the balance of a party who is both customer and supplier",
@@ -3096,7 +3130,8 @@
       "payments": "Paid to a supplier or an expense",
       "settlements": "Discount allowed or received",
       "statements": "Customer or supplier account movements",
-      "expenseCategories": "Rent, salaries, electricity ..."
+      "expenseCategories": "Rent, salaries, electricity ...",
+      "expenses": "Enter and report expenses (cash / network)"
     }
   },
   "Dashboard": {
@@ -4844,7 +4879,13 @@
     "NeedsOdometer": "Enter odometer"
   },
   "StaffTitles": {
-    "tailor": {"one": "Tailor", "many": "Tailors", "manyOf": "tailors", "aNew": "New tailor", "each": "Each tailor"},
+    "tailor": {
+      "one": "Tailor",
+      "many": "Tailors",
+      "manyOf": "tailors",
+      "aNew": "New tailor",
+      "each": "Each tailor"
+    },
     "technician": {
       "one": "Technician",
       "many": "Technicians",
@@ -6825,5 +6866,94 @@
     "RepGiftHint": "Outstanding balance is a liability until used",
     "NoCouponUses": "No coupon uses in this period",
     "InvoicesCount": "Invoices"
+  },
+  "Expenses": {
+    "Title": "Expenses",
+    "New": "New expense",
+    "Edit": "Edit expense",
+    "Category": "Expense category",
+    "ChooseCategory": "Choose category",
+    "Reason": "Reason",
+    "ReasonHint": "Expense reason",
+    "Cash": "Cash",
+    "Network": "Network",
+    "CashOrNetwork": "Cash / network",
+    "AllCategories": "All categories",
+    "AllMethods": "All payment methods",
+    "TotalExpenses": "Total expenses",
+    "Count": "Count",
+    "ByCategory": "By category",
+    "ByMethod": "By payment method",
+    "List": "Expenses",
+    "Save": "Save",
+    "Saved": "Expense saved",
+    "Deleted": "Expense deleted",
+    "DeleteConfirm": "Delete this expense?",
+    "PayrollLinked": "Advance/payroll"
+  },
+  "Employees": {
+    "Title": "Employees",
+    "MovementsTitle": "Employee movements (advances & deductions)",
+    "PayrollTitle": "Payroll report",
+    "New": "New employee",
+    "Edit": "Edit employee",
+    "NewMovement": "New movement",
+    "EditMovement": "Edit movement",
+    "Name": "Name",
+    "Mobile": "Mobile",
+    "Job": "Job",
+    "Branch": "Branch",
+    "AllBranches": "All branches",
+    "AllEmployees": "All employees",
+    "HireDate": "Hire date",
+    "BaseSalary": "Base salary",
+    "Allowances": "Allowances",
+    "MonthlyTotal": "Monthly total",
+    "Status": "Status",
+    "Active": "Active",
+    "Inactive": "Inactive",
+    "Notes": "Notes",
+    "SearchHint": "Search by name, mobile or job",
+    "Save": "Save",
+    "Saved": "Saved",
+    "Deleted": "Deleted",
+    "DeleteConfirm": "Delete this record?",
+    "MovementType": "Movement type",
+    "Month": "Month",
+    "Date": "Date",
+    "Amount": "Amount",
+    "Reason": "Reason",
+    "VoucherNo": "Voucher No",
+    "Days": "days",
+    "AbsenceDays": "Absence days",
+    "AbsenceHint": "One day = (base + allowances) / 30, calculated automatically",
+    "Cash": "Cash",
+    "Network": "Network",
+    "CashOrNetwork": "Cash / network",
+    "AdvanceHint": "The advance is paid out now as a payment voucher and deducted from this month net pay",
+    "Locked": "Paid",
+    "Net": "Net",
+    "Total": "Total",
+    "TotalNet": "Total net",
+    "TotalPaid": "Paid",
+    "TotalUnpaid": "Remaining to pay",
+    "Paid": "Paid",
+    "Unpaid": "Unpaid",
+    "Pay": "Pay salary",
+    "Unpay": "Undo payment",
+    "PayTitle": "Pay salary",
+    "PayHint": "Recorded as a payment voucher for the net amount under Employee salaries (advances already deducted)",
+    "PaidDone": "Salary paid",
+    "UnpaidDone": "Payment undone",
+    "UnpayConfirm": "Undo this salary payment? The voucher will be deleted and the month movements reopened",
+    "PreparedBy": "Prepared by",
+    "ApprovedBy": "Approved by",
+    "types": {
+      "advance": "Advance",
+      "deduction": "Deduction",
+      "overtime": "Overtime",
+      "bonus": "Bonus",
+      "absence": "Absence"
+    }
   }
 }

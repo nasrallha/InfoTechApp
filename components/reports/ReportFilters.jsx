@@ -155,7 +155,7 @@ export default function ReportFilters({
   );
 
   return (
-    <Card size="small" className="mb-4 report-filters">
+    <Card size="small" className="mb-2 report-filters">
       <Space wrap size={[8, 8]} className="mb-2">
         {fiscalYears.length > 0 && (
           <Select

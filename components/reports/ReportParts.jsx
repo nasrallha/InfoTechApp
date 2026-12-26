@@ -44,7 +44,7 @@ export function Kpi({ title, value, hint, color = C.navy, strong }) {
 
 export function KpiRow({ items }) {
   return (
-    <Row gutter={[12, 12]} className="mb-4">
+    <Row gutter={[8, 8]} className="mb-2">
       {items.filter(Boolean).map((k) => (
         <Col
           key={k.title}
@@ -64,13 +64,13 @@ export function ReportHeader({ title, build, truncated }) {
   const t = useTranslations("Reports");
   return (
     <>
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-3">
-        <h1 className="font-bold text-xl">{title}</h1>
+      <div className="report-head flex flex-wrap justify-between items-center gap-2">
+        <h1 className="font-bold">{title}</h1>
         <ExportButtons build={build} />
       </div>
       {truncated && (
         <Alert
-          className="mb-3"
+          className="mb-2"
           type="warning"
           showIcon
           title={t("Truncated")}

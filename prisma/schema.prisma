@@ -108,6 +108,7 @@ model Branch {
   bookings             Booking[]
   vouchers      Voucher[]
   cashMovements CashMovement[]
+  employees     Employee[]
 
   promotions PromotionBranch[]
   zatcaUnit  ZatcaUnit? // وحدة الربط مع الزكاة (EGS) للفرع
@@ -200,6 +201,8 @@ model User {
   drawerJoins       DrawerJoin[]
   vouchers          Voucher[]
   cashMovements     CashMovement[]
+  employeeMovements EmployeeMovement[] @relation("EmployeeMovementCreatedBy")
+  payrollPayments   PayrollPayment[]   @relation("PayrollPaymentCreatedBy")
 
   promotions        Promotion[]
 
@@ -2324,6 +2327,8 @@ model Voucher {
   // المقاولات: تحصيل / سداد على عقد، أو تسوية غرامة تأخير على مستخلص
   constructionPayment ConstructionPayment?
   constructionPenalty ConstructionCertificate? @relation("ConstructionPenaltyVoucher")
+  employeeMovement EmployeeMovement?
+  payrollPayment   PayrollPayment?
   @@unique([branchId, type, docCode, number])
   @@index([branchId])
   @@index([shiftId])
@@ -4953,4 +4958,95 @@ model GiftCardUse {
   @@index([giftCardId])
   @@index([saleId])
   @@map("gift_card_uses")
+}
+
+// ============================================================
+// الموظفون والمرتبات (وحدة employees - تُفعَّل من لوحة التحكم)
+// - الحركة الشهرية: سلفة / خصم / إضافي / مكافأة / غياب
+// - السلفة خروج نقدي/شبكة وقت صرفها (سند صرف ببند "سلف الموظفين")
+// - صرف المرتب: سند صرف واحد بالصافي ببند "مرتبات الموظفين"
+//   (السلف اتخصمت من الصافي واتصرفت قبل كده = مفيش ازدواج)
+// ============================================================
+model Employee {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(100)
+  mobile     String?   @db.VarChar(30)
+  job        String?   @db.VarChar(100)
+  branchId   Int
+  branch     Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  hireDate   DateTime? @db.Date
+  baseSalary Decimal   @default(0) @db.Decimal(18, 4)
+  allowances Decimal   @default(0) @db.Decimal(18, 4)
+  isActive   Boolean   @default(true)
+  notes      String?   @db.VarChar(500)
+
+  movements EmployeeMovement[]
+  payments  PayrollPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId, isActive])
+  @@index([name])
+  @@map("employees")
+}
+
+model EmployeeMovement {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  // advance سلفة | deduction خصم | overtime إضافي | bonus مكافأة | absence غياب
+  type       String   @db.VarChar(20)
+  // شهر الاستحقاق "YYYY-MM" (الحركة تتحسب في مرتب الشهر ده)
+  month      String   @db.VarChar(7)
+  date       DateTime
+  // المبلغ (للغياب: القيمة المحسوبة وقت التسجيل من الراتب اليومي)
+  amount     Decimal  @db.Decimal(18, 4)
+  // أيام الغياب (للغياب بس)
+  days       Decimal? @db.Decimal(6, 2)
+  reason     String?  @db.VarChar(500)
+  // سند الصرف المرتبط (للسلفة بس: الفلوس خرجت وقتها)
+  voucherId  Int?     @unique
+  voucher    Voucher? @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+
+  createdById Int
+  createdBy   User @relation("EmployeeMovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, month])
+  @@index([month, type])
+  @@index([date])
+  @@map("employee_movements")
+}
+
+model PayrollPayment {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  month      String   @db.VarChar(7)
+  // لقطة الحساب وقت الصرف (الراتب + البدلات + الإضافي - السلف - الخصومات - الغياب = الصافي)
+  baseSalary Decimal  @db.Decimal(18, 4)
+  allowances Decimal  @db.Decimal(18, 4)
+  overtime   Decimal  @db.Decimal(18, 4)
+  bonus      Decimal  @db.Decimal(18, 4)
+  advances   Decimal  @db.Decimal(18, 4)
+  deductions Decimal  @db.Decimal(18, 4)
+  absence    Decimal  @db.Decimal(18, 4)
+  net        Decimal  @db.Decimal(18, 4)
+  paidAt     DateTime
+  // سند الصرف بالصافي (فاضي لو الصافي صفر)
+  voucherId  Int?     @unique
+  voucher    Voucher? @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+
+  createdById Int
+  createdBy   User @relation("PayrollPaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([employeeId, month])
+  @@index([month])
+  @@map("payroll_payments")
 }

@@ -95,3 +95,20 @@ export const createOffsetSchema = z.object({
   date: dayField.optional(),
   notes: optionalText(500),
 });
+
+// ------------------------------------------------------------
+// المصروفات: بند + مبلغ + تاريخ + سبب + كاش/شبكة (بدون ضريبة)
+// بتتحفظ سند صرف ببند مصروف (نفس منطق السندات المحاسبي)
+// ------------------------------------------------------------
+export const expenseSchema = z.object({
+  requestId: requestIdField,
+  expenseCategoryId: idField,
+  amount: amountField,
+  date: dayField.optional(),
+  reason: optionalText(500),
+  paymentMethodId: idField,
+});
+
+export const updateExpenseSchema = expenseSchema
+  .omit({ requestId: true })
+  .extend({ id: idField });

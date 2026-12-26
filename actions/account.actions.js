@@ -16,6 +16,8 @@ import {
   updateVoucherSchema,
   linkPartiesSchema,
   createOffsetSchema,
+  expenseSchema,
+  updateExpenseSchema,
 } from "@/validations/account.schema";
 import {
   createVoucher,
@@ -27,6 +29,11 @@ import {
   saveExpenseCategory,
   VOUCHER_PERM,
 } from "@/services/voucher.service";
+import {
+  createExpense,
+  updateExpense,
+  deleteExpense,
+} from "@/services/expense.service";
 import {
   getPartyAccount,
   getStatement,
@@ -160,4 +167,30 @@ export async function createOffsetAction(input) {
     (d, user) => createOffset(d, user),
     { permission: "offsets.create", refresh: true },
   );
+}
+
+// ------------------------------------------------------------
+// المصروفات (بند + مبلغ + تاريخ + سبب + كاش/شبكة، بدون ضريبة)
+// ------------------------------------------------------------
+export async function createExpenseAction(input) {
+  return runAction(expenseSchema, input, (d, user) => createExpense(d, user), {
+    permission: "expenses.create",
+    refresh: true,
+  });
+}
+
+export async function updateExpenseAction(input) {
+  return runAction(
+    updateExpenseSchema,
+    input,
+    (d, user) => updateExpense(d, user),
+    { permission: "expenses.update", refresh: true },
+  );
+}
+
+export async function deleteExpenseAction(id) {
+  return runAction(idField, id, (d, user) => deleteExpense(d, user), {
+    permission: "expenses.delete",
+    refresh: true,
+  });
 }

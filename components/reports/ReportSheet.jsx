@@ -181,3 +181,103 @@ function SheetTable({ table }) {
     </table>
   );
 }
+
+// ============================================================
+// نفس التقرير بشكل إيصال كاشير حراري (80mm): سطور مضغوطة
+// كل صف: أول عمود عنوان، وباقي الأعمدة قيم جنبه/تحته
+// ============================================================
+export function ThermalReportSheet({ report, labels }) {
+  const locale = useLocale();
+  const company = useCompany();
+  const user = useCurrentUser();
+  const dir = locale === "ar" ? "rtl" : "ltr";
+  const companyName = company
+    ? locale === "ar"
+      ? company.arName
+      : company.enName
+    : "";
+  const tables = [
+    ...(report.columns ? [report] : []),
+    ...(report.sections ?? []),
+  ];
+  return (
+    <div className="rep-thermal" dir={dir}>
+      {companyName && <div className="rep-thermal__company">{companyName}</div>}
+      <div className="rep-thermal__title">{report.title}</div>
+      <div className="rep-thermal__muted">
+        {labels.printedAt}: <bdi>{formatDateTime(new Date())}</bdi>
+      </div>
+      {user && (
+        <div className="rep-thermal__muted">
+          {labels.printedBy}: {locale === "ar" ? user.arFullname : user.enFullname}
+        </div>
+      )}
+      {report.info?.map(([label, value]) => (
+        <div key={label} className="rep-thermal__line">
+          <span>{label}</span>
+          <b>
+            <bdi>{value}</bdi>
+          </b>
+        </div>
+      ))}
+      {report.summary?.map(([label, value, strong]) => (
+        <div
+          key={label}
+          className={`rep-thermal__line${strong ? " rep-thermal__line--strong" : ""}`}
+        >
+          <span>{label}</span>
+          <b>
+            <bdi>{value}</bdi>
+          </b>
+        </div>
+      ))}
+      {tables.map((table, ti) => (
+        <div key={table.title ?? ti}>
+          {table.title && <div className="rep-thermal__section">{table.title}</div>}
+          {table.rows.map((r, i) => (
+            <div key={r.key ?? r.id ?? i} className="rep-thermal__row">
+              <div className="rep-thermal__row-head">
+                <bdi>{fmt(r[table.columns[0].key], table.columns[0].type)}</bdi>
+              </div>
+              {table.columns.slice(1).map((c) => {
+                const v = fmt(r[c.key], c.type);
+                return v === "" || v == null ? null : (
+                  <div key={c.key} className="rep-thermal__line">
+                    <span>{c.title}</span>
+                    <b>
+                      <bdi>{v}</bdi>
+                    </b>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {table.totals && (
+            <div className="rep-thermal__row rep-thermal__row--total">
+              {table.columns.map((c, i) => {
+                const v =
+                  i === 0 && table.totals[c.key] == null
+                    ? table.totalLabel ?? report.totalLabel
+                    : fmt(table.totals[c.key], c.type);
+                return v === "" || v == null ? null : (
+                  <div key={c.key} className="rep-thermal__line">
+                    <span>{i === 0 ? "" : c.title}</span>
+                    <b>
+                      <bdi>{v}</bdi>
+                    </b>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ))}
+      {report.signatures?.map((sig) => (
+        <div key={sig} className="rep-thermal__sign">
+          <span>{sig}</span>
+          <div className="rep__sign-line" />
+        </div>
+      ))}
+    </div>
+  );
+}

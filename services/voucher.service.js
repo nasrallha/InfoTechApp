@@ -60,13 +60,13 @@ async function nextNumber(tx, type, branchId, date = null) {
 //         partyName?, paymentMethodId?, amount, reference?, date?, notes? }
 // ------------------------------------------------------------
 // بصمة الحفظ: نفس requestId مرتين ← نفس المستند (lib/idempotency)
-export function createVoucher(data, user) {
+export function createVoucher(data, user, permGroup = null) {
   return saveOnce(
     "voucher",
     data.requestId,
     user,
     { id: true, number: true, docCode: true },
-    () => createVoucherNow(data, user),
+    () => createVoucherNow(data, user, permGroup),
   );
 }
 
@@ -74,7 +74,7 @@ export function createVoucher(data, user) {
 // تجهيز السند (الإضافة والتعديل): الطرف، طريقة الدفع، التاريخ، الوردية
 // existing: السند الحالي في التعديل (تاريخه ووردية درجه)
 // ------------------------------------------------------------
-async function prepareVoucher(data, user, existing = null) {
+async function prepareVoucher(data, user, existing = null, permGroup = null) {
   const { type, partyType } = data;
   if (!PARTIES[type]?.includes(partyType))
     throw new AppError("ValidationError");
@@ -140,7 +140,7 @@ async function prepareVoucher(data, user, existing = null) {
   const now = today();
   const keep = existing ? dayOf(existing.date) : now;
   const day =
-    data.date && can(user, `${VOUCHER_PERM[type]}.changeDate`)
+    data.date && can(user, `${permGroup ?? VOUCHER_PERM[type]}.changeDate`)
       ? data.date
       : keep;
   if (day > now) throw new AppError("FutureDate", null, { date: "FutureDate" });
@@ -250,8 +250,8 @@ const voucherRow = (v, data) => ({
   notes: data.notes ?? null,
 });
 
-async function createVoucherNow(data, user) {
-  const v = await prepareVoucher(data, user);
+async function createVoucherNow(data, user, permGroup = null) {
+  const v = await prepareVoucher(data, user, null, permGroup);
   return runTx(async (tx) => {
     await assertWithinBalance(tx, v);
     const { number, docCode } = await nextNumber(tx, v.type, user.branch.id, v.date);
@@ -277,7 +277,7 @@ async function createVoucherNow(data, user) {
 // - التوزيع القديم على الفواتير بيرجع، والمبلغ الجديد يتوزع من الأقدم تاني
 // - ممنوع لو ورديته اتقفلت، أو لو السند مربوط باشتراك مغسلة
 // ------------------------------------------------------------
-export async function updateVoucher({ id, ...data }, user) {
+export async function updateVoucher({ id, ...data }, user, permGroup = null, opts = {}) {
   const existing = await prisma.voucher.findFirst({
     where: { id, ...branchScope(user) },
     select: {
@@ -291,18 +291,20 @@ export async function updateVoucher({ id, ...data }, user) {
     },
   });
   if (!existing) throw new AppError("VoucherNotFound");
-  if (!can(user, `${VOUCHER_PERM[existing.type]}.update`))
+  if (!opts.internal && !can(user, `${permGroup ?? VOUCHER_PERM[existing.type]}.update`))
     throw new AppError("Forbidden");
   if (existing.shift && existing.shift.status !== "open")
     throw new AppError("VoucherShiftClosed");
   if (existing.laundryWallet) throw new AppError("VoucherLinkedLaundry");
   await assertNotGiftCard(id);
+  if (!opts.allowPayroll) await assertNotPayroll(id);
 
   // النوع مبيتغيرش في التعديل
   const v = await prepareVoucher(
     { ...data, type: existing.type },
     user,
     existing,
+    permGroup,
   );
   return runTx(async (tx) => {
     // السنة المالية: التاريخ الجديد في نفس سنة الرقم، والسنة مش مقفلة
@@ -328,8 +330,18 @@ async function assertNotGiftCard(voucherId, db = prisma) {
   if (card) throw new AppError("VoucherLinkedGiftCard");
 }
 
-export async function deleteVoucher(id, user) {
+// سند سلفة/مرتب موظف: بيتعدل/يتحذف من شاشة الموظفين بس (عشان الحركة والصرف ماينفصلوش عن الفلوس)
+export async function assertNotPayroll(voucherId, db = prisma) {
+  const [move, pay] = await Promise.all([
+    db.employeeMovement.findUnique({ where: { voucherId }, select: { id: true } }),
+    db.payrollPayment.findUnique({ where: { voucherId }, select: { id: true } }),
+  ]);
+  if (move || pay) throw new AppError("VoucherLinkedPayroll");
+}
+
+export async function deleteVoucher(id, user, permGroup = null, opts = {}) {
   await assertNotGiftCard(id);
+  if (!opts.allowPayroll) await assertNotPayroll(id);
   return runTx(async (tx) => {
     const v = await tx.voucher.findFirst({
       where: { id, ...branchScope(user) },
@@ -343,7 +355,7 @@ export async function deleteVoucher(id, user) {
       },
     });
     if (!v) throw new AppError("VoucherNotFound");
-    if (!can(user, `${VOUCHER_PERM[v.type]}.delete`))
+    if (!opts.internal && !can(user, `${permGroup ?? VOUCHER_PERM[v.type]}.delete`))
       throw new AppError("Forbidden");
     if (v.shift && v.shift.status !== "open")
       throw new AppError("VoucherShiftClosed");
