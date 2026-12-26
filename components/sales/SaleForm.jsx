@@ -1347,6 +1347,7 @@ export default function SaleForm({
         </div>
         <Table
           className="mt-2 pur-doc__table"
+          size="small"
           bordered
           rowKey="key"
           columns={columns}
