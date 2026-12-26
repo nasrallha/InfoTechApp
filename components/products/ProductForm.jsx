@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Form,
   Input,
@@ -58,6 +58,8 @@ const ProductForm = ({
   stores = null,
 }) => {
   const [form] = Form.useForm();
+  // خانة الاسم العربي: المؤشر بيتنقل لها بعد مسح الباركود (Enter من قارئ الباركود)
+  const arNameRef = useRef(null);
   // الإضافة السريعة: القسم/الوحدة الجديدة تظهر في القائمة على طول
   const [added, setAdded] = useState({ categories: [], units: [] });
   const categories = [
@@ -459,6 +461,13 @@ const ProductForm = ({
                 placeholder={
                   !isEdit && nextCode ? tForm("CodeAuto", { code: nextCode }) : undefined
                 }
+                // قارئ الباركود بيبعت Enter بعد المسح: ما يحفظش الفورم،
+                // ينقل المؤشر لخانة الاسم العربي عشان يكمل إدخال الصنف
+                onPressEnter={(e) => {
+                  e.preventDefault();
+                  arNameRef.current?.focus();
+                  arNameRef.current?.select();
+                }}
               />
             </Form.Item>
           </Col>
@@ -470,7 +479,7 @@ const ProductForm = ({
               rules={nameRules}
               hasFeedback
             >
-              <Input />
+              <Input ref={arNameRef} />
             </Form.Item>
           </Col>
 
