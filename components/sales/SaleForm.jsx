@@ -1065,9 +1065,10 @@ export default function SaleForm({
   };
 
   return (
-    <div className="pur">
+    <div className="pur pur-doc">
       <SavedDocPrint job={printJob} onClose={() => setPrintJob(null)} />
       <PageHeader
+        className="mb-2"
         title={
           isEdit ? (
             title
@@ -1313,7 +1314,7 @@ export default function SaleForm({
         </Form>
       </Card>
 
-      <Card size="small" className="mb-3">
+      <Card size="small" className="mb-3 pur-doc__items">
         <div className="pur-add-bar">
           <div className="pur-add-bar__search">
             <ProductPicker
@@ -1345,8 +1346,7 @@ export default function SaleForm({
           )}
         </div>
         <Table
-          className="mt-3"
-          size="small"
+          className="mt-2 pur-doc__table"
           bordered
           rowKey="key"
           columns={columns}
@@ -1358,7 +1358,7 @@ export default function SaleForm({
         />
       </Card>
 
-      <Row gutter={[12, 12]}>
+      <Row gutter={[12, 12]} className="pur-doc__bottom">
         {!isQuotation && (
           <Col xs={24} lg={14}>
             <Card size="small" title={tP("Payments")} className="h-full">
@@ -1433,7 +1433,7 @@ export default function SaleForm({
         </Col>
       </Row>
 
-      <Card size="small" className="mt-3">
+      <Card size="small" className="mt-3 pur-doc__actions">
         <Space wrap>
           {zatcaOn && (
             <Tooltip title={tZ("SendOnSaveHint")}>
