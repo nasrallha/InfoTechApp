@@ -1786,6 +1786,7 @@
       "manage": "Manage",
       "post": "Post",
       "belowCost": "Sell below cost",
+      "editLineTotal": "Edit line total",
       "changePrice": "Change selling price",
       "close": "Close others’ shifts",
       "convert": "Convert to invoice",

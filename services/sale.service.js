@@ -416,7 +416,8 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     ]),
   );
 
-  const canChangePrice = can(user, "sales.changePrice");
+  const canChangePrice =
+    can(user, "sales.changePrice") || can(user, "sales.editLineTotal");
   const items = data.items.map((it, i) => {
     const product = productById.get(it.productId);
     if (!product) {

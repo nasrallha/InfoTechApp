@@ -477,9 +477,9 @@ export default function SaleReturnForm({
   const TABLE_WIDTH = columns.reduce((s, c) => s + c.width, 0) + 40;
 
   return (
-    <div className="pur">
+    <div className="pur pur-doc">
       <SavedDocPrint job={printJob} onClose={() => setPrintJob(null)} />
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-2">
         <h1 className="font-bold text-xl flex flex-wrap items-center gap-3">
           {tS("NewReturn")} <NextDocNo type="saleReturn" />
         </h1>
@@ -590,7 +590,7 @@ export default function SaleReturnForm({
           </Card>
 
           {/* ============ الأصناف ============ */}
-          <Card size="small" className="mb-3">
+          <Card size="small" className="mb-3 pur-doc__items">
             {!selectable.length && (
               <Alert
                 type="warning"
@@ -622,6 +622,7 @@ export default function SaleReturnForm({
             </Space>
 
             <Table
+              className="pur-doc__table"
               size="small"
               bordered
               rowKey="id"
@@ -629,7 +630,7 @@ export default function SaleReturnForm({
               dataSource={visible}
               pagination={false}
               tableLayout="fixed"
-              scroll={{ x: TABLE_WIDTH, y: 420 }}
+              scroll={{ x: TABLE_WIDTH }}
               rowClassName={(l) => (l.available <= 0 ? "pur-row--done" : "")}
               rowSelection={{
                 selectedRowKeys: Object.keys(selected).map(Number),
@@ -658,7 +659,7 @@ export default function SaleReturnForm({
           </Card>
 
           {/* ============ التاريخ والمدفوعات والإجماليات ============ */}
-          <Row gutter={[12, 12]}>
+          <Row gutter={[12, 12]} className="pur-doc__bottom">
             <Col xs={24} lg={14}>
               <Card size="small" className="mb-3">
                 <Row gutter={[12, 12]}>
