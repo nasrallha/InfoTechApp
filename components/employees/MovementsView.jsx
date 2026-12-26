@@ -88,7 +88,7 @@ export default function MovementsView({ movements, employees, options, filters }
             paymentMethodId: row.voucher?.paymentMethodId ?? options.methods[0]?.id,
           }
         : {
-            employeeId: employees[0]?.id,
+            employeeId: undefined,
             type: "advance",
             month: filters.month,
             date: today(),
@@ -245,6 +245,8 @@ export default function MovementsView({ movements, employees, options, filters }
           >
             <Select
               showSearch
+              allowClear
+              placeholder={t("SelectEmployee")}
               optionFilterProp="label"
               options={employees.map((e) => ({ value: e.id, label: e.name }))}
             />
