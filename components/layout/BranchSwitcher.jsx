@@ -26,7 +26,12 @@ export default function BranchSwitcher({ branches = [] }) {
   if (!user) return null;
 
   // غير مدير النظام: الفرع ظاهر تحت اسمه في منتصف الهيدر، فلا نكرره هنا
-  if ((!user.isSuper && !user.isOwner) || branches.length < 2) return null;
+  // مدير النظام والمالك: يظهر دائماً حتى لو فرع واحد نشط (معطّل)، عشان
+  // غيابه ما يتلخبطش مع مشكلة صلاحية — الفرع الواحد معناه إن التاني
+  // موقوف أو في قاعدة شركة تانية
+  if (!user.isSuper && !user.isOwner) return null;
+  const options = branches.length ? branches : [user.branch];
+  const canSwitch = options.length > 1;
 
   const onChange = async (branchId) => {
     setLoading(true);
@@ -47,7 +52,7 @@ export default function BranchSwitcher({ branches = [] }) {
         menu={{
           selectable: true,
           selectedKeys: [String(user.branch.id)],
-          items: branches.map((b) => ({
+          items: options.map((b) => ({
             key: String(b.id),
             label: nameOf(b),
           })),
@@ -72,10 +77,10 @@ export default function BranchSwitcher({ branches = [] }) {
         value={user.branch.id}
         onChange={onChange}
         loading={loading}
-        disabled={loading}
+        disabled={loading || !canSwitch}
         prefix={<ShopOutlined />}
         style={{ minWidth: 180 }}
-        options={branches.map((b) => ({ value: b.id, label: nameOf(b) }))}
+        options={options.map((b) => ({ value: b.id, label: nameOf(b) }))}
       />
     </Tooltip>
   );
