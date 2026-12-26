@@ -2332,6 +2332,7 @@ model Voucher {
   constructionPenalty ConstructionCertificate? @relation("ConstructionPenaltyVoucher")
   employeeMovement EmployeeMovement?
   payrollPayment   PayrollPayment?
+  payrollPayment2  PayrollPayment? @relation("PayrollPaymentVoucher2")
   @@unique([branchId, type, docCode, number])
   @@index([branchId])
   @@index([shiftId])
@@ -4998,7 +4999,7 @@ model EmployeeMovement {
   id         Int      @id @default(autoincrement())
   employeeId Int
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  // advance سلفة | deduction خصم | overtime إضافي | bonus مكافأة | absence غياب
+  // advance سلفة | partial جزء من المرتب | deduction خصم | overtime إضافي | bonus مكافأة | absence غياب
   type       String   @db.VarChar(20)
   // شهر الاستحقاق "YYYY-MM" (الحركة تتحسب في مرتب الشهر ده)
   month      String   @db.VarChar(7)
@@ -5038,10 +5039,14 @@ model PayrollPayment {
   deductions Decimal  @db.Decimal(18, 4)
   absence    Decimal  @db.Decimal(18, 4)
   net        Decimal  @db.Decimal(18, 4)
+  // أجزاء المرتب اللي اتصرفت قبل الصرف النهائي (حركات partial)
+  partials   Decimal  @default(0) @db.Decimal(18, 4)
   paidAt     DateTime
-  // سند الصرف بالصافي (فاضي لو الصافي صفر)
+  // سند/سندا صرف المتبقي (تقسيم كاش + تحويل) - فاضي لو المتبقي صفر
   voucherId  Int?     @unique
   voucher    Voucher? @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  voucher2Id Int?     @unique
+  voucher2   Voucher? @relation("PayrollPaymentVoucher2", fields: [voucher2Id], references: [id], onDelete: SetNull)
 
   createdById Int
   createdBy   User @relation("PayrollPaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)

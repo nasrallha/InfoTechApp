@@ -1583,7 +1583,9 @@
     "MovementNotFound": "Movement not found",
     "PayrollAlreadyPaid": "This month payroll is already paid (undo the payment first to edit)",
     "PayrollNotPaid": "This month payroll is not paid",
-    "PayrollNetNegative": "Net pay is negative (advances/deductions exceed salary) and cannot be paid"
+    "PayrollNetNegative": "Net pay is negative (advances/deductions exceed salary) and cannot be paid",
+    "PayrollPartialExceeds": "Salary part exceeds the remaining due for this month",
+    "PayrollSplitMismatch": "Split amounts must add up exactly to the remaining"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -6935,7 +6937,7 @@
     "AbsenceHint": "One day = (base + allowances) / 30, calculated automatically",
     "Cash": "Cash",
     "Network": "Network",
-    "CashOrNetwork": "Cash / network",
+    "CashOrNetwork": "Cash / network / transfer",
     "AdvanceHint": "The advance is paid out now as a payment voucher and deducted from this month net pay",
     "Locked": "Paid",
     "Net": "Net",
@@ -6944,14 +6946,19 @@
     "TotalPaid": "Paid",
     "TotalUnpaid": "Remaining to pay",
     "Paid": "Paid",
-    "Unpaid": "Unpaid",
+    "Unpaid": "Not paid",
     "Pay": "Pay salary",
     "Unpay": "Undo payment",
     "PayTitle": "Pay salary",
-    "PayHint": "Recorded as a payment voucher for the net amount under Employee salaries (advances already deducted)",
+    "PayHint": "Only the remaining is paid (partials and advances already deducted); you can split it cash + transfer",
     "PaidDone": "Salary paid",
     "UnpaidDone": "Payment undone",
     "UnpayConfirm": "Undo this salary payment? The voucher will be deleted and the month movements reopened",
+    "PartiallyPaid": "Partially paid",
+    "Remaining": "Remaining",
+    "Transfer": "Transfer",
+    "PartialHint": "Part of salary is paid out now as a voucher under Employee salaries and deducted from the remaining at month end",
+    "SecondMethod": "Second method (optional)",
     "PreparedBy": "Prepared by",
     "ApprovedBy": "Approved by",
     "types": {
@@ -6959,7 +6966,8 @@
       "deduction": "Deduction",
       "overtime": "Overtime",
       "bonus": "Bonus",
-      "absence": "Absence"
+      "absence": "Absence",
+      "partial": "Part of salary"
     }
   }
 }

@@ -53,3 +53,21 @@ test("قيم فاضية/نصية من قاعدة البيانات (Decimal) تت
   ]);
   assert.equal(p.net, 3150.25);
 });
+
+test("جزء من المرتب: يتخصم من المتبقي مش من الصافي المستحق", () => {
+  const p = calcPayroll({ baseSalary: 3000, allowances: 0 }, [
+    { type: "advance", amount: 200 },
+    { type: "partial", amount: 1000 },
+    { type: "partial", amount: 500 },
+  ]);
+  assert.equal(p.net, 2800);
+  assert.equal(p.partials, 1500);
+  assert.equal(p.remaining, 1300);
+});
+
+test("أجزاء المرتب تساوي الصافي: المتبقي صفر", () => {
+  const p = calcPayroll({ baseSalary: 2000, allowances: 0 }, [
+    { type: "partial", amount: 2000 },
+  ]);
+  assert.equal(p.remaining, 0);
+});

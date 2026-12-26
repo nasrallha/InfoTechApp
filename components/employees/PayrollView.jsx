@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Button,
+  InputNumber,
   Card,
   DatePicker,
   Modal,
@@ -36,6 +37,9 @@ const money = (v) =>
 export default function PayrollView({ data, options, filters }) {
   const [paying, setPaying] = useState(null); // row
   const [methodId, setMethodId] = useState(options.methods[0]?.id);
+  const [amount1, setAmount1] = useState(null);
+  const [method2Id, setMethod2Id] = useState(undefined);
+  const [amount2, setAmount2] = useState(null);
   const [saving, setSaving] = useState(false);
   const locale = useLocale();
   const t = useTranslations("Employees");
@@ -45,7 +49,7 @@ export default function PayrollView({ data, options, filters }) {
   const pathname = usePathname();
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "-");
   const methodLabel = (m) =>
-    `${nm(m)} (${m?.type === "cash" ? t("Cash") : t("Network")})`;
+    `${nm(m)} (${m?.type === "cash" ? t("Cash") : m?.type === "transfer" ? t("Transfer") : t("Network")})`;
 
   const applyFilters = (patch) => {
     const next = { ...filters, ...patch };
@@ -54,18 +58,34 @@ export default function PayrollView({ data, options, filters }) {
     router.push(qs.size ? `${pathname}?${qs}` : pathname);
   };
 
+  const openPay = (row) => {
+    setPaying(row);
+    setMethodId(options.methods[0]?.id);
+    setAmount1(row.remaining);
+    setMethod2Id(undefined);
+    setAmount2(null);
+  };
+
   const pay = async () => {
+    const splits = [{ paymentMethodId: methodId, amount: Number(amount1) || 0 }].filter(
+      (x) => x.amount > 0,
+    );
+    if (method2Id && Number(amount2) > 0) {
+      splits.push({ paymentMethodId: method2Id, amount: Number(amount2) });
+    }
     setSaving(true);
     const res = await payPayrollAction({
       requestId: crypto.randomUUID(),
       employeeId: paying.employee.id,
       month: filters.month,
       paymentMethodId: methodId,
+      splits,
     });
     setSaving(false);
     if (!res.success) return showActionError(res, tAlerts, locale);
     message.success(t("PaidDone"));
     setPaying(null);
+    router.refresh();
   };
 
   const unpay = async (row) => {
@@ -75,6 +95,7 @@ export default function PayrollView({ data, options, filters }) {
     });
     if (!res.success) return showActionError(res, tAlerts, locale);
     message.success(t("UnpaidDone"));
+    router.refresh();
   };
 
   const cols = [
@@ -87,6 +108,7 @@ export default function PayrollView({ data, options, filters }) {
     { title: t("types.advance"), key: "advances", align: "end", render: (_, r) => money(r.advances) },
     { title: t("types.deduction"), key: "deductions", align: "end", render: (_, r) => money(r.deductions) },
     { title: t("types.absence"), key: "absence", align: "end", render: (_, r) => money(r.absence) },
+    { title: t("types.partial"), key: "partials", align: "end", render: (_, r) => money(r.partials) },
     {
       title: t("Net"),
       key: "net",
@@ -96,15 +118,32 @@ export default function PayrollView({ data, options, filters }) {
       ),
     },
     {
+      title: t("Remaining"),
+      key: "remaining",
+      align: "end",
+      render: (_, r) => <b>{money(r.remaining)}</b>,
+    },
+    {
       title: t("Status"),
       key: "status",
-      width: 150,
+      width: 190,
       render: (_, r) =>
         r.paid ? (
-          <Tag color="green">
-            {t("Paid")}
-            {r.voucher?.docCode ? ` - ${r.voucher.docCode}` : ""}
-          </Tag>
+          <div>
+            <Tag color="green">{t("Paid")}</Tag>
+            <div style={{ fontSize: 12, color: C.muted }}>
+              {[r.paidAt, nm(r.voucher?.paymentMethod), nm(r.voucher2?.paymentMethod)]
+                .filter((x) => x && x !== "-")
+                .join(" - ")}
+            </div>
+          </div>
+        ) : r.partials > 0 ? (
+          <div>
+            <Tag color="orange">{t("PartiallyPaid")}</Tag>
+            <div style={{ fontSize: 12, color: C.muted }}>
+              {money(r.partials)} / {t("Remaining")} {money(r.remaining)}
+            </div>
+          </div>
         ) : (
           <Tag>{t("Unpaid")}</Tag>
         ),
@@ -125,8 +164,8 @@ export default function PayrollView({ data, options, filters }) {
           <Button
             size="small"
             type="primary"
-            disabled={r.net < 0}
-            onClick={() => setPaying(r)}
+            disabled={r.remaining < 0}
+            onClick={() => openPay(r)}
           >
             {t("Pay")}
           </Button>
@@ -161,7 +200,9 @@ export default function PayrollView({ data, options, filters }) {
       { title: t("types.advance"), key: "advances", type: "money" },
       { title: t("types.deduction"), key: "deductions", type: "money" },
       { title: t("types.absence"), key: "absence", type: "money" },
+      { title: t("types.partial"), key: "partials", type: "money" },
       { title: t("Net"), key: "net", type: "money" },
+      { title: t("Remaining"), key: "remaining", type: "money" },
       { title: t("Status"), key: "status" },
     ],
     rows: data.rows.map((r) => ({
@@ -175,8 +216,10 @@ export default function PayrollView({ data, options, filters }) {
       advances: r.advances,
       deductions: r.deductions,
       absence: r.absence,
+      partials: r.partials,
       net: r.net,
-      status: r.paid ? t("Paid") : t("Unpaid"),
+      remaining: r.remaining,
+      status: r.paid ? t("Paid") : r.partials > 0 ? t("PartiallyPaid") : t("Unpaid"),
     })),
     totals: {
       baseSalary: data.totals.baseSalary,
@@ -186,6 +229,7 @@ export default function PayrollView({ data, options, filters }) {
       advances: data.totals.advances,
       deductions: data.totals.deductions,
       absence: data.totals.absence,
+      partials: data.totals.partials,
       net: data.totals.net,
     },
     signatures: [t("PreparedBy"), t("ApprovedBy")],
@@ -235,7 +279,7 @@ export default function PayrollView({ data, options, filters }) {
           columns={cols}
           dataSource={data.rows}
           pagination={{ pageSize: 50, showSizeChanger: false }}
-          scroll={{ x: 1250 }}
+          scroll={{ x: 1450 }}
           summary={() => (
             <Table.Summary.Row style={{ background: C.bg, fontWeight: 800 }}>
               <Table.Summary.Cell index={0} colSpan={2}>
@@ -249,14 +293,18 @@ export default function PayrollView({ data, options, filters }) {
                 "advances",
                 "deductions",
                 "absence",
+                "partials",
                 "net",
               ].map((k, i) => (
                 <Table.Summary.Cell key={k} index={i + 2} align="end">
                   {money(data.totals[k])}
                 </Table.Summary.Cell>
               ))}
-              <Table.Summary.Cell index={10} />
-              <Table.Summary.Cell index={11} />
+              <Table.Summary.Cell index={11} align="end">
+                {money(data.totals.unpaidNet)}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={12} />
+              <Table.Summary.Cell index={13} />
             </Table.Summary.Row>
           )}
         />
@@ -278,15 +326,61 @@ export default function PayrollView({ data, options, filters }) {
         {paying && (
           <>
             <p>
-              {paying.employee.name} - {filters.month}: <b>{money(paying.net)}</b>
+              {paying.employee.name} - {filters.month}:{" "}
+              <b>
+                {t("Remaining")} {money(paying.remaining)}
+              </b>
+              {paying.partials > 0
+                ? ` (${t("types.partial")}: ${money(paying.partials)})`
+                : ""}
             </p>
             <p style={{ color: C.muted }}>{t("PayHint")}</p>
-            <Select
-              style={{ width: "100%" }}
-              value={methodId}
-              onChange={setMethodId}
-              options={options.methods.map((m) => ({ value: m.id, label: methodLabel(m) }))}
-            />
+            <Space.Compact style={{ width: "100%", marginBottom: 8 }}>
+              <Select
+                style={{ width: "60%" }}
+                value={methodId}
+                onChange={setMethodId}
+                options={options.methods.map((m) => ({ value: m.id, label: methodLabel(m) }))}
+              />
+              <InputNumber
+                style={{ width: "40%" }}
+                min={0}
+                value={amount1}
+                onChange={(v) => {
+                  setAmount1(v);
+                  if (method2Id) {
+                    setAmount2(Math.max(Math.round((paying.remaining - (v || 0)) * 100) / 100, 0));
+                  }
+                }}
+              />
+            </Space.Compact>
+            <Space.Compact style={{ width: "100%" }}>
+              <Select
+                allowClear
+                placeholder={t("SecondMethod")}
+                style={{ width: "60%" }}
+                value={method2Id}
+                onChange={(v) => {
+                  setMethod2Id(v);
+                  setAmount2(
+                    v ? Math.max(Math.round((paying.remaining - (amount1 || 0)) * 100) / 100, 0) : null,
+                  );
+                }}
+                options={options.methods
+                  .filter((m) => m.id !== methodId)
+                  .map((m) => ({ value: m.id, label: methodLabel(m) }))}
+              />
+              <InputNumber
+                style={{ width: "40%" }}
+                min={0}
+                disabled={!method2Id}
+                value={amount2}
+                onChange={(v) => {
+                  setAmount2(v);
+                  setAmount1(Math.max(Math.round((paying.remaining - (v || 0)) * 100) / 100, 0));
+                }}
+              />
+            </Space.Compact>
           </>
         )}
       </Modal>

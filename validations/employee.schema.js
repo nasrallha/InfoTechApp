@@ -37,7 +37,7 @@ export const movementSchema = z.object({
   requestId: requestIdField,
   id: idField.optional(),
   employeeId: idField,
-  type: z.enum(["advance", "deduction", "overtime", "bonus", "absence"]),
+  type: z.enum(["advance", "partial", "deduction", "overtime", "bonus", "absence"]),
   month: monthField,
   date: dayField.optional(),
   amount: money.optional(),
@@ -52,4 +52,9 @@ export const payPayrollSchema = z.object({
   employeeId: idField,
   month: monthField,
   paymentMethodId: idField.nullish(),
+  // تقسيم المتبقي على طريقتين (كاش + تحويل/شبكة) - مجموعهم = المتبقي
+  splits: z
+    .array(z.object({ paymentMethodId: idField, amount: money.positive("MustBePositive") }))
+    .max(2)
+    .nullish(),
 });

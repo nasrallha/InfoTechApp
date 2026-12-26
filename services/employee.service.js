@@ -44,13 +44,13 @@ async function payrollCategory(arName, enName) {
 const advancesCategory = () => payrollCategory("سلف الموظفين", "Employee advances");
 const salariesCategory = () => payrollCategory("مرتبات الموظفين", "Employee salaries");
 
-// طريقة دفع كاش/شبكة بس (للسلفة وصرف المرتب)
+// طريقة دفع كاش/شبكة/تحويل (للسلفة وجزء المرتب وصرف المرتب)
 async function assertCashOrNetwork(paymentMethodId) {
   const method = await prisma.paymentMethod.findFirst({
     where: { id: paymentMethodId ?? -1, isActive: true },
     select: { id: true, type: true },
   });
-  if (!method || !["cash", "card"].includes(method.type)) {
+  if (!method || !["cash", "card", "transfer"].includes(method.type)) {
     throw new AppError("ExpenseMethodCashNetwork", null, {
       paymentMethodId: "ExpenseMethodCashNetwork",
     });
@@ -66,7 +66,7 @@ export async function getPayrollOptions(user) {
       select: { id: true, arName: true, enName: true },
     }),
     prisma.paymentMethod.findMany({
-      where: { isActive: true, type: { in: ["cash", "card"] } },
+      where: { isActive: true, type: { in: ["cash", "card", "transfer"] } },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       select: { id: true, arName: true, enName: true, type: true },
     }),
@@ -246,6 +246,25 @@ export async function saveMovement(d, user) {
     }
   }
 
+  // أجزاء المرتب مينفعش تعدّي الصافي المستحق (المتبقي مينفعش يبقى سالب)
+  {
+    const others = await prisma.employeeMovement.findMany({
+      where: {
+        employeeId: d.employeeId,
+        month: d.month,
+        ...(d.id ? { id: { not: d.id } } : {}),
+      },
+      select: { type: true, amount: true },
+    });
+    const calc = calcPayroll(emp, [
+      ...others.map((m) => ({ type: m.type, amount: n(m.amount) })),
+      { type: d.type, amount },
+    ]);
+    if (calc.partials > Math.max(calc.net, 0) + 0.005) {
+      throw new AppError("PayrollPartialExceeds", null, { amount: "PayrollPartialExceeds" });
+    }
+  }
+
   const existing = d.id
     ? await prisma.employeeMovement.findFirst({
         where: { id: d.id, ...empScope(user) },
@@ -255,18 +274,22 @@ export async function saveMovement(d, user) {
   if (d.id && !existing) throw new AppError("MovementNotFound");
   if (existing) await assertMonthOpen(existing.employeeId, existing.month);
 
-  // السلفة: سند صرف كاش/شبكة ببند سلف الموظفين (إنشاء/تعديل/حذف مع الحركة)
+  // السلفة/جزء المرتب: سند صرف فوري (إنشاء/تعديل/حذف مع الحركة)
+  // السلفة ببند سلف الموظفين، وجزء المرتب ببند مرتبات الموظفين
   let voucherId = existing?.voucherId ?? null;
-  if (d.type === "advance") {
+  if (d.type === "advance" || d.type === "partial") {
     await assertCashOrNetwork(d.paymentMethodId);
     const voucherData = {
       type: "payment",
       partyType: "expense",
-      expenseCategoryId: await advancesCategory(),
+      expenseCategoryId:
+        d.type === "advance" ? await advancesCategory() : await salariesCategory(),
       paymentMethodId: d.paymentMethodId,
       amount,
       date: day,
-      notes: d.reason ?? `سلفة - ${emp.name}`,
+      notes:
+        d.reason ??
+        (d.type === "advance" ? `سلفة - ${emp.name}` : `جزء من مرتب ${d.month} - ${emp.name}`),
     };
     if (voucherId) {
       await updateVoucher({ id: voucherId, ...voucherData }, user, null, {
@@ -365,6 +388,13 @@ export async function payrollReport(user, { month, branchId } = {}) {
                 paymentMethod: { select: { arName: true, enName: true, type: true } },
               },
             },
+            voucher2: {
+              select: {
+                docCode: true,
+                number: true,
+                paymentMethod: { select: { arName: true, enName: true, type: true } },
+              },
+            },
           },
         }),
       ])
@@ -384,6 +414,10 @@ export async function payrollReport(user, { month, branchId } = {}) {
       paidAt: payment ? dayOf(payment.paidAt) : null,
       paidNet: payment ? n(payment.net) : null,
       voucher: payment?.voucher ?? null,
+      voucher2: payment?.voucher2 ?? null,
+      // المتبقي للصرف النهائي (بعد أجزاء المرتب) - صفر بعد الصرف الكامل
+      remaining: payment ? 0 : calc.remaining,
+      status: payment ? "paid" : calc.partials > 0 ? "partial" : "unpaid",
     };
   });
   const totals = rows.reduce(
@@ -397,12 +431,14 @@ export async function payrollReport(user, { month, branchId } = {}) {
       absence: t.absence + r.absence,
       gross: t.gross + r.gross,
       net: t.net + r.net,
-      paidNet: t.paidNet + (r.paidNet ?? 0),
-      unpaidNet: t.unpaidNet + (r.paid ? 0 : Math.max(r.net, 0)),
+      partials: t.partials + r.partials,
+      // المصروف فعلاً = أجزاء المرتب + المتبقي اللي اتصرف في الصرف النهائي
+      paidNet: t.paidNet + r.partials + (r.paid ? Math.max(r.net - r.partials, 0) : 0),
+      unpaidNet: t.unpaidNet + (r.paid ? 0 : Math.max(r.remaining, 0)),
     }),
     {
       baseSalary: 0, allowances: 0, overtime: 0, bonus: 0, advances: 0,
-      deductions: 0, absence: 0, gross: 0, net: 0, paidNet: 0, unpaidNet: 0,
+      deductions: 0, absence: 0, partials: 0, gross: 0, net: 0, paidNet: 0, unpaidNet: 0,
     },
   );
   return { month, rows, totals };
@@ -420,27 +456,39 @@ export async function payPayroll(d, user) {
     movements.map((m) => ({ type: m.type, amount: n(m.amount) })),
   );
   if (calc.net < 0) throw new AppError("PayrollNetNegative");
+  const remaining = Math.max(calc.remaining, 0);
 
-  // الصافي صفر: تسجيل صرف من غير سند (مفيش فلوس بتخرج)
-  let voucherId = null;
-  if (calc.net > 0) {
-    await assertCashOrNetwork(d.paymentMethodId);
-    const created = await createVoucher(
-      {
-        requestId: d.requestId,
-        type: "payment",
-        partyType: "expense",
-        expenseCategoryId: await salariesCategory(),
-        paymentMethodId: d.paymentMethodId,
-        amount: calc.net,
-        notes: `مرتب ${d.month} - ${emp.name}`,
-      },
-      user,
-      "expenses",
-    );
-    voucherId = created.id;
+  // تقسيم المتبقي: طريقة واحدة أو اتنين (كاش + تحويل/شبكة) مجموعهم = المتبقي
+  const splits =
+    d.splits?.length
+      ? d.splits.map((x) => ({ paymentMethodId: x.paymentMethodId, amount: Math.round(x.amount * 100) / 100 }))
+      : remaining > 0
+        ? [{ paymentMethodId: d.paymentMethodId, amount: remaining }]
+        : [];
+  const splitTotal = Math.round(splits.reduce((t, x) => t + x.amount, 0) * 100) / 100;
+  if (Math.abs(splitTotal - remaining) > 0.005) {
+    throw new AppError("PayrollSplitMismatch");
   }
+  for (const x of splits) await assertCashOrNetwork(x.paymentMethodId);
+
+  const voucherIds = [];
   try {
+    for (const [i, x] of splits.entries()) {
+      const created = await createVoucher(
+        {
+          requestId: i === 0 ? d.requestId : crypto.randomUUID(),
+          type: "payment",
+          partyType: "expense",
+          expenseCategoryId: await salariesCategory(),
+          paymentMethodId: x.paymentMethodId,
+          amount: x.amount,
+          notes: `مرتب ${d.month} - ${emp.name}`,
+        },
+        user,
+        "expenses",
+      );
+      voucherIds.push(created.id);
+    }
     return await prisma.payrollPayment.create({
       data: {
         employeeId: d.employeeId,
@@ -452,20 +500,18 @@ export async function payPayroll(d, user) {
         advances: calc.advances,
         deductions: calc.deductions,
         absence: calc.absence,
+        partials: calc.partials,
         net: calc.net,
         paidAt: new Date(),
-        voucherId,
+        voucherId: voucherIds[0] ?? null,
+        voucher2Id: voucherIds[1] ?? null,
         createdById: user.id,
       },
       select: { id: true, net: true },
     });
   } catch (e) {
-    // الصرف اتسجل قبل كده (طلب مكرر): سند الصرف اللي عملناه يتحذف
-    if (voucherId) {
-      await deleteVoucher(voucherId, user, null, {
-        internal: true,
-        allowPayroll: true,
-      }).catch(() => {});
+    for (const id of voucherIds) {
+      await deleteVoucher(id, user, null, { internal: true, allowPayroll: true }).catch(() => {});
     }
     if (e?.code === "P2002") throw new AppError("PayrollAlreadyPaid");
     throw e;
@@ -476,14 +522,13 @@ export async function payPayroll(d, user) {
 export async function unpayPayroll({ employeeId, month }, user) {
   const payment = await prisma.payrollPayment.findFirst({
     where: { employeeId, month, ...empScope(user) },
-    select: { id: true, voucherId: true },
+    select: { id: true, voucherId: true, voucher2Id: true },
   });
   if (!payment) throw new AppError("PayrollNotPaid");
-  if (payment.voucherId) {
-    await deleteVoucher(payment.voucherId, user, null, {
-      internal: true,
-      allowPayroll: true,
-    });
+  for (const id of [payment.voucherId, payment.voucher2Id]) {
+    if (id) {
+      await deleteVoucher(id, user, null, { internal: true, allowPayroll: true });
+    }
   }
   await prisma.payrollPayment.delete({ where: { id: payment.id } });
   return { deleted: 1 };

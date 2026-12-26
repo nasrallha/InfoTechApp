@@ -42,6 +42,7 @@ const money = (v) =>
 
 const TYPE_COLORS = {
   advance: "orange",
+  partial: "cyan",
   deduction: "red",
   overtime: "green",
   bonus: "blue",
@@ -62,7 +63,7 @@ export default function MovementsView({ movements, employees, options, filters }
   const pathname = usePathname();
   const nm = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "-");
   const methodLabel = (m) =>
-    `${nm(m)} (${m?.type === "cash" ? t("Cash") : t("Network")})`;
+    `${nm(m)} (${m?.type === "cash" ? t("Cash") : m?.type === "transfer" ? t("Transfer") : t("Network")})`;
 
   const applyFilters = (patch) => {
     const next = { ...filters, ...patch };
@@ -118,6 +119,7 @@ export default function MovementsView({ movements, employees, options, filters }
       return showActionError(res, tAlerts, locale);
     }
     message.success(t("Saved"));
+    router.refresh();
     setEditing(null);
   };
 
@@ -125,6 +127,7 @@ export default function MovementsView({ movements, employees, options, filters }
     const res = await deleteMovementAction(id);
     if (!res.success) return showActionError(res, tAlerts, locale);
     message.success(t("Deleted"));
+    router.refresh();
   };
 
   const columns = [
@@ -297,11 +300,11 @@ export default function MovementsView({ movements, employees, options, filters }
               </Form.Item>
             </Col>
           </Row>
-          {type === "advance" && (
+          {(type === "advance" || type === "partial") && (
             <Form.Item
               name="paymentMethodId"
               label={t("CashOrNetwork")}
-              extra={t("AdvanceHint")}
+              extra={type === "advance" ? t("AdvanceHint") : t("PartialHint")}
               rules={[{ required: true, message: tAlerts("RequiredField") }]}
             >
               <Select

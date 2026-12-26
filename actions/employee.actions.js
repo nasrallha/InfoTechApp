@@ -64,7 +64,7 @@ export async function payPayrollAction(input) {
 
 export async function unpayPayrollAction(input) {
   return runAction(
-    payPayrollSchema.omit({ requestId: true, paymentMethodId: true }),
+    payPayrollSchema.omit({ requestId: true, paymentMethodId: true, splits: true }),
     input,
     (d, user) => unpayPayroll(d, user),
     { permission: "employees.pay", refresh: true },
