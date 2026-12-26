@@ -17,6 +17,7 @@ import {
   nextProductCode,
 } from "@/services/product.service";
 import { idField } from "@/validations/common.schema";
+import { isAnyZatcaActive } from "@/services/zatca.service";
 
 // كل قيم FormData نصوص، فنرجّع كل حقل لنوعه الصحيح قبل التحقق
 function readProductForm(formData) {
@@ -113,7 +114,8 @@ function readProductForm(formData) {
 export async function createProductAction(formData) {
   return runAction(
     createProductSchema,
-    readProductForm(formData),
+    // ربط الزكاة من السيرفر (سبب إعفاء الصنف الصفري يتلزم بس لو مربوطة)
+    { ...readProductForm(formData), zatcaLinked: await isAnyZatcaActive() },
     (data, user) => createProduct(data, user),
     {
       permission: "products.create",
@@ -124,7 +126,7 @@ export async function createProductAction(formData) {
 export async function updateProductAction(formData) {
   return runAction(
     updateProductSchema,
-    readProductForm(formData),
+    { ...readProductForm(formData), zatcaLinked: await isAnyZatcaActive() },
     (data, user) => updateProduct(data, user),
     {
       permission: "products.update",

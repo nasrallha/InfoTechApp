@@ -9,6 +9,7 @@ import {
 } from "@/services/product.service";
 import { getSystemSettings } from "@/services/system-settings.service";
 import ProductForm from "@/components/products/ProductForm";
+import { isAnyZatcaActive } from "@/services/zatca.service";
 import TableSkeleton from "@/components/common/TableSkeleton";
 
 async function AddProductContent() {
@@ -17,10 +18,11 @@ async function AddProductContent() {
   if (!allowed) return <NoAccess />;
 
   await connection();
-  const [{ categories, units }, settings, stores] = await Promise.all([
+  const [{ categories, units }, settings, stores, zatcaLinked] = await Promise.all([
     getProductFormOptions(),
     getSystemSettings(),
     getProductWarehouseOptions(user),
+    isAnyZatcaActive(),
   ]);
 
   // الصنف الجديد يأخذ نسبة الضريبة ووضع السعر من الإعدادات العامة
@@ -43,6 +45,7 @@ async function AddProductContent() {
       units={units}
       defaults={defaults}
       stores={stores}
+      zatcaLinked={zatcaLinked}
     />
   );
 }

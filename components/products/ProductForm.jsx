@@ -56,6 +56,8 @@ const ProductForm = ({
   units: unitsProp = [],
   defaults = null,
   stores = null,
+  // الشركة مربوطة بالزكاة؟ سبب إعفاء الصنف الصفري يظهر بس لو مربوطة
+  zatcaLinked = true,
 }) => {
   const [form] = Form.useForm();
   // خانة الاسم العربي: المؤشر بيتنقل لها بعد مسح الباركود (Enter من قارئ الباركود)
@@ -148,9 +150,11 @@ const ProductForm = ({
   const sideColumn = withStores || !noUnits;
 
   // الصنف بنسبة 0: لازم فئة وسبب إعفاء (الفوترة الإلكترونية)
+  // بس لو الشركة مربوطة بالزكاة؛ مش مربوطة ← الخانات ما تظهرش
   const taxRateValue = Form.useWatch("taxRate", form);
   const taxCategory = Form.useWatch("taxCategory", form);
-  const zeroRate = taxRateValue !== undefined && !(Number(taxRateValue) > 0);
+  const zeroRate =
+    zatcaLinked && taxRateValue !== undefined && !(Number(taxRateValue) > 0);
 
   // القسم الفرعي يظهر مع اسم أبيه: "ملابس / رجالي"
   const categoryOptions = categories.map((c) => ({

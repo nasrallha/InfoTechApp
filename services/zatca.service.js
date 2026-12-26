@@ -763,3 +763,13 @@ export async function isZatcaActive(branchId) {
   });
   return unit?.status === "active";
 }
+
+// الشركة مربوطة بالزكاة في أي فرع؟ (الأصناف على مستوى الشركة:
+// سبب إعفاء الصنف الصفري يتلزم بس لو الشركة مربوطة فعلاً)
+export async function isAnyZatcaActive() {
+  const unit = await prisma.zatcaUnit.findFirst({
+    where: { status: "active" },
+    select: { id: true },
+  });
+  return Boolean(unit);
+}

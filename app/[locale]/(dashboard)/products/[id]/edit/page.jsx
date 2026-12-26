@@ -10,6 +10,7 @@ import {
   getProductWarehouseOptions,
 } from "@/services/product.service";
 import ProductForm from "@/components/products/ProductForm";
+import { isAnyZatcaActive } from "@/services/zatca.service";
 import TableSkeleton from "@/components/common/TableSkeleton";
 
 async function EditProductContent({ params }) {
@@ -25,10 +26,11 @@ async function EditProductContent({ params }) {
   if (!Number.isInteger(productId) || productId <= 0) notFound();
 
   // نجيب المنتج والقوائم في نفس الوقت (أسرع من واحد بعد الآخر)
-  const [product, { categories, units }, stores] = await Promise.all([
+  const [product, { categories, units }, stores, zatcaLinked] = await Promise.all([
     getProductById(productId),
     getProductFormOptions(),
     getProductWarehouseOptions(user),
+    isAnyZatcaActive(),
   ]);
 
   if (!product) notFound();
@@ -40,6 +42,7 @@ async function EditProductContent({ params }) {
       categories={categories}
       units={units}
       stores={stores}
+      zatcaLinked={zatcaLinked}
     />
   );
 }

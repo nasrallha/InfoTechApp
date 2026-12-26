@@ -49,7 +49,7 @@ import { createUnit, updateUnit } from "./unit.service";
 import { createCategory, updateCategory } from "./category.service";
 import { updateCustomer } from "./customer.service";
 import { updateSupplier } from "./supplier.service";
-import { isZatcaActive } from "./zatca.service";
+import { isAnyZatcaActive, isZatcaActive } from "./zatca.service";
 import { getBaseCurrency } from "./currency.service";
 import { getSystemSettings } from "./system-settings.service";
 
@@ -330,6 +330,8 @@ function refNames(rows, ctx) {
 
 // فحص صفوف الأصناف ← الحالة والأخطاء لكل صف + البيانات الجاهزة للحفظ
 async function prepareProducts(rows, ctx, options) {
+  // سبب إعفاء الصنف الصفري يتلزم بس لو الشركة مربوطة بالزكاة
+  const zatcaLinked = await isAnyZatcaActive();
   const read = rows.map((r) => ({
     row: r.r,
     dup: r.d ?? [],
@@ -443,6 +445,7 @@ async function prepareProducts(rows, ctx, options) {
     const schema = ex ? updateProductSchema : createProductSchema;
     const parsed = schema.safeParse({
       ...input,
+      zatcaLinked,
       image: null,
       ...(ex ? { id: ex.id, removeImage: false } : {}),
     });

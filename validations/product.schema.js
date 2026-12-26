@@ -64,6 +64,9 @@ const productFields = {
     .default(0),
   isPriceIncludeTax: z.boolean().default(false),
 
+  // الشركة مربوطة بالزكاة؟ (السيرفر بيحطها، مش العميل: سبب الإعفاء
+  // يتلزم للصنف الصفري بس لو مربوطة. الافتراضي مربوط = السلوك القديم)
+  zatcaLinked: z.boolean().default(true),
   // الفوترة الإلكترونية: فئة الضريبة وسبب الإعفاء (للأصناف بنسبة 0 فقط)
   taxCategory: z.enum(["S", "Z", "E", "O"]).default("S"),
   taxExemptionCode: z.string().trim().max(20).nullish(),
@@ -227,8 +230,9 @@ function checkUnits(product, ctx) {
 }
 
 // الصنف بنسبة 0: لازم فئة (صفري / معفى / خارج النطاق) وسبب إعفاء من قائمة الهيئة
+// بس لو الشركة مربوطة بالزكاة فعلاً؛ مش مربوطة ← مفيش سبب ولا فئة
 function checkTax(product, ctx) {
-  if (Number(product.taxRate) > 0) return;
+  if (Number(product.taxRate) > 0 || !product.zatcaLinked) return;
   if (!["Z", "E", "O"].includes(product.taxCategory)) {
     ctx.addIssue({
       code: "custom",
@@ -249,7 +253,7 @@ function checkTax(product, ctx) {
 
 // القيم النهائية للضريبة (النسبة > 0 = S بدون سبب)
 // + أسماء الأرقام التسلسلية وجهة الضمان حسب العدد والمدة
-const withTax = (p) => ({
+const withTax = ({ zatcaLinked: _zatcaLinked, ...p }) => ({
   ...p,
   ...productTax(p),
   serialLabel1: p.serialCount >= 1 ? (p.serialLabel1 ?? null) : null,
