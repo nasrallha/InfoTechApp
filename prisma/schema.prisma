@@ -1290,6 +1290,9 @@ model Purchase {
   @@index([warehouseId])
   @@index([returnOfId])
   @@index([createdById])
+  @@index([branchId, date])
+  @@index([supplierId, date])
+  @@index([createdById, date])
   @@map("purchases")
 }
 
@@ -1350,6 +1353,7 @@ model PurchaseItem {
   @@index([productId])
   @@index([unitId])
   @@index([returnOfItemId])
+  @@index([productId, purchaseId])
   @@map("purchase_items")
 }
 
@@ -1369,6 +1373,7 @@ model PurchasePayment {
 
   @@index([purchaseId])
   @@index([paymentMethodId])
+  @@index([paymentMethodId, purchaseId])
   @@map("purchase_payments")
 }
 
@@ -1476,6 +1481,7 @@ model StockMovement {
   @@index([productId, warehouseId, date])
   @@index([warehouseId])
   @@index([refType, refId])
+  @@index([warehouseId, date, type])
   @@map("stock_movements")
 }
 
@@ -1891,6 +1897,10 @@ model Sale {
   // تأجير السيارات (وحدة carRental)
   carRentals CarRental[]
 
+  @@index([branchId, date])
+  @@index([customerId, date])
+  @@index([createdById, date])
+  @@index([salesRepId, date])
   @@map("sales")
 }
 
@@ -1986,6 +1996,7 @@ model SaleItem {
   @@index([promotionId])
   @@index([technicianId])
   @@index([jobAt])
+  @@index([productId, saleId])
   @@map("sale_items")
 }
 
@@ -2003,6 +2014,7 @@ model SalePayment {
 
   @@index([saleId])
   @@index([paymentMethodId])
+  @@index([paymentMethodId, saleId])
   @@map("sale_payments")
 }
 
@@ -2067,6 +2079,8 @@ model Quotation {
   @@index([salesRepId])
   @@index([date])
   @@index([promotionId])
+  @@index([branchId, date])
+  @@index([customerId, date])
   @@map("quotations")
 }
 
@@ -2233,6 +2247,8 @@ model Shift {
   @@index([branchId, businessDay, dayNo])
   @@index([businessDay])
   @@index([branchShiftId])
+  @@index([branchId, status, businessDay])
+  @@index([userId, status, businessDay])
   @@map("shifts")
 
   @@unique([branchId, docCode, number])
@@ -2317,6 +2333,9 @@ model Voucher {
   @@index([paymentMethodId])
   @@index([createdById])
   @@index([date])
+  @@index([branchId, date])
+  @@index([customerId, date])
+  @@index([supplierId, date])
   @@map("vouchers")
 }
 
@@ -2366,6 +2385,7 @@ model CashMovement {
   @@index([shiftId])
   @@index([branchId])
   @@index([createdById])
+  @@index([branchId, createdAt])
   @@map("cash_movements")
 }
 
@@ -2717,6 +2737,7 @@ model ProductSerial {
   @@index([saleItemId])
   @@index([customerId])
   @@index([warrantyEndsAt])
+  @@index([productId, status])
   @@map("product_serials")
 }
 
@@ -2821,6 +2842,7 @@ model WarrantyClaim {
   @@index([supplierId])
   @@index([createdById])
   @@index([newSerialId])
+  @@index([branchId, status, createdAt])
   @@map("warranty_claims")
 
   @@unique([branchId, docCode, number])
@@ -2994,6 +3016,8 @@ model MaintenanceVisit {
   @@index([dueDate])
   @@index([status])
   @@index([technicianId])
+  @@index([status, dueDate])
+  @@index([technicianId, status, dueDate])
   @@map("maintenance_visits")
 }
 
@@ -3152,6 +3176,8 @@ model Booking {
   @@index([status])
   @@index([saleId])
   @@index([createdById])
+  @@index([branchId, startAt])
+  @@index([technicianId, startAt])
   @@map("bookings")
 
   @@unique([branchId, docCode, number])
@@ -3308,6 +3334,9 @@ model LaundryOrder {
   @@index([saleId])
   @@index([deliveredById])
   @@index([createdById])
+  @@index([branchId, bizDay, status])
+  @@index([branchId, status, deliveredAt])
+  @@index([createdById, bizDay])
   @@map("laundry_orders")
 }
 
@@ -3607,6 +3636,7 @@ model RestaurantOrder {
   @@index([channelId])
   @@index([driverId])
   @@index([tableId])
+  @@index([branchId, bizDay, status])
   @@map("restaurant_orders")
 }
 
@@ -3848,6 +3878,7 @@ model BatchMove {
 
   @@index([batchId])
   @@index([refType, refId])
+  @@index([batchId, moveDate])
   @@map("batch_moves")
 }
 
@@ -4202,6 +4233,7 @@ model TailorOrder {
   @@index([status])
   @@index([deliveryDate])
   @@index([orderDate])
+  @@index([branchId, status, deliveryDate])
   @@map("tailor_orders")
 }
 
