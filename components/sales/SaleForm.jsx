@@ -535,14 +535,11 @@ export default function SaleForm({
   // فيتحسب سعر البيع عكسيًا للسطر ده في الفاتورة دي بس،
   // من غير ما سعر الصنف في شاشة الأصناف يتغيّر
   const [totalDraft, setTotalDraft] = useState({});
-  const commitLineTotal = (l) => {
-    const raw = totalDraft[l.key];
-    setTotalDraft((prev) => {
-      const next = { ...prev };
-      delete next[l.key];
-      return next;
-    });
-    if (raw == null || raw === "") return;
+  // التطبيق الفعلي: بيتحسب السعر عكسيًا من الإجمالي المكتوب.
+  // بيتنادى مع كل ضغطة زر (مباشر من غير Enter) ومرة أخيرة عند
+  // Enter/الخروج من الخانة للتثبيت النهائي بنفس الحل الدقيق
+  const applyLineTotal = (l, raw) => {
+    if (raw == null || raw === "" || !(Number(raw) > 0)) return;
     const estimate = priceFromLineTotal({
       total: raw,
       qty: l.qty,
@@ -596,6 +593,23 @@ export default function SaleForm({
       decimals,
     });
     if (result) updateLine(l.key, { price: result.price });
+  };
+  // الكتابة: المسودة بتفضل زي ما اتكتبت بالظبط (الخانة ما بتتفرمتش
+  // والمؤشر ما بيتحركش)، والسعر والإجماليات بيتحدثوا لحظيًا تحتها.
+  // المسح الكامل بيخلي الخانة فاضية لحد ما يكتب رقم جديد، والقيم
+  // غير الصالحة (فاضي/صفر) ما بتغيّرش السعر
+  const changeLineTotal = (l, v) => {
+    setTotalDraft((prev) => ({ ...prev, [l.key]: v }));
+    applyLineTotal(l, v);
+  };
+  const commitLineTotal = (l) => {
+    const raw = totalDraft[l.key];
+    setTotalDraft((prev) => {
+      const next = { ...prev };
+      delete next[l.key];
+      return next;
+    });
+    applyLineTotal(l, raw);
   };
   const changeUnit = (line, unitId) => {
     const unit = line.units.find((u) => u.unit.id === unitId);
@@ -1112,10 +1126,12 @@ export default function SaleForm({
             min={0}
             precision={decimals}
             controls={false}
-            value={totalDraft[l.key] ?? l.total}
-            onChange={(v) =>
-              setTotalDraft((prev) => ({ ...prev, [l.key]: v }))
+            value={
+              Object.prototype.hasOwnProperty.call(totalDraft, l.key)
+                ? totalDraft[l.key]
+                : l.total
             }
+            onChange={(v) => changeLineTotal(l, v)}
             onPressEnter={() => commitLineTotal(l)}
             onBlur={() => commitLineTotal(l)}
           />
