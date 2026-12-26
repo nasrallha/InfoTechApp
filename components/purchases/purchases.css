@@ -291,10 +291,32 @@
     flex-shrink: 0;
     gap: 6px;
   }
-  .pur-doc .pur-add-bar .ant-input,
   .pur-doc .pur-add-bar .ant-input-affix-wrapper,
   .pur-doc .pur-add-bar .ant-btn {
     height: 34px;
+  }
+  /* توسيط نص/placeholder البحث رأسيًا: الارتفاع على الغلاف فقط،
+     والحقل الداخلي بلا ارتفاع أو حشو رأسي إضافي */
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper > input.ant-input {
+    height: auto;
+    padding-block: 0;
+    line-height: 1.5;
+  }
+  .pur-doc .pur-add-bar .ant-input-prefix,
+  .pur-doc .pur-add-bar .ant-input-suffix {
+    display: flex;
+    align-items: center;
+  }
+  .pur-doc .pur-add-bar > .ant-input,
+  .pur-doc .pur-add-bar .pur-add-bar__search > .ant-input {
+    height: 34px;
+    padding-block: 0;
+    line-height: 32px;
   }
   /* كارت الأصناف: يملأ باقي الارتفاع */
   .pur-doc > .pur-doc__items {
