@@ -166,16 +166,18 @@ export default function MovementsView({ movements, employees, options, filters }
       width: 90,
       render: (_, r) =>
         r.locked ? (
-          <Tag>{t("Locked")}</Tag>
+          <Tag title={t("LockedHint")}>{t("Locked")}</Tag>
         ) : (
-          can("employees.movements") && (
-            <Space size={2}>
+          <Space size={2}>
+            {can("employees.movementUpdate") && (
               <Button size="small" type="text" icon={<EditOutlined />} onClick={() => open(r)} />
+            )}
+            {can("employees.movementDelete") && (
               <Popconfirm title={t("DeleteConfirm")} onConfirm={() => remove(r.id)}>
                 <Button size="small" type="text" danger icon={<DeleteOutlined />} />
               </Popconfirm>
-            </Space>
-          )
+            )}
+          </Space>
         ),
     },
   ];

@@ -9,6 +9,7 @@ import {
   deleteVoucher,
   getExpenseCategories,
 } from "./voucher.service";
+import { logAudit } from "@/lib/audit";
 
 // ============================================================
 // المصروفات: شاشة مبسطة فوق سندات الصرف ببنود المصروفات
@@ -77,12 +78,18 @@ export async function updateExpense(d, user) {
   await assertExpenseVoucher(d.id, user);
   await assertCashOrNetwork(d.paymentMethodId);
   const { requestId, ...rest } = toVoucher(d);
-  return updateVoucher({ id: d.id, ...rest }, user, "expenses");
+  const updated = await updateVoucher({ id: d.id, ...rest }, user, "expenses");
+  await logAudit(user, "update", "expense", d.id, {
+    amount: d.amount, expenseCategoryId: d.expenseCategoryId, paymentMethodId: d.paymentMethodId,
+  });
+  return updated;
 }
 
 export async function deleteExpense(id, user) {
   await assertExpenseVoucher(id, user);
-  return deleteVoucher(id, user, "expenses");
+  const deleted = await deleteVoucher(id, user, "expenses");
+  await logAudit(user, "delete", "expense", id);
+  return deleted;
 }
 
 // قائمة/تقرير المصروفات لفترة + فلاتر بند/طريقة دفع + إجماليات
@@ -126,6 +133,7 @@ export async function listExpenses(
         // سند سلفة/مرتب: للعرض بس هنا
         employeeMovement: { select: { id: true } },
         payrollPayment: { select: { id: true } },
+        payrollPayment2: { select: { id: true } },
       },
     }),
     prisma.voucher.groupBy({
@@ -163,9 +171,10 @@ export async function listExpenses(
     ...r,
     amount: Number(r.amount),
     day: dayOf(r.date),
-    payrollLinked: Boolean(r.employeeMovement || r.payrollPayment),
+    payrollLinked: Boolean(r.employeeMovement || r.payrollPayment || r.payrollPayment2),
     employeeMovement: undefined,
     payrollPayment: undefined,
+    payrollPayment2: undefined,
   }));
   return {
     rows: out,

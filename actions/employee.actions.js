@@ -42,15 +42,23 @@ export async function deleteEmployeeAction(id) {
 }
 
 export async function saveMovementAction(input) {
-  return runAction(movementSchema, input, (d, user) => saveMovement(d, user), {
-    permission: "employees.movements",
-    refresh: true,
-  });
+  return runAction(
+    movementSchema,
+    input,
+    (d, user) => {
+      // الإضافة بصلاحية الحركات، والتعديل بصلاحية مستقلة
+      if (!can(user, d.id ? "employees.movementUpdate" : "employees.movements")) {
+        throw new AppError("Forbidden");
+      }
+      return saveMovement(d, user);
+    },
+    { refresh: true },
+  );
 }
 
 export async function deleteMovementAction(id) {
   return runAction(idField, id, (d, user) => deleteMovement(d, user), {
-    permission: "employees.movements",
+    permission: "employees.movementDelete",
     refresh: true,
   });
 }

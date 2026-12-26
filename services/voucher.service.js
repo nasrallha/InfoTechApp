@@ -332,11 +332,12 @@ async function assertNotGiftCard(voucherId, db = prisma) {
 
 // سند سلفة/مرتب موظف: بيتعدل/يتحذف من شاشة الموظفين بس (عشان الحركة والصرف ماينفصلوش عن الفلوس)
 export async function assertNotPayroll(voucherId, db = prisma) {
-  const [move, pay] = await Promise.all([
+  const [move, pay, pay2] = await Promise.all([
     db.employeeMovement.findUnique({ where: { voucherId }, select: { id: true } }),
     db.payrollPayment.findUnique({ where: { voucherId }, select: { id: true } }),
+    db.payrollPayment.findUnique({ where: { voucher2Id: voucherId }, select: { id: true } }),
   ]);
-  if (move || pay) throw new AppError("VoucherLinkedPayroll");
+  if (move || pay || pay2) throw new AppError("VoucherLinkedPayroll");
 }
 
 export async function deleteVoucher(id, user, permGroup = null, opts = {}) {

@@ -1857,7 +1857,9 @@
       "viewAll": "View other users' documents (sales, returns, quotations, notes and purchases)",
       "itemSales": "Item sales report",
       "openDrawer": "Open the cash drawer manually (logged)",
-      "movements": "Advances, deductions & movements",
+      "movements": "View & add employee movements (advances, deductions)",
+      "movementUpdate": "Edit employee movements",
+      "movementDelete": "Delete employee movements",
       "payroll": "Payroll report",
       "pay": "Pay payroll & undo payment"
     }
@@ -6940,6 +6942,7 @@
     "CashOrNetwork": "Cash / network / transfer",
     "AdvanceHint": "The advance is paid out now as a payment voucher and deducted from this month net pay",
     "Locked": "Paid",
+    "LockedHint": "This month payroll is paid; undo the payment in the payroll report first to edit or delete",
     "Net": "Net",
     "Total": "Total",
     "TotalNet": "Total net",

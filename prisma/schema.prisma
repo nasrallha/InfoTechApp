@@ -5058,3 +5058,20 @@ model PayrollPayment {
   @@index([month])
   @@map("payroll_payments")
 }
+
+// سجل تدقيق عام: مين عدّل/حذف إيه وإمتى (حركات موظفين ومصروفات أولاً)
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  branchId  Int?
+  action    String   @db.VarChar(40)
+  entity    String   @db.VarChar(40)
+  entityId  Int?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+  @@index([branchId, createdAt])
+  @@map("audit_logs")
+}

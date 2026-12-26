@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { dayOf, dayToDateTime, dayToDbDate, dbDateToDay, today } from "@/lib/dates";
 import { calcPayroll, absenceAmount } from "@/lib/payroll-calc";
 import { createVoucher, updateVoucher, deleteVoucher } from "./voucher.service";
+import { logAudit } from "@/lib/audit";
 
 // ============================================================
 // الموظفون والمرتبات (وحدة employees - تُفعَّل من لوحة التحكم)
@@ -321,11 +322,15 @@ export async function saveMovement(d, user) {
     voucherId,
   };
   if (existing) {
-    return prisma.employeeMovement.update({
+    const updated = await prisma.employeeMovement.update({
       where: { id: existing.id },
       data,
       select: { id: true },
     });
+    await logAudit(user, "update", "employeeMovement", existing.id, {
+      employeeId: data.employeeId, type: data.type, month: data.month, amount,
+    });
+    return updated;
   }
   return prisma.employeeMovement.create({
     data: { ...data, createdById: user.id },
@@ -347,6 +352,9 @@ export async function deleteMovement(id, user) {
     });
   }
   await prisma.employeeMovement.delete({ where: { id } });
+  await logAudit(user, "delete", "employeeMovement", id, {
+    employeeId: existing.employeeId, month: existing.month, voucherId: existing.voucherId,
+  });
   return { deleted: 1 };
 }
 
