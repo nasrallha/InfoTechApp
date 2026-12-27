@@ -130,7 +130,7 @@ export const saveRestaurantSettingsAction = async (input) =>
 
 export const saveRestaurantThemeAction = async (formData) => {
   const image = formData.get("image");
-  return runAction(z.object({ palette: z.enum(["olive","ember","charcoal","teal","navy"]).default("olive"), removeImage: z.boolean().default(false) }),
-    { palette: formData.get("palette") || "olive", removeImage: formData.get("removeImage") === "true" },
+  return runAction(z.object({ removeImage: z.boolean().default(false) }),
+    { removeImage: formData.get("removeImage") === "true" },
     (d) => saveRestaurantTheme({ ...d, image: image instanceof File && image.size > 0 ? image : null }), manage);
 };

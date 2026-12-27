@@ -19,21 +19,21 @@ import { C } from "@/lib/theme";
 // لون البرنامج الأساسي (كل الألوان في lib/theme.js)
 export const BRAND_COLOR = C.primary;
 
-const buildTheme = (pal) => ({
+const buildTheme = () => ({
   token: {
-    colorPrimary: (pal?.primary ?? C.primary),
-    colorLink: (pal?.primary ?? C.primary),
+    colorPrimary: C.primary,
+    colorLink: C.primary,
     colorSuccess: C.success,
     colorError: C.danger,
     colorWarning: C.warning,
     colorInfo: C.info,
-    colorText: (pal?.text ?? C.text),
-    colorTextSecondary: (pal?.text2 ?? C.text2),
-    colorTextTertiary: (pal?.muted ?? C.muted),
+    colorText: C.text,
+    colorTextSecondary: C.text2,
+    colorTextTertiary: C.muted,
     colorTextQuaternary: C.subtle,
-    colorBorder: (pal?.borderStrong ?? C.borderStrong),
-    colorBorderSecondary: (pal?.border ?? C.border),
-    colorBgLayout: (pal?.bg ?? C.bg),
+    colorBorder: C.borderStrong,
+    colorBorderSecondary: C.border,
+    colorBgLayout: C.bg,
     colorBgContainer: C.surface,
     borderRadius: 8,
     // ارتفاع الحقول والأزرار: عادي / صغير (داخل الجداول) / كبير
@@ -48,37 +48,37 @@ const buildTheme = (pal) => ({
     Card: { headerFontSize: 15 },
     InputNumber: { controlWidth: 120 },
     // القائمة الجانبية: نفس اللون الغامق المشتق من لون البرنامج
-    Layout: { siderBg: (pal?.ink ?? C.ink), triggerBg: (pal?.inkDeep ?? C.inkDeep) },
+    Layout: { siderBg: C.ink, triggerBg: C.inkDeep },
     // العنصر المختار: بلون البرنامج (تركواز) فوق التركواز الغامق
     Menu: {
-      darkItemBg: (pal?.ink ?? C.ink),
-      darkSubMenuItemBg: (pal?.inkDeep ?? C.inkDeep),
-      darkPopupBg: (pal?.ink ?? C.ink),
+      darkItemBg: C.ink,
+      darkSubMenuItemBg: C.inkDeep,
+      darkPopupBg: C.ink,
       darkItemColor: "rgba(255, 255, 255, 0.88)",
-      darkItemSelectedBg: (pal?.primary ?? C.primary),
+      darkItemSelectedBg: C.primary,
       darkItemSelectedColor: C.onDark,
       darkItemHoverBg: "rgba(255, 255, 255, 0.1)",
       darkItemHoverColor: C.onDark,
       darkGroupTitleColor: "rgba(255, 255, 255, 0.6)",
     },
     // عناوين الحقول: أعرض شوية وبلون النص الأساسي
-    Form: { labelColor: (pal?.text ?? C.text) },
+    Form: { labelColor: C.text },
     // أزرار الاختيار (Segmented): المختار بلون البرنامج وكتابة بيضا،
     // والخلفية فاتحة بلون البرنامج بدل الرمادي/الأبيض اللي مش باين
     Segmented: {
-      trackBg: (pal?.primarySoft ?? C.primarySoft),
-      itemColor: (pal?.text2 ?? C.text2),
-      itemHoverColor: (pal?.primary ?? C.primary),
-      itemHoverBg: (pal?.primaryBorder ?? C.primaryBorder),
-      itemSelectedBg: (pal?.primary ?? C.primary),
+      trackBg: C.primarySoft,
+      itemColor: C.text2,
+      itemHoverColor: C.primary,
+      itemHoverBg: C.primaryBorder,
+      itemSelectedBg: C.primary,
       itemSelectedColor: C.onDark,
       trackPadding: 3,
     },
   },
 });
 
-export default function AntdProvider({ locale, palette = null, children }) {
-  const theme = buildTheme(palette);
+export default function AntdProvider({ locale, children }) {
+  const theme = buildTheme();
   // مفيش اقتراحات من المتصفح في أي حقل (الاسم، الجوال، الضريبي ...)
   useNoAutofill();
   useNumericInputGuard();

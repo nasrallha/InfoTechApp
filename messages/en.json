@@ -5568,10 +5568,9 @@
     "BranchMenuHint": "Availability and branch price (leave price empty for general price)",
     "Available": "Available",
     "NoBranches": "No branches",
-    "ThemeSettings": "Restaurant identity",
-    "Palette": "Restaurant colors",
+    "ThemeSettings": "Home background",
     "HomeBackground": "Home background image",
-    "ThemeHint": "Colors and image apply to restaurant home and screens only",
+    "ThemeHint": "Image applies to the home background only",
     "palette": {
       "olive": "Olive & gold",
       "ember": "Warm red & cream",
@@ -7019,6 +7018,9 @@
       "delivery": "Delivery",
       "app": "Apps",
       "local": "Local"
-    }
+    },
+    "OpenValue": "Open tables value",
+    "PendingOnline": "Pending online",
+    "Cancelled": "Cancelled / rejected"
   }
 }

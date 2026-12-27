@@ -477,3 +477,39 @@ canvas {
 @media print {
   .ant-modal .ant-modal-body { max-height: none !important; overflow: visible !important; }
 }
+
+/* ===== ضغط إضافي 14-15 بوصة + نوافذ لا تُقص من أسفل ===== */
+@media (max-width:1440px), (max-height:850px) {
+  body { font-size:13px; }
+  .ant-layout-content { padding:8px 10px !important; }
+  .ant-card .ant-card-body { padding:8px 10px; }
+  .ant-card .ant-card-head { min-height:34px; padding:0 10px; }
+  .ant-card .ant-card-head-title { padding:6px 0; font-size:14px; }
+  .ant-form-item { margin-bottom:7px; }
+  .ant-form-item .ant-form-item-label { padding-bottom:2px; }
+  .ant-form-item .ant-form-item-label > label { font-size:13px; height:auto; }
+  .ant-input,.ant-input-affix-wrapper,.ant-input-number,.ant-select-single,.ant-picker { min-height:31px; }
+  .ant-btn { height:31px; padding-inline:10px; font-size:13px; }
+  .ant-btn-lg { height:36px; padding-inline:14px; font-size:14px; }
+  .ant-alert { padding:7px 10px; font-size:13px; }
+  .ant-table-wrapper .ant-table-thead > tr > th,.ant-table-wrapper .ant-table-tbody > tr > td { padding:4px 7px !important; font-size:13px; }
+  .ant-statistic .ant-statistic-content { font-size:19px; }
+  .ant-statistic .ant-statistic-title { font-size:12px; margin-bottom:2px; }
+  .ant-layout-sider .ant-menu-item,.ant-layout-sider .ant-menu-submenu-title { height:36px !important; line-height:36px !important; margin-block:2px !important; font-size:13px; }
+  /* المودال: يبدأ أعلى، جسمه يسكرول، والفوتر/الحفظ دايمًا ظاهر */
+  .ant-modal { top:12px !important; padding-bottom:12px; max-width:calc(100vw - 20px); }
+  .ant-modal .ant-modal-content { display:flex; flex-direction:column; max-height:calc(100dvh - 24px); padding:12px 14px; }
+  .ant-modal .ant-modal-header { margin-bottom:8px; flex-shrink:0; }
+  .ant-modal .ant-modal-body { flex:1 1 auto; min-height:0; max-height:none; overflow-y:auto; padding-inline-end:2px; }
+  .ant-modal .ant-modal-footer { flex-shrink:0; margin-top:8px; padding-top:8px; }
+  .ant-modal .ant-form-item { margin-bottom:6px; }
+  .ant-modal .ant-row { row-gap:0 !important; }
+}
+/* شاشة الطابعات: عرض مقروء مضغوط، لا تمط بعرض الشاشة ولا تُقص */
+.printers-page { max-width:1180px; margin:0 auto; min-width:0; }
+.printers-page .ant-alert { padding:7px 10px; }
+.printers-page .ant-card { margin-bottom:8px; }
+.printers-page .ant-card .ant-card-body { padding:8px 10px; }
+.printers-page .ant-table-wrapper { max-width:100%; }
+.printers-page .ant-input,.printers-page .ant-input-affix-wrapper { max-width:100%; }
+@media print { .ant-modal { top:auto !important; } .ant-modal .ant-modal-content { max-height:none; } }

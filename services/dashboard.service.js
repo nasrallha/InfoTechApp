@@ -367,12 +367,16 @@ export async function restaurantHomeData(user) {
   ]);
   const paid = orders.filter((o) => ["paid", "partial"].includes(o.status));
   const byType = {};
-  for (const o of paid) byType[o.orderType] = (byType[o.orderType] || 0) + 1;
+  for (const o of paid) {
+    const x = byType[o.orderType] || (byType[o.orderType] = { count: 0, amount: 0 });
+    x.count += 1; x.amount = r2(x.amount + n(o.total));
+  }
+  const open = orders.filter((o) => o.status === "open");
   const sales = paid.reduce((sum, o) => sum + n(o.total), 0);
   return {
-    finance, shift, company, theme: settings?.restaurantTheme ?? { palette: "olive" }, zatca,
+    finance, shift, company, theme: { bgImage: settings?.restaurantTheme?.bgImage ?? null }, zatca,
     branch: user.branch,
-    today: finance ? { sales: r2(sales), orders: paid.length, average: paid.length ? r2(sales / paid.length) : 0, byType } : null,
+    today: finance ? { sales: r2(sales), orders: paid.length, average: paid.length ? r2(sales / paid.length) : 0, byType, openValue: r2(open.reduce((s,o)=>s+n(o.total),0)), pending: orders.filter((o)=>o.status==="pending").length, cancelled: orders.filter((o)=>["cancelled","rejected"].includes(o.status)).length } : null,
     alerts: {
       pendingOnline: orders.filter((o) => o.status === "pending").length,
       openTables: orders.filter((o) => o.status === "open").length,

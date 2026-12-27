@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isRestaurantOnly, isRestaurantBlockedPath, resolveBranchPrice, isAvailableInBranch, resolveRestaurantFees, restaurantPalette, restaurantThemeCssVars } from "../lib/restaurant-mode.js";
+import { isRestaurantOnly, isRestaurantBlockedPath, resolveBranchPrice, isAvailableInBranch, resolveRestaurantFees , RESTAURANT_REPORT_KEYS } from "../lib/restaurant-mode.js";
 
 test("restaurant-only detection", () => {
   assert.equal(isRestaurantOnly(["restaurant"]), true);
@@ -31,10 +31,4 @@ test("fees locked to settings without permission, clamped with it", () => {
   assert.deepEqual(resolveRestaurantFees({ settings, orderType: "delivery", serviceType: "percent", servicePercent: 500, deliveryFee: -5, canFees: true }), { serviceType: "percent", servicePercent: 100, deliveryFee: 0 });
 });
 
-test("palette fallback and navy base", () => {
-  assert.equal(restaurantPalette(null).primary, "#5b6b2f");
-  assert.equal(restaurantPalette({ palette: "unknown" }).primary, "#5b6b2f");
-  assert.equal(restaurantPalette({ palette: "navy" }), null);
-  assert.match(restaurantThemeCssVars({ palette: "ember" }), /--c-primary:#a63d22/);
-  assert.equal(restaurantThemeCssVars({ palette: "navy" }), "");
-});
+test("restaurant reports include item sales and purchases", () => { assert.ok(RESTAURANT_REPORT_KEYS.includes("items")); assert.ok(RESTAURANT_REPORT_KEYS.includes("purchases")); });

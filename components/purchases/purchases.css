@@ -502,3 +502,32 @@
   .pur-doc .ant-card .ant-card-body { padding: 8px; }
   .pur-doc__table .ant-table-tbody > tr > td { padding: 3px 6px !important; }
 }
+
+/* 1366×768: جدول الأصناف له حد أدنى واضح، والدفع/الإجماليات ما يبتلعوش الشاشة */
+@media (min-width:992px) and (max-width:1440px), (min-width:992px) and (max-height:850px) {
+  .pur-doc { height:calc(100dvh - 62px); gap:0; }
+  .pur-doc > .pur-doc__items { flex:1 1 190px; min-height:190px; }
+  .pur-doc__items > .ant-card-body { padding:4px 6px !important; }
+  .pur-doc__table { margin-top:4px !important; }
+  .pur-doc__table .ant-table { font-size:12px; }
+  .pur-doc__table .ant-table-thead > tr > th { padding:3px 5px; font-size:12px; white-space:nowrap; }
+  .pur-doc__table .ant-table-tbody > tr > td { padding:1px 5px; font-size:12px; }
+  .pur-doc__table .disc-input .disc-input__type { min-width:32px; padding-inline:4px; }
+  .pur-doc .ant-card { margin-bottom:4px; }
+  .pur-doc .ant-card .ant-card-body { padding:5px 8px; }
+  .pur-doc .ant-form-item-label { padding-bottom:0 !important; }
+  .pur-doc .ant-form-item-label > label { font-size:12px !important; }
+  .pur-doc .ant-input,.pur-doc .ant-input-affix-wrapper,.pur-doc .ant-input-number,.pur-doc .ant-select-single,.pur-doc .ant-picker { min-height:27px; height:27px; font-size:13px; }
+  .pur-doc .pur-payments__row .ant-btn { height:28px; padding-inline:9px; font-size:13px; }
+  .pur-doc .pur-payments__summary { padding:4px 8px; }
+  .pur-doc .pur-invoice-discount { margin-bottom:3px; gap:6px; }
+  .pur-doc .disc-input { padding:2px; }
+  .pur-doc .disc-input .disc-input__type,.pur-doc .disc-input .disc-input__value { height:26px; }
+  .pur-doc .pur-totals > div { padding:1px 0; line-height:1.3; font-size:13px; }
+  .pur-doc .pur-totals__grand { font-size:15px; padding-top:3px !important; }
+  .pur-doc__bottom { flex-shrink:1; min-height:0; }
+  .pur-doc__actions { margin-top:4px; }
+  .pur-doc__actions .ant-card-body { padding:4px 8px; }
+  .pur-doc__actions .ant-btn-lg { height:31px; padding-inline:11px; font-size:13px; }
+  .page-header { margin-bottom:4px !important; }
+}

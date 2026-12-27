@@ -897,14 +897,14 @@ export default function SaleForm({
     {
       title: "#",
       key: "i",
-      width: 45,
+      width: 40,
       align: "center",
       render: (_, __, i) => i + 1,
     },
     {
       title: tP("Item"),
       key: "name",
-      width: 230,
+      width: 175,
       render: (_, l) => {
         const need = l.qty * factorOf(l);
         const short = !isQuotation && l.stock != null && need > l.stock + 1e-9;
@@ -984,7 +984,7 @@ export default function SaleForm({
     {
       title: tP("Unit"),
       key: "unit",
-      width: 120,
+      width: 95,
       render: (_, l) => (
         <Select
           size="small"
@@ -1001,7 +1001,7 @@ export default function SaleForm({
     {
       title: tP("Qty"),
       key: "qty",
-      width: 130,
+      width: 95,
       render: (_, l) => (
         <>
           <ScanSafeNumber
@@ -1032,7 +1032,7 @@ export default function SaleForm({
         </span>
       ),
       key: "price",
-      width: 125,
+      width: 95,
       render: (_, l) => (
         <div>
           <ScanSafeNumber
@@ -1063,7 +1063,7 @@ export default function SaleForm({
           {
             title: tP("Discount"),
             key: "discount",
-            width: 230,
+            width: 175,
             render: (_, l) =>
               l.promo ? (
                 <div className="text-center">
@@ -1094,28 +1094,28 @@ export default function SaleForm({
     {
       title: tP("TaxRate"),
       key: "rate",
-      width: 70,
+      width: 55,
       align: "center",
       render: (_, l) => `${l.taxRate}%`,
     },
     {
       title: tP("Net"),
       key: "net",
-      width: 100,
+      width: 80,
       align: "end",
       render: (_, l) => money(l.net),
     },
     {
       title: tP("Tax"),
       key: "tax",
-      width: 90,
+      width: 75,
       align: "end",
       render: (_, l) => money(l.tax),
     },
     {
       title: tP("Total"),
       key: "total",
-      width: 110,
+      width: 90,
       align: "end",
       render: (_, l) =>
         perms.editLineTotal && !l.promo ? (
@@ -1142,7 +1142,7 @@ export default function SaleForm({
     {
       title: "",
       key: "del",
-      width: 45,
+      width: 40,
       align: "center",
       render: (_, l) => (
         <Button

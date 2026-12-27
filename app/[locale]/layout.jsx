@@ -20,7 +20,6 @@ import SilenceDevWarnings from "@/components/common/SilenceDevWarnings";
 import AntdProvider from "@/components/common/AntdProvider";
 import ConnectionStatus from "@/components/common/ConnectionStatus";
 import { themeCssVars } from "@/lib/theme";
-import { isRestaurantOnly, restaurantPalette, restaurantThemeCssVars } from "@/lib/restaurant-mode";
 import "../globals.css";
 
 // عنوان التبويب في المتصفح = اسم الشركة نفسها (المطعم / المحل) من أول ما الصفحة تفتح
@@ -100,7 +99,7 @@ export default async function RootLayout({ children, params }) {
         <SilenceDevWarnings />
         <NextIntlClientProvider messages={messages}>
           <Suspense fallback={null}>
-            <ThemedShell locale={locale}>{children}</ThemedShell>
+            <AntdRegistry><AntdProvider locale={locale}>{children}<ConnectionStatus /></AntdProvider></AntdRegistry>
           </Suspense>
         </NextIntlClientProvider>
       </body>
@@ -108,42 +107,3 @@ export default async function RootLayout({ children, params }) {
   );
 }
 
-// ألوان نشاط المطعم: قراءة الوحدات/الإعدادات تحتاج cookies وقاعدة البيانات،
-// لذلك داخل Suspense فقط — قراءتها في RootLayout نفسه تكسر prerender كل الصفحات
-// (cacheComponents: dynamic access outside <Suspense>).
-async function ThemedShell({ locale, children }) {
-  let restaurantTheme = null;
-  let palette = null;
-  try {
-    const { enabledModules } = await import("@/lib/modules");
-    const modules = await enabledModules();
-    if (isRestaurantOnly(modules)) {
-      const { prisma } = await import("@/lib/prisma");
-      const s = await prisma.systemSettings.findUnique({
-        where: { id: 1 },
-        select: { restaurantTheme: true },
-      });
-      restaurantTheme = s?.restaurantTheme ?? { palette: "olive" };
-      palette = restaurantPalette(restaurantTheme);
-    }
-  } catch {}
-  return (
-    <>
-      {restaurantTheme ? (
-        <style
-          dangerouslySetInnerHTML={{
-            __html: restaurantThemeCssVars(restaurantTheme),
-          }}
-        />
-      ) : null}
-      <AntdRegistry>
-        {/* الاتجاه واللغة والألوان والأحجام لكل مكونات antd */}
-        <AntdProvider locale={locale} palette={palette}>
-          {children}
-          {/* شاشة "مفيش إنترنت / مشكلة في السيرفر" */}
-          <ConnectionStatus />
-        </AntdProvider>
-      </AntdRegistry>
-    </>
-  );
-}

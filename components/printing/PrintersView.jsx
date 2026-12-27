@@ -13,7 +13,7 @@ import RestaurantPrintersTab from "@/components/restaurant/RestaurantPrintersTab
 export default function PrintersView(props) {
   const t = useTranslations("Printers");
   return (
-    <>
+    <div className="printers-page">
       <PageHeader
         title={
           <span>
@@ -25,11 +25,11 @@ export default function PrintersView(props) {
       <Alert
         type="info"
         showIcon
-        style={{ marginBottom: 16 }}
+        style={{ marginBottom: 8 }}
         title={t("Subtitle")}
         description={t("DeviceHint")}
       />
       <RestaurantPrintersTab {...props} />
-    </>
+    </div>
   );
 }

@@ -42,6 +42,8 @@ export default function EntityModal({
     <Modal
       open
       width={width}
+      className="compact-modal"
+      style={{ top: 12 }}
       title={title}
       onCancel={onClose}
       onOk={() => form.submit()}

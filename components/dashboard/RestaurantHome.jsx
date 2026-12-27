@@ -22,7 +22,7 @@ export default function RestaurantHome({ data }) {
   ].filter(Boolean);
   return (
     <div className="rest-home">
-      <div className="rest-home__hero" style={bg ? { backgroundImage: `linear-gradient(rgba(20,26,12,.72),rgba(20,26,12,.72)),url(${imageUrl(bg)})` } : undefined}>
+      <div className="rest-home__hero" style={bg ? { backgroundImage: `linear-gradient(rgba(15,23,42,.68),rgba(15,23,42,.68)),url(${imageUrl(bg)})` } : undefined}>
         <div>
           <h1><CoffeeOutlined /> {nm(data.company)}</h1>
           <p>{nm(data.branch)} · {data.shift?.open ? t("ShiftOpen", { no: data.shift.docNo }) : t("ShiftClosed")}{data.shift?.expectedCash != null ? ` · ${t("ExpectedCash")}: ${money(data.shift.expectedCash)}` : ""}</p>
@@ -45,9 +45,12 @@ export default function RestaurantHome({ data }) {
           <Col xs={12} md={6}><Card size="small"><Statistic title={t("TodayOrders")} value={data.today.orders} /></Card></Col>
           <Col xs={12} md={6}><Card size="small"><Statistic title={t("AverageBill")} value={money(data.today.average)} /></Card></Col>
           <Col xs={12} md={6}><Card size="small"><Statistic title={t("OpenTables")} value={data.alerts.openTables} /></Card></Col>
-          {["dinein", "takeaway", "delivery", "app", "local"].filter((k) => data.today.byType[k]).map((k) => (
-            <Col key={k} xs={12} md={6}><Card size="small"><Statistic title={t(`type.${k}`)} value={data.today.byType[k]} /></Card></Col>
-          ))}
+          <Col xs={12} md={6}><Card size="small"><Statistic title={t("OpenValue")} value={money(data.today.openValue || 0)} /></Card></Col>
+          <Col xs={12} md={6}><Card size="small"><Statistic title={t("PendingOnline")} value={data.today.pending || 0} /></Card></Col>
+          <Col xs={12} md={6}><Card size="small"><Statistic title={t("Cancelled")} value={data.today.cancelled || 0} /></Card></Col>
+          <Col xs={12} md={6}><Card size="small"><Statistic title={t("ExpectedCash")} value={data.shift?.expectedCash != null ? money(data.shift.expectedCash) : "-"} /></Card></Col>
+          {["dinein", "takeaway", "delivery", "app", "local"].map((k) => { const x=data.today.byType[k] || {count:0,amount:0}; return (
+            <Col key={k} xs={12} md={6}><Card size="small"><Statistic title={`${t(`type.${k}`)} (${x.count})`} value={money(x.amount || 0)} /></Card></Col>); })}
         </Row>
       )}
     </div>

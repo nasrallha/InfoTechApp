@@ -342,7 +342,7 @@ export default function PurchaseReturnForm({
     {
       title: t("Item"),
       key: "name",
-      width: 230,
+      width: 175,
       render: (_, l) => (
         <div>
           <div className="pur-line__name">{nameOf(l)}</div>
@@ -356,27 +356,27 @@ export default function PurchaseReturnForm({
     {
       title: t("Unit"),
       key: "unit",
-      width: 90,
+      width: 75,
       render: (_, l) => nameOf(l.unit),
     },
     {
       title: t("Purchased"),
       dataIndex: "qty",
       key: "qty",
-      width: 85,
+      width: 70,
       align: "center",
     },
     {
       title: t("ReturnedBefore"),
       key: "returnedQty",
-      width: 95,
+      width: 80,
       align: "center",
       render: (_, l) => (l.returnedQty > 0 ? l.returnedQty : "—"),
     },
     {
       title: t("Available"),
       key: "available",
-      width: 90,
+      width: 75,
       align: "center",
       render: (_, l) =>
         l.available > 0 ? (
@@ -388,7 +388,7 @@ export default function PurchaseReturnForm({
     {
       title: t("ReturnQty"),
       key: "returnQty",
-      width: 110,
+      width: 90,
       render: (_, l) =>
         l.available > 0 ? (
           <ScanSafeNumber
@@ -417,7 +417,7 @@ export default function PurchaseReturnForm({
           {
             title: tSerial("ReturnedSerials"),
             key: "serials",
-            width: 230,
+            width: 175,
             render: (_, l) =>
               l.stockSerials?.length && l.available > 0 ? (
                 <Select
@@ -441,14 +441,14 @@ export default function PurchaseReturnForm({
     {
       title: t("Price"),
       key: "price",
-      width: 95,
+      width: 80,
       align: "end",
       render: (_, l) => money(l.price),
     },
     {
       title: t("ReturnAmount"),
       key: "amount",
-      width: 110,
+      width: 90,
       align: "end",
       render: (_, l) => {
         const a = amountById.get(l.id);
@@ -513,7 +513,7 @@ export default function PurchaseReturnForm({
                 {
                   title: t("PurchaseNo"),
                   key: "number",
-                  width: 110,
+                  width: 90,
                   render: (_, r) => formatDocNo("purchase", r.number, r.docCode),
                 },
                 {

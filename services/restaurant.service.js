@@ -580,7 +580,7 @@ export async function getRestaurantSettings() {
     },
   });
   return {
-    theme: s?.restaurantTheme ?? { palette: "olive", bgImage: null },
+    theme: { bgImage: s?.restaurantTheme?.bgImage ?? null },
     serviceType: s?.restaurantServiceType ?? "percent",
     // الكاشير: نوع الطلب الافتراضي + الطاولة الافتراضية (طلبات الطاولات)
     defaultOrderType: s?.restaurantDefaultOrderType ?? "takeaway",
@@ -717,13 +717,13 @@ export async function saveRestaurantSettings(v) {
   return getRestaurantSettings();
 }
 
-export async function saveRestaurantTheme({ palette, image, removeImage }) {
+export async function saveRestaurantTheme({ image, removeImage }) {
   await assertModule("restaurant");
   const cur = await prisma.systemSettings.findUnique({ where: { id: 1 }, select: { restaurantTheme: true } });
   let bgImage = cur?.restaurantTheme?.bgImage ?? null;
   if (image) bgImage = await saveImage(image, "restaurant");
   else if (removeImage) bgImage = null;
-  const theme = { palette: ["olive","ember","charcoal","teal","navy"].includes(palette) ? palette : "olive", bgImage };
+  const theme = { bgImage };
   await prisma.systemSettings.upsert({ where: { id: 1 }, create: { id: 1, restaurantTheme: theme }, update: { restaurantTheme: theme } });
   return theme;
 }

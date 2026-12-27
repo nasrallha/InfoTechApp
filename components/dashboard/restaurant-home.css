@@ -4,3 +4,7 @@
 .rest-home__hero p{margin:0;opacity:.92}
 .rest-home__action{height:52px;font-size:16px}
 @media(max-width:767px){.rest-home__hero{padding:12px}.rest-home__hero h1{font-size:19px}.rest-home__action{height:46px;font-size:14px}}
+
+.rest-home{max-width:1280px}.rest-home__hero{padding:12px 14px;margin-bottom:8px}.rest-home__hero h1{font-size:20px}.rest-home__action{height:42px;font-size:14px}
+.rest-home .ant-card .ant-card-body{padding:8px 10px}.rest-home .ant-statistic-content{font-size:20px}
+@media(max-width:1440px){.rest-home__hero{padding:10px 12px}.rest-home__action{height:38px}}

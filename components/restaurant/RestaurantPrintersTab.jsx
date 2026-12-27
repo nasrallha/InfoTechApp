@@ -272,7 +272,7 @@ export default function RestaurantPrintersTab({
 
       {editing && (
         <EntityModal
-          width={860}
+          width={760}
           title={editing.id ? t("EditPrinter") : t("NewPrinter")}
           initialValues={{
             branchId: editing.branchId,

@@ -425,14 +425,14 @@ export default function PurchaseForm({
     {
       title: "#",
       key: "i",
-      width: 45,
+      width: 40,
       align: "center",
       render: (_, __, i) => i + 1,
     },
     {
       title: t("Item"),
       key: "name",
-      width: 230,
+      width: 175,
       render: (_, l) => (
         <div>
           <div className="pur-line__name">
@@ -477,7 +477,7 @@ export default function PurchaseForm({
     {
       title: t("Unit"),
       key: "unit",
-      width: 120,
+      width: 95,
       render: (_, l) => (
         <Select
           size="small"
@@ -494,7 +494,7 @@ export default function PurchaseForm({
     {
       title: t("Qty"),
       key: "qty",
-      width: 100,
+      width: 80,
       render: (_, l) => (
         <ScanSafeNumber
           field="qty"
@@ -514,7 +514,7 @@ export default function PurchaseForm({
     {
       title: taxMode === "inclusive" ? t("PriceIncl") : t("Price"),
       key: "price",
-      width: 115,
+      width: 90,
       render: (_, l) => (
         <ScanSafeNumber
           field="price"
@@ -531,7 +531,7 @@ export default function PurchaseForm({
     {
       title: t("Discount"),
       key: "discount",
-      width: 250,
+      width: 175,
       render: (_, l) => (
         <DiscountInput
           type={l.discountType}
@@ -545,35 +545,35 @@ export default function PurchaseForm({
     {
       title: t("TaxRate"),
       key: "rate",
-      width: 70,
+      width: 55,
       align: "center",
       render: (_, l) => (taxMode === "none" ? "—" : `${l.taxRate}%`),
     },
     {
       title: t("Net"),
       key: "net",
-      width: 100,
+      width: 80,
       align: "end",
       render: (_, l) => money(l.net),
     },
     {
       title: t("Tax"),
       key: "tax",
-      width: 90,
+      width: 75,
       align: "end",
       render: (_, l) => money(l.tax),
     },
     {
       title: t("Total"),
       key: "total",
-      width: 110,
+      width: 90,
       align: "end",
       render: (_, l) => <b>{money(l.total)}</b>,
     },
     {
       title: "",
       key: "del",
-      width: 45,
+      width: 40,
       align: "center",
       render: (_, l) => (
         <Button

@@ -58,7 +58,6 @@ export default function RestaurantSettingsTab({
   const [themeSaving, setThemeSaving] = useState(false);
   const saveTheme = async (v) => {
     const fd = new FormData();
-    fd.set("palette", v.palette || "olive");
     const file = v.bgImage?.[0];
     if (file?.originFileObj) fd.set("image", file.originFileObj);
     fd.set("removeImage", String(Boolean(settings.theme?.bgImage) && !file));
@@ -217,9 +216,8 @@ export default function RestaurantSettingsTab({
 
 
       <Card size="small" title={t("ThemeSettings")} className="mb-4">
-        <Form form={themeForm} layout="vertical" autoComplete="off" initialValues={{ palette: settings.theme?.palette || "olive", bgImage: settings.theme?.bgImage ? [{ uid: "-1", name: "bg", status: "done", url: imageUrl(settings.theme.bgImage) }] : [] }} onFinish={saveTheme} disabled={!can("restaurant.manage")}>
+        <Form form={themeForm} layout="vertical" autoComplete="off" initialValues={{ bgImage: settings.theme?.bgImage ? [{ uid: "-1", name: "bg", status: "done", url: imageUrl(settings.theme.bgImage) }] : [] }} onFinish={saveTheme} disabled={!can("restaurant.manage")}>
           <Row gutter={12}>
-            <Col xs={24} md={12}><Form.Item name="palette" label={t("Palette")}><Select options={["olive","ember","charcoal","teal","navy"].map((v) => ({ value: v, label: t(`palette.${v}`) }))} /></Form.Item></Col>
             <Col xs={24} md={12}><ImageUploadItem name="bgImage" label={t("HomeBackground")} /></Col>
           </Row>
           {hint(t("ThemeHint"))}
