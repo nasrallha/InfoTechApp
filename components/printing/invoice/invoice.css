@@ -536,3 +536,86 @@
 .inv--58 .inv__company-name {
   font-size: 1.2em;
 }
+
+/* ============================================================
+   جنب بعض على قد ما ينفع (كل الأنشطة، نفس القوالب المشتركة):
+   - اسم الشركة/الفرع عربي وإنجليزي في سطر واحد (InlineN في القوالب)
+   - بيانات الرأس القصيرة (ضريبي/سجل/جوال/بريد) تتزاوج في سطر واحد
+     والعنوان الطويل يلف لوحده على عرض الورقة
+   - بيانات الفاتورة في الحراري عمودين: رقم/تاريخ، طلب/نوع، طاولة/تطبيق،
+     عميل/كاشير... والقيم الطويلة (عنوان/سبب) على العرض كله
+   - الإجماليات والمبالغ والـ QR زي ما هي على عرضها (من غير حشر)
+   ============================================================ */
+.inv__company {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 3mm;
+  row-gap: 0.2mm;
+}
+.inv__company > div {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.inv__company-name,
+.inv__legal,
+.inv__branch {
+  flex-basis: 100%;
+}
+.inv--a4 .inv__company {
+  justify-content: flex-start;
+}
+
+.inv--thermal .inv__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 3mm;
+  row-gap: 0.5mm;
+}
+.inv--thermal .inv__meta > div {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.inv--thermal .inv__meta > div > span:first-child {
+  font-size: 0.92em;
+}
+.inv--thermal .inv__meta > div > span:last-child,
+.inv--thermal .inv__meta > div > bdi:last-child {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.inv--thermal .inv__meta > .inv__meta-wide {
+  grid-column: 1 / -1;
+}
+/* 58mm أضيق من إن البيانات تتزاوج من غير ما تتزحم: عمود واحد */
+.inv--58 .inv__meta {
+  grid-template-columns: 1fr;
+}
+.inv--58 .inv__meta > div {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 1.5mm;
+}
+.inv--58 .inv__meta > div > span:last-child,
+.inv--58 .inv__meta > div > bdi:last-child {
+  text-align: end;
+}
+
+/* ذيل الفاتورة: الـ QR في النص بعرضه، والملاحظات عربي/إنجليزي جنب بعض */
+.inv--thermal .inv__footer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 3mm;
+}
+.inv--thermal .inv__qr {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+}
+.inv--thermal .inv__footer .inv__note {
+  flex: 0 1 auto;
+  min-width: 0;
+}

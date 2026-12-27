@@ -132,10 +132,10 @@ export default function PurchaseDocument({ settings, company, purchase }) {
         )}
         <div className="inv__company">
           <div className="inv__company-name">
-            {company ? N(info.arName, info.enName) : ""}
+            {company ? InlineN(info.arName, info.enName) : ""}
           </div>
           {purchase.branch && (
-            <div>{N(purchase.branch.arName, purchase.branch.enName)}</div>
+            <div className="inv__branch">{InlineN(purchase.branch.arName, purchase.branch.enName)}</div>
           )}
           {info.taxNo && (
             <div>
@@ -189,16 +189,16 @@ export default function PurchaseDocument({ settings, company, purchase }) {
           </div>
         )}
         {isNote && purchase.noteReason && (
-          <div>
+          <div className="inv__meta-wide">
             <span>{L("سبب الإشعار", "Reason")}</span>
             <span>
-              {N(purchase.noteReason, purchase.noteReasonEn || purchase.noteReason)}
+              {InlineN(purchase.noteReason, purchase.noteReasonEn || purchase.noteReason)}
             </span>
           </div>
         )}
         <div>
           <span>{L("المورد", "Supplier")}</span>
-          <span>{N(purchase.supplierArName, purchase.supplierEnName)}</span>
+          <span>{InlineN(purchase.supplierArName, purchase.supplierEnName)}</span>
         </div>
         {purchase.supplierTaxNo && (
           <div>

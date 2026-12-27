@@ -195,10 +195,10 @@ export default function InvoiceView({ settings, company, branch, invoice }) {
         <div className="inv__company">
           <div className="inv__company-name">
             {company
-              ? N(company.arName, company.enName)
+              ? InlineN(company.arName, company.enName)
               : L("اسم الشركة", "Company name")}
           </div>
-          {branch && <div>{N(branch.arName, branch.enName)}</div>}
+          {branch && <div className="inv__branch">{InlineN(branch.arName, branch.enName)}</div>}
           {company?.taxNo && (
             <div>
               {L("الرقم الضريبي", "VAT No")}: <bdi>{company.taxNo}</bdi>

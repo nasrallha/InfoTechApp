@@ -217,14 +217,14 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         )}
         <div className="inv__company">
           <div className="inv__company-name">
-            {company ? N(info.arName, info.enName) : ""}
+            {company ? InlineN(info.arName, info.enName) : ""}
           </div>
           {/* الاسم التجاري للفرع فوق ← الاسم الرسمي للشركة صغير */}
           {info.legalName && (
-            <div className="inv__legal">{N(info.legalName, info.legalEnName)}</div>
+            <div className="inv__legal">{InlineN(info.legalName, info.legalEnName)}</div>
           )}
           {doc.branch && (
-            <div className="inv__branch">{N(doc.branch.arName, doc.branch.enName)}</div>
+            <div className="inv__branch">{InlineN(doc.branch.arName, doc.branch.enName)}</div>
           )}
           {info.taxNo && (
             <div>
@@ -300,7 +300,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
               </div>
             )}
             {rest.orderType === "delivery" && rest.address && (
-              <div>
+              <div className="inv__meta-wide">
                 <span>{L("العنوان", "Address")}</span>
                 <span>{rest.address}</span>
               </div>
@@ -331,10 +331,10 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         )}
         {/* الإشعار: السبب */}
         {isNote && doc.noteReason && (
-          <div>
+          <div className="inv__meta-wide">
             <span>{L("سبب الإشعار", "Reason")}</span>
             <span>
-              {N(doc.noteReason, doc.noteReasonEn || doc.noteReason)}
+              {InlineN(doc.noteReason, doc.noteReasonEn || doc.noteReason)}
             </span>
           </div>
         )}
@@ -358,7 +358,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
             {doc.tailor.tailorAr && (
               <div>
                 <span>{L("الخياط", "Tailor")}</span>
-                <span>{N(doc.tailor.tailorAr, doc.tailor.tailorEn || doc.tailor.tailorAr)}</span>
+                <span>{InlineN(doc.tailor.tailorAr, doc.tailor.tailorEn || doc.tailor.tailorAr)}</span>
               </div>
             )}
             <div>
@@ -394,7 +394,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         )}
         {/* عنوان العميل المختصر: الشارع، الحي، المدينة */}
         {customerAddress && (
-          <div>
+          <div className="inv__meta-wide">
             <span>{L("عنوان العميل", "Customer address")}</span>
             <span>{customerAddress}</span>
           </div>
@@ -652,9 +652,10 @@ export default function SaleDocument({ settings, company, doc, kind }) {
 
       {/* المبلغ بالحروف */}
       <div className="inv__words">
-        {lang !== "en" && <div>{amountInWords(doc.totalAmount, "ar", wc)}</div>}
+        {lang !== "en" && <span>{amountInWords(doc.totalAmount, "ar", wc)}</span>}
+        {lang === "both" && <span aria-hidden="true">{" | "}</span>}
         {lang !== "ar" && (
-          <div dir="ltr">{amountInWords(doc.totalAmount, "en", wc)}</div>
+          <span dir="ltr">{amountInWords(doc.totalAmount, "en", wc)}</span>
         )}
       </div>
 
