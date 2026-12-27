@@ -86,6 +86,7 @@ import {
 import PayModal from "./PayModal";
 import ScanPay from "./ScanPay";
 import PosFreeLine from "./PosFreeLine";
+import { cashierMethods } from "@/lib/pos-payments";
 import QuickItemsEditor from "./QuickItemsEditor";
 import { isFreeLine } from "@/lib/free-line";
 import {
@@ -183,7 +184,7 @@ export default function PosScreen({
   shift: initialShift,
   categories = [],
   customers: customersProp = [],
-  methods = [],
+  methods: allMethods = [],
   creditMethod = null,
   perms = {},
   promotions = [],
@@ -225,6 +226,8 @@ export default function PosScreen({
   const saveKey = useSaveKey();
   const nameOf = (x) => (x ? (locale === "ar" ? x.arName : x.enName) : "");
 
+  // الكاشير (كل الأنشطة): التحويل البنكي مش بيظهر خالص، لا أزرار ولا دفع متعدد
+  const methods = cashierMethods(allMethods);
   const [shift, setShift] = useState(initialShift);
   const [closingShift, setClosingShift] = useState(false);
   // الخروج من الدرج المنضم له ← نافذة الدرج تظهر تاني
