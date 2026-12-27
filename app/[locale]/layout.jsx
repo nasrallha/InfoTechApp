@@ -82,17 +82,6 @@ export default async function RootLayout({ children, params }) {
   setRequestLocale(locale);
 
   const messages = await getMessages();
-  let restaurantTheme = null; let palette = null;
-  try {
-    const { enabledModules } = await import("@/lib/modules");
-    const modules = await enabledModules();
-    if (isRestaurantOnly(modules)) {
-      const { prisma } = await import("@/lib/prisma");
-      const s = await prisma.systemSettings.findUnique({ where: { id: 1 }, select: { restaurantTheme: true } });
-      restaurantTheme = s?.restaurantTheme ?? { palette: "olive" };
-      palette = restaurantPalette(restaurantTheme);
-    }
-  } catch {}
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -104,24 +93,57 @@ export default async function RootLayout({ children, params }) {
     >
       <head>
         {/* ألوان البرنامج كمتغيرات CSS (--c-primary ...) من lib/theme.js */}
-        <style dangerouslySetInnerHTML={{ __html: themeCssVars + (restaurantTheme ? restaurantThemeCssVars(restaurantTheme) : "") }} />
+        <style dangerouslySetInnerHTML={{ __html: themeCssVars }} />
       </head>
       <body className="min-h-screen" suppressHydrationWarning>
         {/* إخفاء تحذير antd غير الضار عند التنقل بين الصفحات (وضع التطوير فقط) */}
         <SilenceDevWarnings />
         <NextIntlClientProvider messages={messages}>
           <Suspense fallback={null}>
-            <AntdRegistry>
-              {/* الاتجاه واللغة والألوان والأحجام لكل مكونات antd */}
-              <AntdProvider locale={locale} palette={palette}>
-                {children}
-                {/* شاشة "مفيش إنترنت / مشكلة في السيرفر" */}
-                <ConnectionStatus />
-              </AntdProvider>
-            </AntdRegistry>
+            <ThemedShell locale={locale}>{children}</ThemedShell>
           </Suspense>
         </NextIntlClientProvider>
       </body>
     </html>
+  );
+}
+
+// ألوان نشاط المطعم: قراءة الوحدات/الإعدادات تحتاج cookies وقاعدة البيانات،
+// لذلك داخل Suspense فقط — قراءتها في RootLayout نفسه تكسر prerender كل الصفحات
+// (cacheComponents: dynamic access outside <Suspense>).
+async function ThemedShell({ locale, children }) {
+  let restaurantTheme = null;
+  let palette = null;
+  try {
+    const { enabledModules } = await import("@/lib/modules");
+    const modules = await enabledModules();
+    if (isRestaurantOnly(modules)) {
+      const { prisma } = await import("@/lib/prisma");
+      const s = await prisma.systemSettings.findUnique({
+        where: { id: 1 },
+        select: { restaurantTheme: true },
+      });
+      restaurantTheme = s?.restaurantTheme ?? { palette: "olive" };
+      palette = restaurantPalette(restaurantTheme);
+    }
+  } catch {}
+  return (
+    <>
+      {restaurantTheme ? (
+        <style
+          dangerouslySetInnerHTML={{
+            __html: restaurantThemeCssVars(restaurantTheme),
+          }}
+        />
+      ) : null}
+      <AntdRegistry>
+        {/* الاتجاه واللغة والألوان والأحجام لكل مكونات antd */}
+        <AntdProvider locale={locale} palette={palette}>
+          {children}
+          {/* شاشة "مفيش إنترنت / مشكلة في السيرفر" */}
+          <ConnectionStatus />
+        </AntdProvider>
+      </AntdRegistry>
+    </>
   );
 }
