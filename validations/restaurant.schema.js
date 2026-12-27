@@ -108,6 +108,8 @@ export const saveMenuItemSchema = z.object({
     )
     .max(1000)
     .default([]),
+  branchAvailability: z.array(z.object({ branchId: idField, isAvailable: z.boolean() })).max(200).default([]),
+  branchPrices: z.array(z.object({ branchId: idField, sizeId: z.number().int().min(0), price: moneyField })).max(2000).default([]),
 });
 
 // ---------- السائقين ----------
@@ -186,6 +188,7 @@ export const posLine = z.object({
 // بيانات الطلب: النوع والطاولة والتطبيق والسائق والعميل والرسوم
 const orderFields = {
   orderId: idField.nullish(),
+  version: z.number().int().min(0).nullish(),
   // local محلي من غير طاولة | dinein طاولات | takeaway | delivery | app
   orderType: z.enum(["local", "dinein", "takeaway", "delivery", "app"]),
   tableNo: optionalText(20),
@@ -209,6 +212,7 @@ const orderFields = {
 
 // حفظ الطاولة المفتوحة (من غير فاتورة)
 export const saveOpenOrderSchema = z.object(orderFields);
+export const cancelRestaurantOrderSchema = z.object({ id: idField, reason: z.string().trim().min(3, "RequiredField").max(500) });
 
 const checkoutPayment = z.object({
   paymentMethodId: idField,
@@ -229,6 +233,7 @@ export const restaurantCheckoutSchema = z
     discountValue: z.number().min(0).max(1_000_000_000).default(0),
     // الكوبون والكاش باك وكروت الهدايا (نفس حقول فاتورة البيع)
     ...rewardFields,
+    editingSaleId: idField.nullish(),
     requestId: z.uuid().nullish(),
   })
   .refine((d) => d.discountType !== "percent" || d.discountValue <= 100, {

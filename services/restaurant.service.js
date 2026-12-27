@@ -50,7 +50,7 @@ const saveError = (missing, exists) => (e) =>
 // ------------------------------------------------------------
 export async function getRestaurantCatalog() {
   await assertModule("restaurant");
-  const [sizes, groups, channels, drivers, items, settings, categories] =
+  const [sizes, groups, channels, drivers, items, settings, categories, branches] =
     await Promise.all([
       prisma.restaurantSize.findMany({
         orderBy,
@@ -126,6 +126,8 @@ export async function getRestaurantCatalog() {
           channelPrices: {
             select: { channelId: true, sizeId: true, price: true },
           },
+          branchAvailability: { select: { branchId: true, isAvailable: true } },
+          branchPrices: { select: { branchId: true, sizeId: true, price: true } },
         },
       }),
       getRestaurantSettings(),
@@ -134,6 +136,7 @@ export async function getRestaurantCatalog() {
         orderBy: { arName: "asc" },
         select: nameSel,
       }),
+      prisma.branch.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: nameSel }),
     ]);
   return {
     sizes,
@@ -164,9 +167,12 @@ export async function getRestaurantCatalog() {
         sizeId: p.sizeId,
         price: n(p.price),
       })),
+      branchAvailability: i.branchAvailability,
+      branchPrices: i.branchPrices.map((p) => ({ ...p, price: n(p.price) })),
     })),
     settings,
     categories,
+    branches,
     // الصنف الجديد: السعر شامل الضريبة ولا لأ (الافتراضي من إعدادات البرنامج)
     priceIncludesTaxDefault: Boolean(
       (
@@ -369,7 +375,7 @@ async function validateMenuParts({ sizes, groupIds, channelPrices }) {
 
 async function writeMenuParts(
   productId,
-  { sortOrder, isTobacco, askPieces, sizes },
+  { sortOrder, isTobacco, askPieces, sizes, branchAvailability = [], branchPrices = [] },
   { uniqGroups, prices },
 ) {
   await runTx(async (tx) => {
@@ -397,6 +403,11 @@ async function writeMenuParts(
       await tx.restaurantChannelPrice.createMany({
         data: prices.map((p) => ({ productId, ...p })),
       });
+    await tx.restaurantItemBranch.deleteMany({ where: { productId } });
+    const avail = branchAvailability.filter((x) => !x.isAvailable);
+    if (avail.length) await tx.restaurantItemBranch.createMany({ data: avail.map((x) => ({ productId, ...x })) });
+    await tx.restaurantBranchPrice.deleteMany({ where: { productId } });
+    if (branchPrices.length) await tx.restaurantBranchPrice.createMany({ data: branchPrices.map((x) => ({ productId, ...x })) });
   });
   return { productId };
 }
@@ -565,9 +576,11 @@ export async function getRestaurantSettings() {
       restaurantServiceProductId: true,
       restaurantDeliveryProductId: true,
       restaurantTobaccoProductId: true,
+      restaurantTheme: true,
     },
   });
   return {
+    theme: s?.restaurantTheme ?? { palette: "olive", bgImage: null },
     serviceType: s?.restaurantServiceType ?? "percent",
     // الكاشير: نوع الطلب الافتراضي + الطاولة الافتراضية (طلبات الطاولات)
     defaultOrderType: s?.restaurantDefaultOrderType ?? "takeaway",
@@ -702,4 +715,15 @@ export async function saveRestaurantSettings(v) {
     update: data,
   });
   return getRestaurantSettings();
+}
+
+export async function saveRestaurantTheme({ palette, image, removeImage }) {
+  await assertModule("restaurant");
+  const cur = await prisma.systemSettings.findUnique({ where: { id: 1 }, select: { restaurantTheme: true } });
+  let bgImage = cur?.restaurantTheme?.bgImage ?? null;
+  if (image) bgImage = await saveImage(image, "restaurant");
+  else if (removeImage) bgImage = null;
+  const theme = { palette: ["olive","ember","charcoal","teal","navy"].includes(palette) ? palette : "olive", bgImage };
+  await prisma.systemSettings.upsert({ where: { id: 1 }, create: { id: 1, restaurantTheme: theme }, update: { restaurantTheme: theme } });
+  return theme;
 }

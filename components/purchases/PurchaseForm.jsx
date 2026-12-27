@@ -61,7 +61,8 @@ import "./purchases.css";
 import ScanSafeNumber from "@/components/common/ScanSafeNumber";
 import LineSerials from "@/components/serials/LineSerials";
 import LineBatches, { batchesComplete } from "@/components/batches/LineBatches";
-import { useModuleSettings } from "@/components/auth/AuthProvider";
+import { useCurrentUser, useModuleSettings } from "@/components/auth/AuthProvider";
+import { isRestaurantOnly } from "@/lib/restaurant-mode";
 import PurchaseSizeGrid from "./PurchaseSizeGrid";
 
 let lineSeq = 0;
@@ -136,6 +137,7 @@ export default function PurchaseForm({
   const [form] = Form.useForm();
   // تكرار نفس الصنف في سطور (كل سطر بوصفه) - من الإعدادات العامة
   const { allowDuplicateLines = false } = useModuleSettings();
+  const restaurantOnly = isRestaurantOnly(useCurrentUser()?.modules);
   // الإضافة السريعة: الجديد بيظهر في القائمة على طول (قبل ما الصفحة تتحدث)
   const [addedParties, setAddedParties] = useState([]);
   const suppliers = useMemo(() => {
@@ -741,7 +743,7 @@ export default function PurchaseForm({
               </Form.Item>
             </Col>
             {/* المستودع: يظهر لمن يملك صلاحية اختياره (وإلا مستودع الفرع تلقائياً) */}
-            {canChooseWarehouse && warehouses.length > 1 && (
+            {!restaurantOnly && canChooseWarehouse && warehouses.length > 1 && (
               <Col xs={24} md={8}>
                 <Form.Item
                   name="warehouseId"
@@ -792,19 +794,19 @@ export default function PurchaseForm({
       <Card size="small" className="mb-3 pur-doc__items">
         {/* إضافة صنف: بالكتابة أو الماسح، أو من نافذة تصفح الأصناف */}
         <div className="pur-add-bar">
-          <div className="pur-add-bar__search">
+          {!restaurantOnly && <div className="pur-add-bar__search">
             <ProductPicker onAdd={addProduct} />
-          </div>
+          </div>}
           {/* البند الحر: وصف يتكتب في السطر (مش صنف متسجل، من غير مخزون) */}
           <FreeLineButton side="purchase" onAdd={addFreeLine} />
-          <ProductBrowser
+          {!restaurantOnly && <ProductBrowser
             categories={categories}
             onAdd={addProduct}
             defaultPrice={(unit, product) =>
               defaultPrice(unit, product.taxRate)
             }
             priceIncl={taxMode === "inclusive"}
-          />
+          />}
           {sizeGrid && (
             <PurchaseSizeGrid
               modelId={sizeGrid}

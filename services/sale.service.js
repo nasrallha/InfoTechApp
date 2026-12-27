@@ -4,7 +4,7 @@ import { docNumberWhere, nextBranchNumber } from "./sequence.service";
 import { assertDocYear } from "./fiscal-year.service";
 import { isFreeLine } from "@/lib/free-line";
 import { partyInBranch } from "@/lib/party-scope";
-import { linkRestaurantSale } from "./restaurant-link.service";
+import { cancelRestaurantOrderForSale, linkRestaurantSale, syncRestaurantOrderForSale } from "./restaurant-link.service";
 import { assertPlanLimit } from "@/lib/plan-limits";
 import { prisma } from "@/lib/prisma";
 import { runTx } from "@/lib/transaction";
@@ -1062,6 +1062,7 @@ export async function updateSale({ id, ...data }, user) {
       user,
     });
     await reverseMovements(tx, "sale", id, { allowNegative: true });
+    await syncRestaurantOrderForSale(tx, id);
     await applyMovements(
       tx,
       saleMovements({
@@ -1107,6 +1108,7 @@ export async function deleteSale(id, user) {
       where: { saleId: id },
       data: { status: "open", saleId: null },
     });
+    await cancelRestaurantOrderForSale(tx, id);
     await tx.sale.delete({ where: { id } });
     return { deleted: 1 };
   }, TX_OPTIONS);
@@ -1444,6 +1446,7 @@ async function createSaleReturnNow(data, user) {
       }),
       { allowNegative: true },
     );
+    await syncRestaurantOrderForSale(tx, original.id);
     return created;
   }, TX_OPTIONS);
 }
@@ -1487,6 +1490,7 @@ export async function deleteSaleReturn(id, user) {
     }
     await reverseMovements(tx, "sale", id, { allowNegative });
     await tx.sale.delete({ where: { id } });
+    if (ret.returnOfId) await syncRestaurantOrderForSale(tx, ret.returnOfId);
     return { deleted: 1, saleId: ret.returnOfId };
   }, TX_OPTIONS);
 }

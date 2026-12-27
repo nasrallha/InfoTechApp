@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Empty, Input, Modal, Space, Spin } from "antd";
-import { EditOutlined, EyeOutlined, PrinterOutlined } from "@ant-design/icons";
+import { message, modal } from "@/components/common/feedback";
+import { deleteRestaurantSaleAction } from "@/actions/restaurant-pos.actions";
+import { DeleteOutlined, EditOutlined, EyeOutlined, PrinterOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTime } from "@/lib/dates";
 import { saleDocNo } from "@/lib/doc-number";
@@ -31,12 +33,14 @@ export default function PosSalesModal({
   // المطعم: إعادة طباعة الفاتورة على طابعة الكاشير عن طريق الوسيط (الفاتورة بس، من غير تحضير)
   // (doc, fallback) ← true لو راحت للوسيط
   onAgentPrint,
+  onEditRestaurant,
 }) {
   const t = useTranslations("Pos");
   // التعديل: بصلاحية تعديل فواتير البيع، في تاب جديد (السلة متضيعش)
   // وشروطه في شاشة التعديل نفسها (الزكاة / الوردية / المرتجع / السداد)
   const can = useCan();
   const canEdit = can("sales.update");
+  const canDelete = can("sales.delete");
   const tS = useTranslations("Sales");
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
@@ -174,15 +178,26 @@ export default function PosSalesModal({
                         >
                           {t("Reprint")}
                         </Button>
-                        {canEdit && (
-                          <Link
-                            href={`/invoices/sales/${r.id}/edit`}
-                            target="_blank"
-                          >
-                            <Button size="small" icon={<EditOutlined />}>
-                              {t("EditSale")}
-                            </Button>
+                        {canEdit && (onEditRestaurant ? (
+                          <Button size="small" icon={<EditOutlined />} onClick={async () => { const ok = await onEditRestaurant(r.id); if (ok !== false) onClose(); }}>
+                            {t("EditSale")}
+                          </Button>
+                        ) : (
+                          <Link href={`/invoices/sales/${r.id}/edit`} target="_blank">
+                            <Button size="small" icon={<EditOutlined />}>{t("EditSale")}</Button>
                           </Link>
+                        ))}
+                        {canDelete && onEditRestaurant && (
+                          <Button size="small" danger icon={<DeleteOutlined />} onClick={() => {
+                            let reason = "";
+                            modal.confirm({ title: t("DeleteSale"), content: <Input.TextArea placeholder={t("DeleteReason")} onChange={(e) => { reason = e.target.value; }} />, okButtonProps: { danger: true }, onOk: async () => {
+                              if (reason.trim().length < 3) return message.warning(t("DeleteReasonRequired"));
+                              const res = await deleteRestaurantSaleAction({ id: r.id, reason: reason.trim() });
+                              if (!res.success) return showActionError(res, tAlerts, locale);
+                              message.success(t("SaleDeleted"));
+                              setSearch(""); setQ("");
+                            } });
+                          }}>{t("DeleteSale")}</Button>
                         )}
                       </Space>
                     </div>

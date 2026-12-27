@@ -21,7 +21,9 @@ import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { useCan } from "@/components/auth/AuthProvider";
-import { saveRestaurantSettingsAction } from "@/actions/restaurant.actions";
+import { saveRestaurantSettingsAction, saveRestaurantThemeAction } from "@/actions/restaurant.actions";
+import ImageUploadItem from "@/components/common/ImageUploadItem";
+import { imageUrl } from "@/lib/image";
 import { C } from "@/lib/theme";
 import RestaurantOnlineCard from "./RestaurantOnlineCard";
 
@@ -52,6 +54,20 @@ export default function RestaurantSettingsTab({
   const [posForm] = Form.useForm();
   const [saving, setSaving] = useState(false);
   const [posSaving, setPosSaving] = useState(false);
+  const [themeForm] = Form.useForm();
+  const [themeSaving, setThemeSaving] = useState(false);
+  const saveTheme = async (v) => {
+    const fd = new FormData();
+    fd.set("palette", v.palette || "olive");
+    const file = v.bgImage?.[0];
+    if (file?.originFileObj) fd.set("image", file.originFileObj);
+    fd.set("removeImage", String(Boolean(settings.theme?.bgImage) && !file));
+    setThemeSaving(true);
+    const res = await saveRestaurantThemeAction(fd);
+    setThemeSaving(false);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    message.success(t("Saved"));
+  };
 
   // الإعدادات بتتحفظ مع بعض (الرسوم + الكاشير)، كل كارت بزرار الحفظ بتاعه
   const save = async (which) => {
@@ -199,6 +215,17 @@ export default function RestaurantSettingsTab({
         </Form>
       </Card>
 
+
+      <Card size="small" title={t("ThemeSettings")} className="mb-4">
+        <Form form={themeForm} layout="vertical" autoComplete="off" initialValues={{ palette: settings.theme?.palette || "olive", bgImage: settings.theme?.bgImage ? [{ uid: "-1", name: "bg", status: "done", url: imageUrl(settings.theme.bgImage) }] : [] }} onFinish={saveTheme} disabled={!can("restaurant.manage")}>
+          <Row gutter={12}>
+            <Col xs={24} md={12}><Form.Item name="palette" label={t("Palette")}><Select options={["olive","ember","charcoal","teal","navy"].map((v) => ({ value: v, label: t(`palette.${v}`) }))} /></Form.Item></Col>
+            <Col xs={24} md={12}><ImageUploadItem name="bgImage" label={t("HomeBackground")} /></Col>
+          </Row>
+          {hint(t("ThemeHint"))}
+          <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={themeSaving}>{t("Save")}</Button>
+        </Form>
+      </Card>
       {online && <RestaurantOnlineCard settings={online} code={orderCode} />}
 
       <Card size="small" title={t("AppsTitle")} className="mb-4">

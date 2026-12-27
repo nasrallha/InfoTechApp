@@ -49,7 +49,9 @@ export default function proxy(request) {
     }
   }
 
-  return i18nHandler(request)(request);
+  const res = i18nHandler(request)(request);
+  res.headers.set("x-pathname", pathname);
+  return res;
 }
 
 export const config = {

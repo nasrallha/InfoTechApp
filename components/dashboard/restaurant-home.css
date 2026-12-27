@@ -1,0 +1,6 @@
+.rest-home{max-width:1180px;margin:0 auto}
+.rest-home__hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px;border-radius:14px;margin-bottom:12px;color:#fff;background:linear-gradient(120deg,var(--c-ink),var(--c-primary));background-size:cover;background-position:center}
+.rest-home__hero h1{font-size:24px;margin:0 0 4px}
+.rest-home__hero p{margin:0;opacity:.92}
+.rest-home__action{height:52px;font-size:16px}
+@media(max-width:767px){.rest-home__hero{padding:12px}.rest-home__hero h1{font-size:19px}.rest-home__action{height:46px;font-size:14px}}

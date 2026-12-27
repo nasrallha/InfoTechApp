@@ -153,6 +153,7 @@ function OrderFlow({ code, info, nm }) {
   }, [mode, pickupAt, partySize, branchId, code]);
 
   // سعر الوحدة بالضريبة: الحجم (أو الصنف) + الإضافات بنسبة ضريبة الصنف
+  const branchPrice = (item, sizeId, fallback) => item.branchPrices?.find((x) => x.branchId === branchId && x.sizeId === (sizeId || 0))?.price ?? fallback;
   const unitPrice = (item, sizeId, modIds) => {
     const size = sizeId ? item.sizes.find((s) => s.sizeId === sizeId) : null;
     const mods = modIds.reduce((s, id) => {
@@ -162,7 +163,7 @@ function OrderFlow({ code, info, nm }) {
       }
       return s;
     }, 0);
-    return r2((size ? size.price : item.price) + mods);
+    return r2(branchPrice(item, sizeId, size ? size.price : item.price) + mods);
   };
   const lineLabel = (l) => {
     const item = itemById.get(l.productId);
@@ -490,7 +491,7 @@ function OrderFlow({ code, info, nm }) {
     );
 
   // ---------- المنيو ----------
-  const shown = items.filter((i) => cat === "all" || i.categoryId === cat);
+  const shown = items.filter((i) => (cat === "all" || i.categoryId === cat) && i.branchAvailability?.find((x) => x.branchId === branchId)?.isAvailable !== false);
   return (
     <>
       {!slots.length && (
@@ -535,8 +536,8 @@ function OrderFlow({ code, info, nm }) {
               <div className="pob-item__name">{nm(i)}</div>
               <div className="pob-item__price">
                 {i.sizes.length
-                  ? `${t("From")} ${fmt(Math.min(...i.sizes.map((s) => s.price)))}`
-                  : fmt(i.price)}
+                  ? `${t("From")} ${fmt(Math.min(...i.sizes.map((s) => branchPrice(i, s.sizeId, s.price))))}`
+                  : fmt(branchPrice(i, 0, i.price))}
               </div>
               <span className="pob-item__add">
                 <PlusOutlined />

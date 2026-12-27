@@ -1067,7 +1067,7 @@ export default function PosScreen({
   );
   // إضافة صنف جديد بسرعة (صنف مش موجود): شاشة الإضافة في تاب جديد والسلة فاضلة زي ما هي
   // بعد الحفظ: ارجع للكاشير وامسح الصنف (البحث بيجيب الجديد على طول)
-  const addProductButton = can("products.create") && (
+  const addProductButton = !rp.on && can("products.create") && (
     <Button
       icon={<AppstoreAddOutlined />}
       onClick={() => window.open(`/${locale}/products/addproduct`, "_blank")}
@@ -1818,6 +1818,7 @@ export default function PosScreen({
           }}
           company={company}
           printSettings={printSettings}
+          onEditRestaurant={rp.on ? rp.loadPreviousSale : undefined}
           onAgentPrint={
             rp.on
               ? (doc, fallback) =>

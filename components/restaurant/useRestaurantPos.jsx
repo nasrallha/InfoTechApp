@@ -31,6 +31,7 @@ import {
   PrinterOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
+import { useCan } from "@/components/auth/AuthProvider";
 import SearchBox from "@/components/common/SearchBox";
 import { message, modal } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
@@ -40,6 +41,7 @@ import ScanSafeNumber from "@/components/common/ScanSafeNumber";
 import { lineFromProduct } from "@/components/sales/SaleForm";
 import {
   cancelOpenOrderAction,
+  restaurantSaleForEditAction,
   restaurantOrdersAction,
   saveOpenOrderAction,
 } from "@/actions/restaurant-pos.actions";
@@ -148,6 +150,10 @@ export function useRestaurantPos({
     return { ...EMPTY_ORDER, orderType: type, ...(type === "dinein" ? defaultTable() : {}) };
   };
   const [order, setOrder] = useState(freshOrder);
+  const [editingSaleId, setEditingSaleId] = useState(null);
+  const can = useCan();
+  const canFees = can("restaurant.fees");
+  const canCancel = can("restaurant.cancelOrder");
   const [servicePercent, setServicePercent] = useState(
     restaurant?.settings.servicePercent ?? 0,
   );
@@ -420,7 +426,9 @@ export function useRestaurantPos({
   const orderPayload = () => {
     const cust = customers.find((c) => c.id === customerId);
     return {
-      orderId: order.orderId,
+      editingSaleId,
+      orderId: editingSaleId ? null : order.orderId,
+      version: order.version ?? null,
       orderType: order.orderType,
       tableNo: order.tableNo || null,
       tableId: order.tableId ?? null,
@@ -673,6 +681,7 @@ export function useRestaurantPos({
   };
 
   const reset = () => {
+    setEditingSaleId(null);
     // بعد كل طلب: يرجع للنوع الافتراضي (والطاولة الافتراضية)
     setOrder(freshOrder());
     setPlanPick(null);
@@ -697,6 +706,7 @@ export function useRestaurantPos({
     setItems(lines);
     setCustomerId(o.customerId ?? null);
     setOrder({
+      version: o.version ?? null,
       orderId: o.id,
       dailyNo: o.dailyNo,
       orderType: o.orderType,
@@ -715,6 +725,35 @@ export function useRestaurantPos({
     setSent(lines.map((l) => [sig(l.rest), l.qty]));
     setOrdersOpen(false);
     message.success(t("OrderLoaded", { n: o.dailyNo }));
+  };
+
+  const loadPreviousSale = async (saleId) => {
+    if (items.some(isRestaurantLine)) return message.warning(t("FinishCurrentFirst"));
+    const res = await restaurantSaleForEditAction(saleId);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    const { sale, order: o } = res.data;
+    const ch = o?.orderType === "app" ? (channelById.get(o.channelId) ?? null) : null;
+    let restLines = o?.lines?.length ? o.lines : null;
+    if (!restLines) {
+      restLines = sale.items.filter((i) => !feeIds.has(i.productId) && itemById.has(i.productId)).map((i) => {
+        const note = i.note || "";
+        const size = [...sizeById.values()].find((x) => note.includes(x.arName) || note.includes(x.enName));
+        const modifierIds = [];
+        for (const g of groupById.values()) for (const m of g.modifiers) if (note.includes(m.arName) || note.includes(m.enName)) modifierIds.push(m.id);
+        return { productId: i.productId, sizeId: size?.id || itemById.get(i.productId)?.sizes[0]?.sizeId || 0, modifierIds, qty: i.qty, notes: "", price: i.price, discountType: i.discountType, discountValue: i.discountValue };
+      });
+    }
+    const lines = restLines.map((r) => buildLine(r, ch, null, r.fromPlan)).filter(Boolean).map((l, i) => ({ ...l, discountType: restLines[i]?.discountType ?? "amount", discountValue: restLines[i]?.discountValue ?? 0 }));
+    if (!lines.length) return message.warning(t("EmptyOrder"));
+    setItems(lines);
+    setCustomerId(sale.customerId ?? o?.customerId ?? null);
+    setEditingSaleId(saleId);
+    setOrder({ orderId: null, dailyNo: o?.dailyNo ?? null, orderType: o?.orderType ?? "takeaway", tableNo: o?.tableNo ?? "", tableId: o?.tableId ?? null, partySize: o?.partySize ?? null, channelId: o?.channelId ?? null, channelOrderNo: o?.channelOrderNo ?? "", driverId: o?.driverId ?? null, customerName: o?.customerName ?? "", phone: o?.phone ?? "", address: o?.address ?? "" });
+    setServicePercent(o?.servicePercent ?? restaurant.settings.servicePercent ?? 0);
+    setDeliveryFee(o?.deliveryFee ?? restaurant.settings.deliveryFee ?? 0);
+    setSent(lines.map((l) => [sig(l.rest), l.qty]));
+    message.success(t("EditingInvoice"));
+    return true;
   };
 
   // ---------- رأس السلة: نوع الطلب وبياناته ----------
@@ -760,9 +799,9 @@ export function useRestaurantPos({
           </button>
         ))}
       </div>
-      {order.orderId && (
+      {(order.orderId || editingSaleId) && (
         <Tag color="purple" className="mt-2">
-          {t("EditingOrder", { n: order.dailyNo })}
+          {editingSaleId ? t("EditingInvoice") : t("EditingOrder", { n: order.dailyNo })}
         </Tag>
       )}
       <div className="rpos-fields">
@@ -779,6 +818,7 @@ export function useRestaurantPos({
                 set({ tableId: id, tableNo: tb?.name ?? "" });
               }}
               options={restaurant.tables.map((tb) => ({
+                disabled: Boolean(tb.busyNo && tb.busyNo !== order.dailyNo),
                 value: tb.id,
                 label:
                   tb.busyNo && tb.busyNo !== order.dailyNo
@@ -857,6 +897,7 @@ export function useRestaurantPos({
           </Space.Compact>
           {serviceShown && (
             <InputNumber
+              disabled={!canFees}
               className="rpos-service"
               min={0}
               max={restaurant.settings.serviceType === "percent" ? 100 : undefined}
@@ -905,6 +946,7 @@ export function useRestaurantPos({
               }))}
             />
             <InputNumber
+              disabled={!canFees}
               min={0}
               prefix={t("DeliveryFee")}
               value={deliveryFee}
@@ -1180,6 +1222,7 @@ export function useRestaurantPos({
       )}
       {ordersOpen && (
         <OrdersModal
+          canCancel={canCancel}
           channelById={channelById}
           onLoad={loadOrder}
           describeLines={describeLines}
@@ -1240,6 +1283,8 @@ export function useRestaurantPos({
     openOrders: () => setOrdersOpen(true),
     printReceipt,
     pending,
+    loadPreviousSale,
+    editingSaleId,
   };
 }
 
@@ -1409,6 +1454,7 @@ function ItemPickModal({ item, line, groupById, sizeById, channel, onClose, onSa
 // طلبات اليوم: المفتوحة (الطاولات) للتحميل والإلغاء + البحث برقم الطلب / الطاولة
 // ============================================================
 function OrdersModal({
+  canCancel,
   channelById,
   onLoad,
   describeLines,
@@ -1473,17 +1519,21 @@ function OrdersModal({
     onPrintTicket(o, describeLines(o.lines));
     load();
   };
-  const reject = (o) =>
+  const reject = (o) => {
+    let reason = "";
     modal.confirm({
       title: t("ConfirmReject", { n: o.dailyNo }),
+      content: <Input.TextArea placeholder={t("CancelReason")} onChange={(e) => { reason = e.target.value; }} />,
       okButtonProps: { danger: true },
       onOk: async () => {
-        const res = await rejectOnlineOrderAction(o.id);
+        if (reason.trim().length < 3) return message.warning(t("CancelReasonRequired"));
+        const res = await rejectOnlineOrderAction({ id: o.id, reason: reason.trim() });
         if (!res.success) return showActionError(res, tAlerts, locale);
         message.success(t("OrderRejected"));
         load();
       },
     });
+  };
   // أول ما النافذة تتفتح
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -1491,17 +1541,21 @@ function OrdersModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const cancel = (o) =>
+  const cancel = (o) => {
+    let reason = "";
     modal.confirm({
       title: t("ConfirmCancelOrder", { n: o.dailyNo }),
+      content: <Input.TextArea placeholder={t("CancelReason")} onChange={(e) => { reason = e.target.value; }} />,
       okButtonProps: { danger: true },
       onOk: async () => {
-        const res = await cancelOpenOrderAction(o.id);
+        if (reason.trim().length < 3) return message.warning(t("CancelReasonRequired"));
+        const res = await cancelOpenOrderAction({ id: o.id, reason: reason.trim() });
         if (!res.success) return showActionError(res, tAlerts, locale);
         message.success(t("OrderCancelled"));
         load();
       },
     });
+  };
 
   const statusTag = (s) =>
     s === "pending" ? (
@@ -1510,6 +1564,10 @@ function OrdersModal({
       <Tag color="orange">{t("status.open")}</Tag>
     ) : s === "paid" ? (
       <Tag color="green">{t("status.paid")}</Tag>
+    ) : s === "partial" ? (
+      <Tag color="gold">{t("status.partial")}</Tag>
+    ) : s === "returned" ? (
+      <Tag color="volcano">{t("status.returned")}</Tag>
     ) : (
       <Tag>{t("status.cancelled")}</Tag>
     );
@@ -1648,7 +1706,7 @@ function OrdersModal({
                     >
                       {t("Accept")}
                     </Button>
-                    <Button size="small" danger onClick={() => reject(o)}>
+                    <Button size="small" danger disabled={!canCancel} onClick={() => reject(o)}>
                       {t("Reject")}
                     </Button>
                   </>
@@ -1685,7 +1743,7 @@ function OrdersModal({
                   </Button>
                 )}
                 {o.status === "open" && (
-                  <Button size="small" danger onClick={() => cancel(o)}>
+                  <Button size="small" danger disabled={!canCancel} onClick={() => cancel(o)}>
                     {t("Cancel")}
                   </Button>
                 )}

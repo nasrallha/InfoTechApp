@@ -20,6 +20,7 @@ import SilenceDevWarnings from "@/components/common/SilenceDevWarnings";
 import AntdProvider from "@/components/common/AntdProvider";
 import ConnectionStatus from "@/components/common/ConnectionStatus";
 import { themeCssVars } from "@/lib/theme";
+import { isRestaurantOnly, restaurantPalette, restaurantThemeCssVars } from "@/lib/restaurant-mode";
 import "../globals.css";
 
 // عنوان التبويب في المتصفح = اسم الشركة نفسها (المطعم / المحل) من أول ما الصفحة تفتح
@@ -81,6 +82,17 @@ export default async function RootLayout({ children, params }) {
   setRequestLocale(locale);
 
   const messages = await getMessages();
+  let restaurantTheme = null; let palette = null;
+  try {
+    const { enabledModules } = await import("@/lib/modules");
+    const modules = await enabledModules();
+    if (isRestaurantOnly(modules)) {
+      const { prisma } = await import("@/lib/prisma");
+      const s = await prisma.systemSettings.findUnique({ where: { id: 1 }, select: { restaurantTheme: true } });
+      restaurantTheme = s?.restaurantTheme ?? { palette: "olive" };
+      palette = restaurantPalette(restaurantTheme);
+    }
+  } catch {}
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -92,7 +104,7 @@ export default async function RootLayout({ children, params }) {
     >
       <head>
         {/* ألوان البرنامج كمتغيرات CSS (--c-primary ...) من lib/theme.js */}
-        <style dangerouslySetInnerHTML={{ __html: themeCssVars }} />
+        <style dangerouslySetInnerHTML={{ __html: themeCssVars + (restaurantTheme ? restaurantThemeCssVars(restaurantTheme) : "") }} />
       </head>
       <body className="min-h-screen" suppressHydrationWarning>
         {/* إخفاء تحذير antd غير الضار عند التنقل بين الصفحات (وضع التطوير فقط) */}
@@ -101,7 +113,7 @@ export default async function RootLayout({ children, params }) {
           <Suspense fallback={null}>
             <AntdRegistry>
               {/* الاتجاه واللغة والألوان والأحجام لكل مكونات antd */}
-              <AntdProvider locale={locale}>
+              <AntdProvider locale={locale} palette={palette}>
                 {children}
                 {/* شاشة "مفيش إنترنت / مشكلة في السيرفر" */}
                 <ConnectionStatus />

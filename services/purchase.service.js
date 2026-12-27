@@ -3,6 +3,8 @@ import { ownDocs } from "@/lib/doc-scope";
 import { docNumberWhere, nextBranchNumber } from "./sequence.service";
 import { assertDocYear } from "./fiscal-year.service";
 import { isFreeLine } from "@/lib/free-line";
+import { isRestaurantOnly } from "@/lib/restaurant-mode";
+import { enabledModules } from "@/lib/modules";
 import { recomputeAvgCost } from "./cost.service";
 import { partyInBranch } from "@/lib/party-scope";
 import { prisma } from "@/lib/prisma";
@@ -283,6 +285,7 @@ async function preparePurchase(data, user, existing = null) {
     },
   });
   const productById = new Map(products.map((p) => [p.id, p]));
+  if (isRestaurantOnly(await enabledModules()) && products.some((p) => !isFreeLine(p.code))) throw new AppError("RestaurantFreeLineOnly");
 
   const items = data.items.map((it, i) => {
     const product = productById.get(it.productId);

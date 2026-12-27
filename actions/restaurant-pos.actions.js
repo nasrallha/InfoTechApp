@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { idField } from "@/validations/common.schema";
 import { createSaleSchema } from "@/validations/sale.schema";
 import {
+  cancelRestaurantOrderSchema,
   restaurantCheckoutSchema,
   restaurantOrdersQuerySchema,
   saveOpenOrderSchema,
@@ -19,7 +20,9 @@ import {
   saveOpenOrder,
 } from "@/services/restaurant-pos.service";
 import { orderFields } from "@/services/restaurant-link.service";
-import { createSale } from "@/services/sale.service";
+import { createSale, deleteSale, updateSale } from "@/services/sale.service";
+import { logAudit } from "@/lib/audit";
+import { getRestaurantSaleForEdit } from "@/services/restaurant-pos.service";
 import { restaurantPlanCheckout } from "@/services/customer-plan.service";
 import { afterSaleSaved } from "@/services/zatca-invoice.service";
 
@@ -42,6 +45,16 @@ export const restaurantCheckoutAction = async (input) =>
         select: { id: true, dailyNo: true },
       });
       return { id: null, planOnly: true, planUsageId: usage.id, order };
+    }
+    if (d.editingSaleId) {
+      if (!can(user, "sales.update")) throw new AppError("Forbidden");
+      await updateSale({ id: d.editingSaleId, source: "pos", customerId: d.customerId ?? null, discountType: d.discountType, discountValue: d.discountValue, couponCode: d.couponCode, cashbackUse: d.cashbackUse, giftCards: d.giftCards, notes: null, items: built.items, payments: d.payments, tenderedAmount: d.tenderedAmount, restaurantPrices: built.restaurantPrices, noDiscountProductIds: built.feeProductIds }, user);
+      const ord = await prisma.restaurantOrder.findUnique({ where: { saleId: d.editingSaleId }, select: { id: true, dailyNo: true } });
+      if (ord) await prisma.restaurantOrder.update({ where: { id: ord.id }, data: { ...orderFields({ ...d, ...built.resolvedFees }), orderLines: d.lines, status: "paid" } });
+      await logAudit(user, "restaurant.editInvoice", "sale", d.editingSaleId, { orderId: ord?.id ?? null });
+      const zatca = await afterSaleSaved(d.editingSaleId, { background: true });
+      const full = await prisma.sale.findUnique({ where: { id: d.editingSaleId }, select: { id: true, number: true, docCode: true, totalAmount: true } });
+      return { ...full, totalAmount: Number(full.totalAmount), zatca, order: ord };
     }
     const parsed = createSaleSchema.safeParse({
       source: "pos",
@@ -67,8 +80,9 @@ export const restaurantCheckoutAction = async (input) =>
         // الرسوم (الخدمة / التوصيل / التبغ) بقيمتها الكاملة: مالهاش نصيب في خصم الفاتورة
         noDiscountProductIds: built.feeProductIds,
         restaurantOrder: {
-          ...orderFields(d),
+          ...orderFields({ ...d, ...built.resolvedFees }),
           orderId: d.orderId ?? null,
+          lines: d.lines,
           total: 0,
         },
         planUse: planLines.length ? { lines: planLines } : undefined,
@@ -107,13 +121,26 @@ export const restaurantOrdersAction = async (input) =>
   );
 
 // إلغاء طاولة مفتوحة (من غير فاتورة)
-export const cancelOpenOrderAction = async (id) =>
+export const cancelOpenOrderAction = async (input) =>
   runAction(
-    idField,
-    id,
+    cancelRestaurantOrderSchema,
+    input,
     (d, user) => {
       if (!can(user, "sales.pos")) throw new AppError("Forbidden");
-      return cancelOpenOrder(d, user);
+      return cancelOpenOrder(d.id, d.reason, user);
     },
     pos,
   );
+
+export const restaurantSaleForEditAction = async (id) =>
+  runAction(idField, id, (d, user) => {
+    if (!can(user, "sales.update")) throw new AppError("Forbidden");
+    return getRestaurantSaleForEdit(d, user);
+  }, pos);
+export const deleteRestaurantSaleAction = async (input) =>
+  runAction(cancelRestaurantOrderSchema, input, async (d, user) => {
+    if (!can(user, "sales.delete")) throw new AppError("Forbidden");
+    const res = await deleteSale(d.id, user);
+    await logAudit(user, "restaurant.deleteInvoice", "sale", d.id, { reason: d.reason });
+    return res;
+  }, pos);

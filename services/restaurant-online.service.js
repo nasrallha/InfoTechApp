@@ -102,6 +102,8 @@ export async function publicMenuInfo() {
           },
           sizes: { select: { sizeId: true, price: true } },
           groups: { orderBy: { sortOrder: "asc" }, select: { groupId: true } },
+          branchAvailability: { select: { branchId: true, isAvailable: true } },
+          branchPrices: { select: { branchId: true, sizeId: true, price: true } },
         },
       }),
       prisma.restaurantSize.findMany({
@@ -170,6 +172,8 @@ export async function publicMenuInfo() {
         .filter((s) => activeSizes.has(s.sizeId))
         .map((s) => ({ sizeId: s.sizeId, price: gross(s.price, i.product) })),
       groupIds: i.groups.map((g) => g.groupId),
+      branchAvailability: i.branchAvailability,
+      branchPrices: i.branchPrices.map((x) => ({ ...x, price: gross(x.price, i.product) })),
     })),
   };
 }
@@ -212,6 +216,12 @@ export async function publicCreateOrder(d) {
     { branch: { id: branch.id } },
   );
   const order = await runTx(async (tx) => {
+    if (dineIn && table) {
+      await tx.$queryRaw`SELECT id FROM restaurant_tables WHERE id = ${table.id} FOR UPDATE`;
+      const clash = await tx.restaurantOrder.findFirst({ where: { tableId: table.id, status: { in: ["pending", "open"] }, pickupAt: { gt: new Date(new Date(d.pickupAt).getTime() - settings.tableMinutes * 60000), lt: new Date(new Date(d.pickupAt).getTime() + settings.tableMinutes * 60000) } }, select: { id: true } });
+      const openClash = await tx.restaurantOrder.findFirst({ where: { tableId: table.id, status: "open" }, select: { id: true } });
+      if (clash || openClash) throw new AppError("RestaurantTableTaken");
+    }
     const no = await nextDailyNo(tx, branch.id);
     return tx.restaurantOrder.create({
       data: {

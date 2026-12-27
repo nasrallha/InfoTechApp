@@ -51,10 +51,17 @@ export const orderFields = (o) => ({
 });
 
 export async function linkRestaurantSale(tx, order, saleId, user) {
+  if (order.orderType === "dinein" && order.tableId) {
+    const rows = await tx.$queryRaw`SELECT id, branchId, isActive FROM restaurant_tables WHERE id = ${order.tableId} FOR UPDATE`;
+    const t = rows[0];
+    if (!t || Number(t.branchId) !== user.branch.id || !t.isActive) throw new AppError("RestaurantTableTaken");
+    const other = await tx.restaurantOrder.findFirst({ where: { tableId: order.tableId, branchId: user.branch.id, status: "open", ...(order.orderId ? { id: { not: order.orderId } } : {}) }, select: { id: true } });
+    if (other) throw new AppError("RestaurantTableTaken");
+  }
   const data = {
     ...orderFields(order),
     status: "paid",
-    orderLines: null,
+    orderLines: order.lines ?? undefined,
     total: order.total ?? 0,
     saleId,
   };
@@ -62,18 +69,15 @@ export async function linkRestaurantSale(tx, order, saleId, user) {
     // الطاولة لازم تكون لسه مفتوحة (ماتتفوترش مرتين)
     const { count } = await tx.restaurantOrder.updateMany({
       where: { id: order.orderId, status: "open", branchId: user.branch.id },
-      data: { ...data, orderLines: undefined },
+      data,
     });
     if (!count) throw new AppError("RestaurantOrderNotOpen");
-    // السطور اتنقلت للفاتورة
-    await tx.$executeRaw`UPDATE restaurant_orders SET orderLines = NULL WHERE id = ${order.orderId}`;
     return { orderId: order.orderId };
   }
   const no = await nextDailyNo(tx, user.branch.id);
   const created = await tx.restaurantOrder.create({
     data: {
       ...data,
-      orderLines: undefined,
       branchId: user.branch.id,
       ...no,
       createdById: user.id,
@@ -81,4 +85,24 @@ export async function linkRestaurantSale(tx, order, saleId, user) {
     select: { id: true },
   });
   return { orderId: created.id };
+}
+
+// مزامنة حالة طلب المطعم مع فاتورته عند التعديل/الحذف/الإرجاع
+export async function syncRestaurantOrderForSale(tx, saleId) {
+  const order = await tx.restaurantOrder.findUnique({ where: { saleId }, select: { id: true } });
+  if (!order) return null;
+  const sale = await tx.sale.findUnique({ where: { id: saleId }, select: { totalAmount: true } });
+  if (!sale) return null;
+  const ret = await tx.sale.aggregate({ where: { returnOfId: saleId, type: "return" }, _sum: { totalAmount: true } });
+  const returned = Number(ret._sum.totalAmount ?? 0);
+  const total = Math.max(0, Math.round((Number(sale.totalAmount) - returned) * 100) / 100);
+  const status = returned <= 0 ? "paid" : returned >= Number(sale.totalAmount) - 0.005 ? "returned" : "partial";
+  await tx.restaurantOrder.update({ where: { id: order.id }, data: { status, total } });
+  return { orderId: order.id, status, total };
+}
+export async function cancelRestaurantOrderForSale(tx, saleId) {
+  const order = await tx.restaurantOrder.findUnique({ where: { saleId }, select: { id: true } });
+  if (!order) return null;
+  await tx.restaurantOrder.update({ where: { id: order.id }, data: { status: "cancelled", saleId: null, total: 0, cancelReason: "invoice_deleted", cancelledAt: new Date() } });
+  return { orderId: order.id };
 }

@@ -108,6 +108,8 @@ export default function RestaurantItemModal({ item, catalog, onClose }) {
       ]),
     ),
   );
+  const [branchAvail, setBranchAvail] = useState(() => Object.fromEntries((item?.branchAvailability ?? []).map((x) => [x.branchId, x.isAvailable])));
+  const [branchPrices, setBranchPrices] = useState(() => Object.fromEntries((item?.branchPrices ?? []).map((x) => [`${x.branchId}:${x.sizeId}`, x.price])));
   const [saving, setSaving] = useState(false);
   // الأقسام: اللي جاية من الشاشة + اللي اتضافت من هنا
   const [categories, setCategories] = useState(catalog.categories);
@@ -176,6 +178,8 @@ export default function RestaurantItemModal({ item, catalog, onClose }) {
         sizes: sizeRows,
         groupIds,
         channelPrices,
+        branchAvailability: (catalog.branches ?? []).map((b) => ({ branchId: b.id, isAvailable: branchAvail[b.id] !== false })),
+        branchPrices: Object.entries(branchPrices).filter(([, x]) => x !== null && x !== undefined && x !== "").map(([k, x]) => { const [branchId, sizeId] = k.split(":").map(Number); return { branchId, sizeId, price: Number(x) }; }).filter((x) => valid.has(x.sizeId)),
       }),
     );
     setSaving(true);
@@ -459,6 +463,17 @@ export default function RestaurantItemModal({ item, catalog, onClose }) {
           <div style={{ color: C.muted }}>{t("NoApps")}</div>
         )}
       </Section>
+
+      <Section title={t("BranchMenu")} hint={t("BranchMenuHint")}>
+        {(catalog.branches ?? []).length ? (
+          <Table size="small" rowKey="id" pagination={false} dataSource={catalog.branches} scroll={{ x: 220 + priceCols.length * 140 }}
+            columns={[
+              { title: t("Branch"), width: 160, render: (_, b) => <b>{nm(b)}</b> },
+              { title: t("Available"), width: 90, render: (_, b) => <Switch size="small" checked={branchAvail[b.id] !== false} onChange={(v) => setBranchAvail((m) => ({ ...m, [b.id]: v }))} /> },
+              ...priceCols.map((r) => ({ title: r.label, width: 140, render: (_, b) => { const key = `${b.id}:${r.sizeId}`; return <InputNumber size="small" min={0} style={{ width: "100%" }} placeholder={money(r.price)} value={branchPrices[key] ?? null} onChange={(v) => setBranchPrices((m) => ({ ...m, [key]: v }))} />; } })),
+            ]} />
+        ) : <div style={{ color: C.muted }}>{t("NoBranches")}</div>}
+      </Section>
       {newCat && (
         <NewCategoryModal
           onClose={() => setNewCat(false)}
@@ -478,6 +493,8 @@ function NewCategoryModal({ onClose, onCreated }) {
   const tAlerts = useTranslations("Alerts");
   const locale = useLocale();
   const [form] = Form.useForm();
+  const [branchAvail, setBranchAvail] = useState(() => Object.fromEntries((item?.branchAvailability ?? []).map((x) => [x.branchId, x.isAvailable])));
+  const [branchPrices, setBranchPrices] = useState(() => Object.fromEntries((item?.branchPrices ?? []).map((x) => [`${x.branchId}:${x.sizeId}`, x.price])));
   const [saving, setSaving] = useState(false);
   const req = [
     { required: true, whitespace: true, message: tAlerts("RequiredField") },

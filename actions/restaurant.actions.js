@@ -32,6 +32,7 @@ import {
   removeRestaurantItem,
   saveMenuItem,
   saveRestaurantSettings,
+  saveRestaurantTheme,
   searchMenuCandidates,
   updateRestaurantDriver,
   updateRestaurantGroup,
@@ -126,3 +127,10 @@ export const saveRestaurantSettingsAction = async (input) =>
     (d) => saveRestaurantSettings(d),
     manage,
   );
+
+export const saveRestaurantThemeAction = async (formData) => {
+  const image = formData.get("image");
+  return runAction(z.object({ palette: z.enum(["olive","ember","charcoal","teal","navy"]).default("olive"), removeImage: z.boolean().default(false) }),
+    { palette: formData.get("palette") || "olive", removeImage: formData.get("removeImage") === "true" },
+    (d) => saveRestaurantTheme({ ...d, image: image instanceof File && image.size > 0 ? image : null }), manage);
+};

@@ -16,6 +16,9 @@ import { getDevicePrintConfig } from "@/services/invoice-print.service";
 import { DevicePrintProvider } from "@/components/printing/DevicePrintProvider";
 import { getVendor } from "@/lib/vendor";
 import { getSubscription } from "@/lib/subscription";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { isRestaurantBlockedPath, isRestaurantOnly } from "@/lib/restaurant-mode";
 
 // كل الصفحات داخل (dashboard) تظهر داخل القائمة الجانبية والهيدر تلقائياً
 // وكلها تحتاج تسجيل دخول (غير المسجل يتحول لصفحة الدخول)
@@ -67,6 +70,11 @@ async function AuthenticatedShell({ children }) {
     };
   });
   if (dbError) return <DbErrorScreen {...dbError} />;
+  const pathname = (await headers()).get("x-pathname") || "";
+  if (isRestaurantOnly(data.user.modules) && isRestaurantBlockedPath(pathname)) {
+    const locale = pathname.split("/")[1] === "en" ? "en" : "ar";
+    redirect(`/${locale}`);
+  }
 
   const {
     user,

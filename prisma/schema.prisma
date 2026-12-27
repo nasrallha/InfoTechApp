@@ -121,6 +121,8 @@ model Branch {
   // المطعم: طابعات الفرع (الكاشير والتحضير)
   restaurantPrinters RestaurantPrinter[]
   restaurantTables   RestaurantTable[]
+  restaurantItemBranches RestaurantItemBranch[]
+  restaurantBranchPrices RestaurantBranchPrice[]
   // وسيط الطباعة: كود الربط + الأجهزة المربوطة + مهام الطباعة
   printAgentKey      String?            @unique @db.VarChar(20)
   printAgents        PrintAgent[]
@@ -1163,6 +1165,8 @@ model SystemSettings {
   // + الطاولة الافتراضية لطلبات الطاولات لو الكاشير ماختارش
   restaurantDefaultOrderType String  @default("takeaway") @db.VarChar(10)
   restaurantDefaultTableId   Int?
+  // هوية واجهة المطعم: { palette, bgImage } - الخلفية صورة اختيارية للرئيسية
+  restaurantTheme Json?
 
   // تتبع الصلاحية (ميزة expiry)
   // expiryBlockSale: منع بيع المنتهي / expiryAutoDispose: إتلاف المنتهي تلقائياً
@@ -3454,6 +3458,8 @@ model RestaurantItem {
   sizes         RestaurantItemSize[]
   groups        RestaurantItemGroup[]
   channelPrices RestaurantChannelPrice[]
+  branchAvailability RestaurantItemBranch[]
+  branchPrices  RestaurantBranchPrice[]
 
   @@map("restaurant_items")
 }
@@ -3485,6 +3491,30 @@ model RestaurantItemSize {
   @@unique([productId, sizeId])
   @@index([sizeId])
   @@map("restaurant_item_sizes")
+}
+
+
+// منيو لكل فرع: الإتاحة (غياب السطر = متاح) وسعر فرع اختياري (غياب السطر = السعر العام)
+model RestaurantItemBranch {
+  productId   Int
+  item        RestaurantItem @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  branchId    Int
+  branch      Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  isAvailable Boolean        @default(true)
+  @@id([productId, branchId])
+  @@index([branchId, isAvailable])
+  @@map("restaurant_item_branches")
+}
+model RestaurantBranchPrice {
+  productId Int
+  item      RestaurantItem @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  branchId  Int
+  branch    Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  sizeId    Int            @default(0)
+  price     Decimal        @default(0) @db.Decimal(18, 4)
+  @@id([productId, branchId, sizeId])
+  @@index([branchId])
+  @@map("restaurant_branch_prices")
 }
 
 // minSelect: 0 اختياري، 1+ إجباري | maxSelect: 0 بدون حد
@@ -3635,6 +3665,11 @@ model RestaurantOrder {
   pickupMode     String?           @db.VarChar(10)
   carInfo        String?           @db.VarChar(100)
   notes          String?           @db.VarChar(500)
+  // إلغاء الطلب: السبب ومن ألغى ومتى + رقم إصدار لمنع التعديل المتزامن
+  cancelReason   String?           @db.VarChar(500)
+  cancelledById  Int?
+  cancelledAt    DateTime?
+  version        Int               @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

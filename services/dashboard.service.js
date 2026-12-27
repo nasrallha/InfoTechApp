@@ -353,3 +353,30 @@ async function salesFigures(branch, now, h) {
     topProducts: top,
   };
 }
+
+export async function restaurantHomeData(user) {
+  const h = await getDayStartHour();
+  const today = bizToday(h);
+  const finance = can(user, "dashboard.finance");
+  const [shift, orders, settings, company, zatca] = await Promise.all([
+    can(user, "sales.pos") ? myShift(user) : null,
+    prisma.restaurantOrder.findMany({ where: { branchId: user.branch.id, bizDay: new Date(today + "T00:00:00.000Z") }, select: { orderType: true, status: true, total: true, createdAt: true } }),
+    prisma.systemSettings.findUnique({ where: { id: 1 }, select: { restaurantTheme: true } }),
+    prisma.company.findUnique({ where: { id: 1 }, select: { arName: true, enName: true, logo: true } }),
+    can(user, "zatca.view") ? getZatcaAlerts(user).catch(() => null) : null,
+  ]);
+  const paid = orders.filter((o) => ["paid", "partial"].includes(o.status));
+  const byType = {};
+  for (const o of paid) byType[o.orderType] = (byType[o.orderType] || 0) + 1;
+  const sales = paid.reduce((sum, o) => sum + n(o.total), 0);
+  return {
+    finance, shift, company, theme: settings?.restaurantTheme ?? { palette: "olive" }, zatca,
+    branch: user.branch,
+    today: finance ? { sales: r2(sales), orders: paid.length, average: paid.length ? r2(sales / paid.length) : 0, byType } : null,
+    alerts: {
+      pendingOnline: orders.filter((o) => o.status === "pending").length,
+      openTables: orders.filter((o) => o.status === "open").length,
+      longOpen: orders.filter((o) => o.status === "open" && Date.now() - new Date(o.createdAt).getTime() > 2 * 3600 * 1000).length,
+    },
+  };
+}

@@ -487,3 +487,18 @@
     font-size: 14px;
   }
 }
+
+/* ارتفاع صغير (1366×768 وأقل): هيدر الفاتورة أضيق عشان جدول الأصناف يفضل ظاهر */
+@media (min-width: 992px) and (max-height: 850px) {
+  .pur-doc { height: calc(100dvh - 68px); }
+  .pur-doc .ant-card { margin-bottom: 4px; }
+  .pur-doc .ant-card .ant-card-body { padding: 5px 8px; }
+  .pur-doc .ant-card .ant-card-head-title { padding: 3px 0; font-size: 13px; }
+  .pur-doc .ant-form-item { margin-bottom: 2px; }
+  .pur-doc .ant-input, .pur-doc .ant-input-affix-wrapper, .pur-doc .ant-input-number, .pur-doc .ant-select-single, .pur-doc .ant-picker { min-height: 28px; }
+  .pur-doc .pur-add-bar .ant-input-affix-wrapper, .pur-doc .pur-add-bar .ant-btn { height: 30px; }
+}
+@media (max-width: 991px) {
+  .pur-doc .ant-card .ant-card-body { padding: 8px; }
+  .pur-doc__table .ant-table-tbody > tr > td { padding: 3px 6px !important; }
+}

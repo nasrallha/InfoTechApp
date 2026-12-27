@@ -24,6 +24,8 @@ import { nextDailyNo, orderFields } from "./restaurant-link.service";
 import { branchPrinters } from "./restaurant-printer.service";
 import { branchTables } from "./restaurant-table.service";
 import { activeDrawer } from "./shift.service";
+import { logAudit } from "@/lib/audit";
+import { resolveBranchPrice, resolveRestaurantFees } from "@/lib/restaurant-mode";
 
 // ============================================================
 // كاشير المطعم
@@ -57,6 +59,8 @@ export async function getRestaurantPosCatalog(user) {
         channelPrices: {
           select: { channelId: true, sizeId: true, price: true },
         },
+        branchAvailability: { where: { branchId: user.branch.id }, select: { isAvailable: true } },
+        branchPrices: { where: { branchId: user.branch.id }, select: { sizeId: true, price: true } },
       },
     }),
     prisma.restaurantSize.findMany({
@@ -118,8 +122,10 @@ export async function getRestaurantPosCatalog(user) {
 
   const activeSizes = new Set(sizes.map((s) => s.id));
   return {
-    items: items.map((i) => {
+    items: items.filter((i) => i.branchAvailability[0]?.isAvailable !== false).map((i) => {
       const product = toSaleProduct(i.product);
+      const bp = i.branchPrices.map((x) => ({ productId: i.productId, branchId: user.branch.id, sizeId: x.sizeId, price: n(x.price) }));
+      product.units[0].price = resolveBranchPrice(bp, i.productId, user.branch.id, 0, product.units[0].price);
       return {
         productId: i.productId,
         isTobacco: i.isTobacco,
@@ -129,7 +135,7 @@ export async function getRestaurantPosCatalog(user) {
         price: product.units[0].price,
         sizes: i.sizes
           .filter((s) => activeSizes.has(s.sizeId))
-          .map((s) => ({ sizeId: s.sizeId, price: n(s.price) })),
+          .map((s) => ({ sizeId: s.sizeId, price: resolveBranchPrice(bp, i.productId, user.branch.id, s.sizeId, n(s.price)) })),
         groupIds: i.groups.map((g) => g.groupId),
         channelPrices: i.channelPrices.map((p) => ({
           channelId: p.channelId,
@@ -186,12 +192,15 @@ export async function buildRestaurantSale(d, user) {
         channelPrices: {
           select: { channelId: true, sizeId: true, price: true },
         },
+        branchAvailability: { where: { branchId: user.branch.id }, select: { isAvailable: true } },
+        branchPrices: { where: { branchId: user.branch.id }, select: { sizeId: true, price: true } },
       },
     }),
-    prisma.restaurantSize.findMany({ select: nameSel }),
+    prisma.restaurantSize.findMany({ select: { ...nameSel, isActive: true } }),
     prisma.restaurantModifierGroup.findMany({
       select: {
         id: true,
+        isActive: true,
         minSelect: true,
         maxSelect: true,
         modifiers: { select: { ...nameSel, price: true, isActive: true } },
@@ -209,7 +218,7 @@ export async function buildRestaurantSale(d, user) {
     throw new AppError("RestaurantChannelRequired");
   if (d.orderType === "delivery" && d.driverId) {
     const ok = await prisma.restaurantDriver.count({
-      where: { id: d.driverId },
+      where: { id: d.driverId, isActive: true },
     });
     if (!ok) throw new AppError("RestaurantDriverNotFound");
   }
@@ -231,12 +240,14 @@ export async function buildRestaurantSale(d, user) {
     inclusive ? amount : amount * (1 + (Number(rate) || 0) / 100);
   for (const l of d.lines) {
     const it = itemById.get(l.productId);
-    if (!it) throw new AppError("RestaurantItemNotFound");
+    if (!it || it.branchAvailability[0]?.isAvailable === false) throw new AppError("RestaurantItemNotFound");
     const product = toSaleProduct(it.product);
+    if (!product.isActive && product.isActive !== undefined) throw new AppError("RestaurantItemNotFound");
+    const bp = it.branchPrices.map((x) => ({ productId: it.productId, branchId: user.branch.id, sizeId: x.sizeId, price: n(x.price) }));
     const unit = product.units[0];
     const item = {
-      price: unit.price,
-      sizes: it.sizes.map((s) => ({ sizeId: s.sizeId, price: n(s.price) })),
+      price: resolveBranchPrice(bp, it.productId, user.branch.id, 0, unit.price),
+      sizes: it.sizes.filter((s) => sizeById.get(s.sizeId)?.isActive).map((s) => ({ sizeId: s.sizeId, price: resolveBranchPrice(bp, it.productId, user.branch.id, s.sizeId, n(s.price)) })),
       channelPrices: it.channelPrices.map((p) => ({
         channelId: p.channelId,
         sizeId: p.sizeId,
@@ -261,7 +272,7 @@ export async function buildRestaurantSale(d, user) {
           break;
         }
       }
-      if (!found) throw new AppError("RestaurantModifierNotFound");
+      if (!found || !found.isActive || !groupById.get(found.groupId)?.isActive) throw new AppError("RestaurantModifierNotFound");
       mods.push(found);
       perGroup.set(found.groupId, (perGroup.get(found.groupId) ?? 0) + 1);
     }
@@ -343,7 +354,8 @@ export async function buildRestaurantSale(d, user) {
       note: note || null,
     });
     priced.push({ productId: product.id, price });
-    estimated += withTax(price * l.qty, product.taxRate, product.priceIncludesTax);
+    const lineDisc = l.discountType === "percent" ? (price * l.qty * (l.discountValue ?? 0)) / 100 : (l.discountValue ?? 0);
+    estimated += withTax(Math.max(price * l.qty - lineDisc, 0), product.taxRate, product.priceIncludesTax);
     const discount =
       l.discountType === "percent"
         ? (price * l.qty * (l.discountValue ?? 0)) / 100
@@ -362,13 +374,13 @@ export async function buildRestaurantSale(d, user) {
   }
 
   // الرسوم: سطور بأصناف الرسوم (السعر من غير ضريبة)
+  const resolvedFees = resolveRestaurantFees({ settings, orderType: d.orderType, serviceType: d.serviceType, servicePercent: d.servicePercent, deliveryFee: d.deliveryFee, canFees: can(user, "restaurant.fees") });
   const fees = restaurantFees(feeBase, {
     orderType: d.orderType,
-    // نوع الخدمة من الإعدادات، والقيمة من الكاشير (بيغيّرها في الفاتورة)
-    serviceType: settings.serviceType,
-    servicePercent: d.servicePercent,
+    serviceType: resolvedFees.serviceType,
+    servicePercent: resolvedFees.servicePercent,
     serviceDineInOnly: settings.serviceDineInOnly,
-    deliveryFee: d.deliveryFee,
+    deliveryFee: resolvedFees.deliveryFee,
     tobaccoType: settings.tobaccoType,
     tobaccoPercent: settings.tobaccoPercent,
   });
@@ -405,7 +417,8 @@ export async function buildRestaurantSale(d, user) {
     // أصناف الرسوم: بره خصم الفاتورة
     feeProductIds: Object.values(feeProductIds).filter(Boolean),
     fees,
-    estimatedTotal: Math.round(estimated * 100) / 100,
+    estimatedTotal: Math.round(Math.max(estimated - (d.discountType === "percent" ? estimated * (d.discountValue||0)/100 : (d.discountValue||0)), 0) * 100) / 100,
+    resolvedFees,
   };
 }
 
@@ -420,37 +433,33 @@ async function assertOpenShift(user) {
   if (shift.branchId !== user.branch.id) throw new AppError("ShiftOtherBranch");
 }
 
+export async function assertTableUsable(tx, d, user, excludeOrderId = null) {
+  if (d.orderType !== "dinein" || !d.tableId) return null;
+  const rows = await tx.$queryRaw`SELECT id, branchId, isActive FROM restaurant_tables WHERE id = ${d.tableId} FOR UPDATE`;
+  const t = rows[0];
+  if (!t || Number(t.branchId) !== user.branch.id || !t.isActive) throw new AppError("RestaurantTableTaken");
+  const other = await tx.restaurantOrder.findFirst({ where: { tableId: d.tableId, branchId: user.branch.id, status: "open", ...(excludeOrderId ? { id: { not: excludeOrderId } } : {}) }, select: { id: true } });
+  if (other) throw new AppError("RestaurantTableTaken");
+  return t;
+}
+
 export async function saveOpenOrder(d, user) {
   await assertModule("restaurant");
   await assertOpenShift(user);
-  // التحقق من السطور والأسعار (نفس حساب الفاتورة)
   const built = await buildRestaurantSale(d, user);
-  const total = built.items.reduce((s, i) => s + i.price * i.qty, 0);
-  const data = {
-    ...orderFields(d),
-    orderLines: d.lines,
-    total: Math.round(total * 100) / 100,
-  };
-  if (d.orderId) {
-    const { count } = await prisma.restaurantOrder.updateMany({
-      where: { id: d.orderId, status: "open", branchId: user.branch.id },
-      data,
-    });
-    if (!count) throw new AppError("RestaurantOrderNotOpen");
-    return getOrder(d.orderId);
-  }
+  const data = { ...orderFields({ ...d, ...built.resolvedFees }), orderLines: d.lines, total: built.estimatedTotal };
   const order = await runTx(async (tx) => {
+    await assertTableUsable(tx, d, user, d.orderId ?? null);
+    if (d.orderId) {
+      const { count } = await tx.restaurantOrder.updateMany({
+        where: { id: d.orderId, status: "open", branchId: user.branch.id, ...(d.version != null ? { version: d.version } : {}) },
+        data: { ...data, version: { increment: 1 } },
+      });
+      if (!count) throw new AppError("RestaurantOrderNotOpen");
+      return { id: d.orderId };
+    }
     const no = await nextDailyNo(tx, user.branch.id);
-    return tx.restaurantOrder.create({
-      data: {
-        ...data,
-        status: "open",
-        branchId: user.branch.id,
-        ...no,
-        createdById: user.id,
-      },
-      select: { id: true },
-    });
+    return tx.restaurantOrder.create({ data: { ...data, status: "open", branchId: user.branch.id, ...no, createdById: user.id }, select: { id: true } });
   });
   return getOrder(order.id);
 }
@@ -483,6 +492,8 @@ const orderSelect = {
   pickupMode: true,
   carInfo: true,
   notes: true,
+  version: true,
+  cancelReason: true,
   channel: { select: nameSel },
   driver: { select: { id: true, name: true } },
 };
@@ -534,14 +545,14 @@ export async function listTodayOrders({ q }, user) {
     .sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2));
 }
 
-export async function cancelOpenOrder(id, user) {
+export async function cancelOpenOrder(id, reason, user) {
   await assertModule("restaurant");
+  if (!can(user, "restaurant.cancelOrder")) throw new AppError("Forbidden");
   await assertOpenShift(user);
-  const { count } = await prisma.restaurantOrder.updateMany({
-    where: { id, status: "open", branchId: user.branch.id },
-    data: { status: "cancelled" },
-  });
+  const before = await prisma.restaurantOrder.findFirst({ where: { id, status: "open", branchId: user.branch.id }, select: { total: true, dailyNo: true } });
+  const { count } = await prisma.restaurantOrder.updateMany({ where: { id, status: "open", branchId: user.branch.id }, data: { status: "cancelled", cancelReason: reason, cancelledById: user.id, cancelledAt: new Date() } });
   if (!count) throw new AppError("RestaurantOrderNotOpen");
+  await logAudit(user, "restaurant.cancelOrder", "restaurantOrder", id, { reason, total: n(before?.total), dailyNo: before?.dailyNo });
   return { id };
 }
 
@@ -551,6 +562,8 @@ export async function cancelOpenOrder(id, user) {
 export async function acceptOnlineOrder(id, user) {
   await assertModule("restaurant");
   await assertOpenShift(user);
+  const pending = await prisma.restaurantOrder.findFirst({ where: { id, status: "pending", branchId: user.branch.id }, select: { tableId: true, orderType: true } });
+  if (pending?.tableId) await runTx((tx) => assertTableUsable(tx, pending, user, id));
   const { count } = await prisma.restaurantOrder.updateMany({
     where: { id, status: "pending", branchId: user.branch.id },
     data: { status: "open" },
@@ -559,13 +572,13 @@ export async function acceptOnlineOrder(id, user) {
   return getOrder(id);
 }
 
-export async function rejectOnlineOrder(id, user) {
+export async function rejectOnlineOrder(id, reason, user) {
   await assertModule("restaurant");
-  const { count } = await prisma.restaurantOrder.updateMany({
-    where: { id, status: "pending", branchId: user.branch.id },
-    data: { status: "cancelled" },
-  });
+  if (!can(user, "restaurant.cancelOrder")) throw new AppError("Forbidden");
+  const before = await prisma.restaurantOrder.findFirst({ where: { id, status: "pending", branchId: user.branch.id }, select: { total: true, dailyNo: true } });
+  const { count } = await prisma.restaurantOrder.updateMany({ where: { id, status: "pending", branchId: user.branch.id }, data: { status: "cancelled", cancelReason: reason, cancelledById: user.id, cancelledAt: new Date() } });
   if (!count) throw new AppError("RestaurantOrderNotPending");
+  await logAudit(user, "restaurant.rejectOnline", "restaurantOrder", id, { reason, total: n(before?.total), dailyNo: before?.dailyNo });
   return { id };
 }
 
@@ -580,4 +593,14 @@ export async function pendingOnlineCount(user) {
   });
   const n = (s) => rows.find((r) => r.status === s)?._count._all ?? 0;
   return { pending: n("pending"), open: n("open") };
+}
+
+export async function getRestaurantSaleForEdit(saleId, user) {
+  await assertModule("restaurant");
+  const [sale, order] = await Promise.all([
+    prisma.sale.findFirst({ where: { id: saleId, branchId: user.branch.id }, select: { id: true, number: true, docCode: true, customerId: true, discountType: true, discountValue: true, totalAmount: true, items: { select: { productId: true, qty: true, price: true, discountType: true, discountValue: true, note: true } }, payments: { select: { paymentMethodId: true, amount: true } } } }),
+    prisma.restaurantOrder.findUnique({ where: { saleId }, select: orderSelect }),
+  ]);
+  if (!sale) throw new AppError("SaleNotFound");
+  return { sale: { ...sale, discountValue: n(sale.discountValue), totalAmount: n(sale.totalAmount), items: sale.items.map((i) => ({ ...i, qty: n(i.qty), price: n(i.price), discountValue: n(i.discountValue) })) }, order: order ? toOrder(order) : null };
 }

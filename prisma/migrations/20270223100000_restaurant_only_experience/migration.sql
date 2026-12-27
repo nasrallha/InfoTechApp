@@ -1,0 +1,8 @@
+ALTER TABLE `system_settings` ADD COLUMN `restaurantTheme` JSON NULL;
+ALTER TABLE `restaurant_orders` ADD COLUMN `cancelReason` VARCHAR(500) NULL, ADD COLUMN `cancelledById` INTEGER NULL, ADD COLUMN `cancelledAt` DATETIME(3) NULL, ADD COLUMN `version` INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE `restaurant_item_branches` (`productId` INTEGER NOT NULL, `branchId` INTEGER NOT NULL, `isAvailable` BOOLEAN NOT NULL DEFAULT true, INDEX `restaurant_item_branches_branchId_isAvailable_idx`(`branchId`, `isAvailable`), PRIMARY KEY (`productId`, `branchId`)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE `restaurant_branch_prices` (`productId` INTEGER NOT NULL, `branchId` INTEGER NOT NULL, `sizeId` INTEGER NOT NULL DEFAULT 0, `price` DECIMAL(18, 4) NOT NULL DEFAULT 0, INDEX `restaurant_branch_prices_branchId_idx`(`branchId`), PRIMARY KEY (`productId`, `branchId`, `sizeId`)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `restaurant_item_branches` ADD CONSTRAINT `restaurant_item_branches_productId_fkey` FOREIGN KEY (`productId`) REFERENCES `restaurant_items`(`productId`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `restaurant_item_branches` ADD CONSTRAINT `restaurant_item_branches_branchId_fkey` FOREIGN KEY (`branchId`) REFERENCES `branches`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `restaurant_branch_prices` ADD CONSTRAINT `restaurant_branch_prices_productId_fkey` FOREIGN KEY (`productId`) REFERENCES `restaurant_items`(`productId`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `restaurant_branch_prices` ADD CONSTRAINT `restaurant_branch_prices_branchId_fkey` FOREIGN KEY (`branchId`) REFERENCES `branches`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

@@ -24,6 +24,8 @@ import {
   useModuleSettings,
 } from "@/components/auth/AuthProvider";
 import { C } from "@/lib/theme";
+import { isRestaurantOnly, RESTAURANT_REPORT_KEYS } from "@/lib/restaurant-mode";
+import { useCurrentUser } from "@/components/auth/AuthProvider";
 import "@/components/invoices/invoices.css";
 
 // التقارير: الرابط + الأيقونة + اللون + الصلاحية
@@ -135,12 +137,14 @@ export function useVisibleReports() {
   const realEstateOn = useModule("realEstate");
   const modules = { variants: variantsOn, restaurant: restaurantOn };
   const settings = useModuleSettings();
+  const restaurantOnly = isRestaurantOnly(useCurrentUser()?.modules);
   return REPORTS.filter(
     (r) =>
       can(r.permission) &&
       (!r.module || modules[r.module]) &&
       (!r.setting || settings[r.setting]) &&
-      !(realEstateOn && REAL_ESTATE_HIDDEN.includes(r.key)),
+      !(realEstateOn && REAL_ESTATE_HIDDEN.includes(r.key)) &&
+      !(restaurantOnly && !RESTAURANT_REPORT_KEYS.includes(r.key)),
   );
 }
 

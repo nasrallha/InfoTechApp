@@ -1315,7 +1315,7 @@
     "PrintJobNotFound": "Print job not found",
     "RestaurantTableExists": "A table with this name already exists in this branch",
     "RestaurantTableNotFound": "Table not found",
-    "RestaurantTableTaken": "The table is no longer available at this time; choose another",
+    "RestaurantTableTaken": "Table is booked or occupied",
     "RestaurantTableRequired": "Choose the table and the party size",
     "RestaurantDineInOff": "Table reservation isn't available right now",
     "RestaurantQtyWhole": "This item takes whole quantities only (fractions are for items sold by weight)",
@@ -1585,7 +1585,8 @@
     "PayrollNotPaid": "This month payroll is not paid",
     "PayrollNetNegative": "Net pay is negative (advances/deductions exceed salary) and cannot be paid",
     "PayrollPartialExceeds": "Salary part exceeds the remaining due for this month",
-    "PayrollSplitMismatch": "Split amounts must add up exactly to the remaining"
+    "PayrollSplitMismatch": "Split amounts must add up exactly to the remaining",
+    "RestaurantFreeLineOnly": "Restaurant purchases use free lines only"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -1861,7 +1862,9 @@
       "movementUpdate": "Edit employee movements",
       "movementDelete": "Delete employee movements",
       "payroll": "Payroll report",
-      "pay": "Pay payroll & undo payment"
+      "pay": "Pay payroll & undo payment",
+      "cancelOrder": "Cancel/reject restaurant orders",
+      "fees": "Edit service & delivery fees"
     }
   },
   "Printing": {
@@ -2694,7 +2697,11 @@
     "Reprint": "Print",
     "EditSale": "Edit",
     "OpenDrawer": "Open drawer",
-    "OpenDrawerNoPrinter": "To open the drawer, set a receipt printer for this device in print settings, or enable Android printing"
+    "OpenDrawerNoPrinter": "To open the drawer, set a receipt printer for this device in print settings, or enable Android printing",
+    "DeleteSale": "Delete invoice",
+    "DeleteReason": "Deletion reason (required)",
+    "DeleteReasonRequired": "Enter the deletion reason",
+    "SaleDeleted": "Invoice deleted"
   },
   "Sales": {
     "InvoiceProfit": "Invoice profit",
@@ -5556,7 +5563,22 @@
     "MenuExportTitle": "Menu",
     "ItemsN": "Items",
     "NewCategory": "New category",
-    "PrinterNameHintCashier": "Cashier printer 1, branch printer..."
+    "PrinterNameHintCashier": "Cashier printer 1, branch printer...",
+    "BranchMenu": "Menu by branch",
+    "BranchMenuHint": "Availability and branch price (leave price empty for general price)",
+    "Available": "Available",
+    "NoBranches": "No branches",
+    "ThemeSettings": "Restaurant identity",
+    "Palette": "Restaurant colors",
+    "HomeBackground": "Home background image",
+    "ThemeHint": "Colors and image apply to restaurant home and screens only",
+    "palette": {
+      "olive": "Olive & gold",
+      "ember": "Warm red & cream",
+      "charcoal": "Charcoal & orange",
+      "teal": "Teal",
+      "navy": "Base program colors"
+    }
   },
   "RestaurantPos": {
     "PlanPickTitle": "Plan item: {name} — what you pick is taken from the plan",
@@ -5651,8 +5673,13 @@
       "pending": "New online",
       "open": "Open",
       "paid": "Paid",
-      "cancelled": "Cancelled"
-    }
+      "cancelled": "Cancelled",
+      "partial": "Partially paid",
+      "returned": "Returned"
+    },
+    "CancelReason": "Cancellation reason (required)",
+    "CancelReasonRequired": "Enter the cancellation reason",
+    "EditingInvoice": "Editing a previous invoice in the cashier"
   },
   "PublicOrder": {
     "PartySize": "Party size",
@@ -6972,6 +6999,26 @@
       "bonus": "Bonus",
       "absence": "Absence",
       "partial": "Part of salary"
+    }
+  },
+  "RestaurantHome": {
+    "NewOrder": "New order",
+    "Cashier": "Cashier",
+    "OpenTables": "Open tables",
+    "Menu": "Menu",
+    "TodaySales": "Today's sales",
+    "TodayOrders": "Today's orders",
+    "AverageBill": "Average bill",
+    "ExpectedCash": "Expected cash",
+    "ShiftOpen": "Shift open",
+    "ShiftClosed": "No open shift",
+    "Alerts": "Alerts needing attention",
+    "type": {
+      "dinein": "Dine-in",
+      "takeaway": "Takeaway",
+      "delivery": "Delivery",
+      "app": "Apps",
+      "local": "Local"
     }
   }
 }

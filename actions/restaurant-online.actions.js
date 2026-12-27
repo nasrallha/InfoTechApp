@@ -8,6 +8,7 @@ import { AppError } from "@/lib/errors";
 import { withPublicCompany } from "@/lib/public-company";
 import { idField } from "@/validations/common.schema";
 import {
+  cancelRestaurantOrderSchema,
   onlineSettingsSchema,
   publicMenuSchema,
   publicOrderSchema,
@@ -36,8 +37,8 @@ export const saveOnlineSettingsAction = async (input) =>
 const pos = { permission: "sales.pos" };
 export const acceptOnlineOrderAction = async (id) =>
   runAction(idField, id, (d, u) => acceptOnlineOrder(d, u), pos);
-export const rejectOnlineOrderAction = async (id) =>
-  runAction(idField, id, (d, u) => rejectOnlineOrder(d, u), pos);
+export const rejectOnlineOrderAction = async (input) =>
+  runAction(cancelRestaurantOrderSchema, input, (d, u) => rejectOnlineOrder(d.id, d.reason, u), pos);
 // عدد الطلبات الجديدة (العداد على زرار الطلبات)
 export const pendingOnlineCountAction = async () =>
   runAction(null, null, (d, u) => pendingOnlineCount(u), pos);

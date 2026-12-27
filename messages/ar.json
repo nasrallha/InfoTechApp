@@ -1315,7 +1315,7 @@
     "PrintJobNotFound": "مهمة الطباعة غير موجودة",
     "RestaurantTableExists": "توجد طاولة بنفس الاسم في هذا الفرع",
     "RestaurantTableNotFound": "الطاولة غير موجودة",
-    "RestaurantTableTaken": "الطاولة لم تعد متاحة في هذا الموعد، اختر طاولة أخرى",
+    "RestaurantTableTaken": "الطاولة محجوزة أو مشغولة",
     "RestaurantTableRequired": "اختر الطاولة وعدد الأفراد",
     "RestaurantDineInOff": "حجز الطاولات غير متاح حاليًا",
     "RestaurantQtyWhole": "الكمية لهذا الصنف أرقام صحيحة فقط (الكسور للأصناف بالوزن)",
@@ -1585,7 +1585,8 @@
     "PayrollNotPaid": "مرتب الشهر ده مش مصروف",
     "PayrollNetNegative": "صافي المرتب سالب (السلف والخصومات أكبر من المرتب) ومينفعش يتصرف",
     "PayrollPartialExceeds": "جزء المرتب أكبر من المتبقي المستحق للموظف في الشهر ده",
-    "PayrollSplitMismatch": "مجموع تقسيم الصرف لازم يساوي المتبقي بالظبط"
+    "PayrollSplitMismatch": "مجموع تقسيم الصرف لازم يساوي المتبقي بالظبط",
+    "RestaurantFreeLineOnly": "مشتريات المطعم بالبند الحر فقط"
   },
   "Headings": {
     "UserPermissionsHeading": "صلاحيات المستخدم",
@@ -1861,7 +1862,9 @@
       "movementUpdate": "تعديل حركات الموظفين",
       "movementDelete": "حذف حركات الموظفين",
       "payroll": "تقرير المرتبات",
-      "pay": "صرف المرتبات وإلغاء الصرف"
+      "pay": "صرف المرتبات وإلغاء الصرف",
+      "cancelOrder": "إلغاء/رفض طلبات المطعم",
+      "fees": "تعديل رسوم الخدمة والتوصيل"
     }
   },
   "Printing": {
@@ -2694,7 +2697,11 @@
     "Reprint": "طباعة",
     "EditSale": "تعديل",
     "OpenDrawer": "فتح الدرج",
-    "OpenDrawerNoPrinter": "لفتح الدرج حدّد طابعة إيصالات لهذا الجهاز من إعدادات الطباعة، أو فعّل طباعة أندرويد"
+    "OpenDrawerNoPrinter": "لفتح الدرج حدّد طابعة إيصالات لهذا الجهاز من إعدادات الطباعة، أو فعّل طباعة أندرويد",
+    "DeleteSale": "حذف الفاتورة",
+    "DeleteReason": "سبب الحذف (مطلوب)",
+    "DeleteReasonRequired": "اكتب سبب الحذف",
+    "SaleDeleted": "تم حذف الفاتورة"
   },
   "Sales": {
     "InvoiceProfit": "ربح الفاتورة",
@@ -5556,7 +5563,22 @@
     "MenuExportTitle": "المنيو",
     "ItemsN": "عدد الأصناف",
     "NewCategory": "قسم جديد",
-    "PrinterNameHintCashier": "طابعة الكاشير 1، طابعة الفرع..."
+    "PrinterNameHintCashier": "طابعة الكاشير 1، طابعة الفرع...",
+    "BranchMenu": "المنيو حسب الفرع",
+    "BranchMenuHint": "الإتاحة والسعر الخاص بكل فرع (اترك السعر فارغاً للسعر العام)",
+    "Available": "متاح",
+    "NoBranches": "لا توجد فروع",
+    "ThemeSettings": "هوية المطعم",
+    "Palette": "ألوان المطعم",
+    "HomeBackground": "صورة خلفية الرئيسية",
+    "ThemeHint": "تظهر الألوان والصورة في الرئيسية وشاشات المطعم فقط",
+    "palette": {
+      "olive": "زيتوني وذهبي",
+      "ember": "أحمر دافئ وكريمي",
+      "charcoal": "فحمي وبرتقالي",
+      "teal": "تركوازي",
+      "navy": "ألوان البرنامج الأساسية"
+    }
   },
   "RestaurantPos": {
     "PlanPickTitle": "أصناف بند الباقة: {name} — ما تختاره يُخصم من الباقة",
@@ -5651,8 +5673,13 @@
       "pending": "أونلاين جديد",
       "open": "مفتوح",
       "paid": "مدفوع",
-      "cancelled": "ملغي"
-    }
+      "cancelled": "ملغي",
+      "partial": "مدفوع جزئياً",
+      "returned": "مرتجع"
+    },
+    "CancelReason": "سبب الإلغاء (مطلوب)",
+    "CancelReasonRequired": "اكتب سبب الإلغاء",
+    "EditingInvoice": "تعديل فاتورة سابقة داخل الكاشير"
   },
   "PublicOrder": {
     "PartySize": "عدد الأفراد",
@@ -6972,6 +6999,26 @@
       "bonus": "مكافأة",
       "absence": "غياب",
       "partial": "جزء من المرتب"
+    }
+  },
+  "RestaurantHome": {
+    "NewOrder": "طلب جديد",
+    "Cashier": "الكاشير",
+    "OpenTables": "الطاولات المفتوحة",
+    "Menu": "المنيو",
+    "TodaySales": "مبيعات اليوم",
+    "TodayOrders": "طلبات اليوم",
+    "AverageBill": "متوسط الفاتورة",
+    "ExpectedCash": "النقدية المتوقعة",
+    "ShiftOpen": "الوردية مفتوحة",
+    "ShiftClosed": "لا توجد وردية مفتوحة",
+    "Alerts": "تنبيهات تحتاج متابعة",
+    "type": {
+      "dinein": "صالة",
+      "takeaway": "سفري",
+      "delivery": "توصيل",
+      "app": "تطبيقات",
+      "local": "محلي"
     }
   }
 }

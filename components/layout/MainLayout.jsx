@@ -100,6 +100,7 @@ import {
 } from "@/components/auth/AuthProvider";
 
 import "./MainLayout.css";
+import { isRestaurantOnly } from "@/lib/restaurant-mode";
 
 const { Header, Sider, Content } = Layout;
 
@@ -137,7 +138,7 @@ const MainLayout = ({
   const contractingOn = useModule("contracting");
   // تأجير السيارات: البيع بالفواتير بس (من غير كاشير ولا ورديات ولا عروض ولا مخازن ولا ما بعد البيع)
   const carRentalOn = useModule("carRental");
-  const simpleMode = laundryOn  //|| restaurantOn;
+  const simpleMode = laundryOn;
   // أنشطة من غير باركود (المطعم / المغسلة / تأجير العقارات - والمقاولات لما تتعمل):
   // إعدادات الباركود وطباعته مش ظاهرة
   const noBarcode = useNoBarcode();
@@ -152,6 +153,7 @@ const MainLayout = ({
   const can = useCan();
   const currentUser = useCurrentUser();
   const ownerMode = Boolean(currentUser?.ownerMode);
+  const restaurantOnly = isRestaurantOnly(currentUser?.modules);
 
   // مثال: /products/5/edit ← يتلون عنصر /products
   const menuPaths = [
@@ -296,10 +298,10 @@ const MainLayout = ({
       !realEstateOn &&
       !contractingOn &&
       link("/categories", <AppstoreOutlined />, "Categories", "categories.view"),
-    !simpleMode &&
+    !simpleMode && !restaurantOnly &&
       !realEstateOn &&
       link("/units", <ColumnWidthOutlined />, "Units", "units.view"),
-    !simpleMode &&
+    !simpleMode && !restaurantOnly &&
       !realEstateOn &&
       !contractingOn &&
       link("/products", <ShoppingOutlined />, "Products", "products.view"),
@@ -448,7 +450,7 @@ const MainLayout = ({
     // خدمات ما بعد البيع (وحدات الأنشطة): الأرقام التسلسلية، الضمان والصيانة،
     // الفنيون ومواعيدهم، عقود الصيانة الدورية
     // الخياط: مفيش خدمات ما بعد البيع (الخياطين في مجموعته)
-    group("afterSales", <ToolOutlined />, "AfterSales", tailoringOn || contractingOn || carRentalOn ? [] : [
+    group("afterSales", <ToolOutlined />, "AfterSales", tailoringOn || contractingOn || carRentalOn || restaurantOnly ? [] : [
       // السيارات (وحدة vehicles - الورش)
       link("/vehicles", <CarOutlined />, "Vehicles", "vehicles.view"),
       link("/serials", <NumberOutlined />, "SerialSearch", "serials.view"),
@@ -497,7 +499,7 @@ const MainLayout = ({
     // المخزون: المستودعات، الأرصدة، التحويلات، الجرد
     // نظام المغسلة: مفيش مخازن
     // تأجير العقارات: مفيش مخزون ولا مستودعات
-    group("inventory", <InboxOutlined />, "Inventory", simpleMode || realEstateOn || contractingOn || carRentalOn ? [] : [
+    group("inventory", <InboxOutlined />, "Inventory", simpleMode || restaurantOnly || realEstateOn || contractingOn || carRentalOn ? [] : [
       link("/inventory/stock", <BarChartOutlined />, "Stock", "stock.view"),
       // الصلاحية والدفعات (ميزة expiry): الصلاحية مقفولة لو الميزة مش في الباقة
       link(
@@ -552,7 +554,7 @@ const MainLayout = ({
       link("/roles", <SafetyCertificateOutlined />, "Roles", "roles.view"),
       // السنوات المالية (ترقيم المستندات لكل سنة + الإقفال)
       link("/admin/fiscal-years", <CalendarOutlined />, "FiscalYears", "fiscalYears.view"),
-      link(
+      !restaurantOnly && link(
         "/settings/price-lists",
         <TagsOutlined />,
         "PriceLists",
@@ -627,7 +629,7 @@ const MainLayout = ({
         "dataReset.run",
       ),
       // تعديل جماعي للأصناف (لمالك البرنامج) - تأجير العقارات: مفيش أصناف
-      !realEstateOn &&
+      !realEstateOn && !restaurantOnly &&
         link(
           "/admin/products-bulk",
           <ControlOutlined />,
@@ -698,8 +700,8 @@ const MainLayout = ({
       )}
       <Sider
         style={siderStyle}
-        width={260}
-        collapsedWidth={isMobile ? 0 : 80}
+        width={isMobile ? 232 : 238}
+        collapsedWidth={isMobile ? 56 : 72}
         trigger={null}
         collapsible
         collapsed={collapsed}
@@ -726,7 +728,7 @@ const MainLayout = ({
           className="shadow-lg"
           style={{
             // ارتفاع الهيدر أقل من الافتراضي (64px) عشان يدي مساحة أكبر للشاشة
-            height: isMobile ? 50 : 54,
+            height: isMobile ? 48 : 50,
             lineHeight: "normal",
             paddingInline: isMobile ? "0 6px" : "0 12px",
             background: colorBgContainer,
@@ -771,8 +773,9 @@ const MainLayout = ({
         </Header>
         <Content
           style={{
-            margin: isMobile ? "4px 4px 0 4px" : "8px 8px 0 8px",
-            padding: isMobile ? 8 : 10,
+            margin: isMobile ? "4px 4px 0 4px" : "6px 6px 0 6px",
+            marginInlineStart: isMobile ? 60 : undefined,
+            padding: isMobile ? 6 : 8,
             minWidth: 0,
             minHeight: "90vh",
             background: colorBgContainer,
