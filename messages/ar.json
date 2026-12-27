@@ -2357,7 +2357,28 @@
     "AutoTransitionHint": "عند نهاية فترة الفرع تُغلق الوردية تلقائيًا وتُفتح الفترة التالية، وتبقى العهدة بانتظار العدّ والاعتماد. يُنفَّذ عند أول طلب بعد نهاية الفترة (كاشير/بيع/ورديات)",
     "ShiftPeriodsOverlap": "فترات الورديات متداخلة: لا يمكن أن تعمل ورديتان في نفس الوقت على نفس الفرع",
     "ShiftPeriodsRequired": "أضف فترة وردية واحدة على الأقل لتفعيل الانتقال التلقائي",
-    "ShiftPeriodsGap": "تنبيه: توجد فجوة {minutes} دقيقة في اليوم لا تغطيها أي فترة (الفرع بلا وردية مجدولة فيها)"
+    "ShiftPeriodsGap": "تنبيه: توجد فجوة {minutes} دقيقة في اليوم لا تغطيها أي فترة (الفرع بلا وردية مجدولة فيها)",
+    "CustomerDisplay": "شاشة العميل الخلفية",
+    "CustomerDisplayEnabled": "إظهار إجمالي الفاتورة على الشاشة الخلفية",
+    "CustomerDisplayHint": "شاشة صغيرة ورا الكاشير تعرض الإجمالي فقط: LED8 أرقام أو VFD/LCD سطرين على منفذ Serial/USB. اختر النوع والبروتوكول والسرعة، ثم اتصل واختر المنفذ مرة واحدة على هذا الجهاز (Chrome/Edge). الاتصال والاختبار يحفظان اختيار هذا الجهاز",
+    "CustomerDisplayLed8": "LED8 أرقام",
+    "CustomerDisplayVfd": "VFD/LCD سطرين × 20",
+    "CustomerDisplayProtocol": {
+      "led8": "LED8 (مؤشر الإجمالي)",
+      "led8-plain": "أرقام فقط",
+      "epson": "Epson ESC/POS",
+      "cd5220": "CD5220",
+      "plain": "نص عادي"
+    },
+    "CustomerDisplayConnect": "اتصال واختيار المنفذ",
+    "CustomerDisplayTest": "اختبار 123.45",
+    "CustomerDisplayClear": "تصفير 0.00",
+    "CustomerDisplayDisconnect": "قطع الاتصال",
+    "CustomerDisplayConnected": "الشاشة متصلة",
+    "CustomerDisplayDisconnected": "الشاشة غير متصلة بعد (اختر المنفذ مرة واحدة على هذا الجهاز)",
+    "CustomerDisplayUnsupported": "المتصفح لا يدعم منفذ Serial — استخدم Chrome أو Edge على HTTPS",
+    "CustomerDisplayError": "تعذر الاتصال بالشاشة",
+    "CustomerDisplaySaved": "تم حفظ إعدادات شاشة العميل"
   },
   "DbError": {
     "Retry": "إعادة المحاولة",

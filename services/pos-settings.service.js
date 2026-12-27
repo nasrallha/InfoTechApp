@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { normalizeCustomerDisplay } from "@/lib/customer-display";
 import {
   getBranchSaleContext,
   saleProductSelect,
@@ -25,18 +26,19 @@ const cleanIds = (v) =>
 export async function getPosSettings() {
   const s = await prisma.systemSettings.findUnique({
     where: { id: 1 },
-    select: { posShowCatalog: true, posQuickItems: true },
+    select: { posShowCatalog: true, posQuickItems: true, customerDisplay: true },
   });
   return {
     showCatalog: s?.posShowCatalog ?? true,
     quickIds: cleanIds(s?.posQuickItems),
+    customerDisplay: normalizeCustomerDisplay(s?.customerDisplay),
   };
 }
 
 // شاشة الإعدادات: عرض الأصناف بس (الأصناف السريعة من الكاشير نفسه)
 export async function getPosSettingsForm() {
   const s = await getPosSettings();
-  return { showCatalog: s.showCatalog };
+  return { showCatalog: s.showCatalog, customerDisplay: s.customerDisplay };
 }
 
 export async function savePosSettings({ showCatalog }) {
@@ -46,6 +48,17 @@ export async function savePosSettings({ showCatalog }) {
     update: { posShowCatalog: showCatalog },
   });
   return getPosSettingsForm();
+}
+
+// شاشة العميل الخلفية الصغيرة (الإجمالي فقط): إعداد الشركة الافتراضي
+export async function saveCustomerDisplay(settings) {
+  const customerDisplay = normalizeCustomerDisplay(settings);
+  await prisma.systemSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1, customerDisplay },
+    update: { customerDisplay },
+  });
+  return customerDisplay;
 }
 
 // من الكاشير نفسه: الأصناف السريعة بس ← ترجع بسعر ورصيد فرع المستخدم

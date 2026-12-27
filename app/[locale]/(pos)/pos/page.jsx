@@ -119,6 +119,7 @@ async function Content({ searchParams }) {
       laundryEdit={laundryEdit}
       restaurant={restaurant}
       showCatalog={posSettings.showCatalog}
+      customerDisplay={posSettings.customerDisplay}
       quickItems={quickItems}
     />
   );

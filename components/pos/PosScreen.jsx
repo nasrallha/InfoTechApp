@@ -84,6 +84,7 @@ import {
   OpenShiftModal,
 } from "@/components/sales/ShiftModals";
 import PayModal from "./PayModal";
+import { useCustomerDisplay } from "./useCustomerDisplay";
 import ScanPay from "./ScanPay";
 import PosFreeLine from "./PosFreeLine";
 import { cashierMethods } from "@/lib/pos-payments";
@@ -202,6 +203,7 @@ export default function PosScreen({
   // عرض الأصناف بالأقسام (false ← وضع الباركود: السلة بالعرض كله) + الأصناف السريعة
   showCatalog = true,
   quickItems = [],
+  customerDisplay = null,
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -481,6 +483,8 @@ export default function PosScreen({
     rewards.available,
     rewardArgs,
   ]);
+  // شاشة العميل الخلفية الصغيرة: الإجمالي الحالي فقط (0.00 والسلة فاضية/بعد البيع)
+  useCustomerDisplay(customerDisplay, totals.total);
   const count = items.reduce((s, l) => s + Number(l.qty || 0), 0);
   // الطلب كله من الباقة (مفيش حاجة تتدفع): زرار «صرف من الباقة» بدل طرق الدفع
   const consumeOnly = pp.hasPlanLines && !(totals.total > 0);

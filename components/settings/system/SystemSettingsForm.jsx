@@ -47,6 +47,7 @@ import PageHeader from "@/components/common/PageHeader";
 import { useCan, useModule, useModuleSettings, useNoBarcode } from "@/components/auth/AuthProvider";
 import { setFreeLinesAction } from "@/actions/free-line.actions";
 import PosSettingsCard from "./PosSettingsCard";
+import CustomerDisplayCard from "./CustomerDisplayCard";
 import ModulesCard from "./ModulesCard";
 import { saveSystemSettingsAction } from "@/actions/system-settings.actions";
 import { STAFF_TITLES, TAX_MODES } from "@/validations/system-settings.schema";
@@ -374,11 +375,18 @@ export default function SystemSettingsForm({
 
 
           {/* ============ شاشة الكاشير: عرض الأصناف والأصناف السريعة ============ */}
-          {posSettings && (
+          {posSettings?.showCatalog != null && (
             <PosSettingsCard
               initial={posSettings}
               canEdit={canEdit}
               title={section(<DesktopOutlined />, t("PosSettings"))}
+            />
+          )}
+          {posSettings && (
+            <CustomerDisplayCard
+              initial={posSettings.customerDisplay}
+              canEdit={canEdit}
+              title={section(<DesktopOutlined />, t("CustomerDisplay"))}
             />
           )}
 

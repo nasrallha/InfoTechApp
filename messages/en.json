@@ -2357,7 +2357,28 @@
     "AutoTransitionHint": "At the branch period end the shift closes automatically and the next period opens; the session stays pending count/approval. Runs on the first request after the boundary (POS/sale/shifts)",
     "ShiftPeriodsOverlap": "Shift periods overlap: two shifts cannot run at the same time on one branch",
     "ShiftPeriodsRequired": "Add at least one shift period to enable auto transition",
-    "ShiftPeriodsGap": "Note: {minutes} minutes of the day are not covered by any period (no scheduled shift then)"
+    "ShiftPeriodsGap": "Note: {minutes} minutes of the day are not covered by any period (no scheduled shift then)",
+    "CustomerDisplay": "Customer rear display",
+    "CustomerDisplayEnabled": "Show the invoice total on the rear display",
+    "CustomerDisplayHint": "A small display behind the cashier showing the total only: LED8 digits or a 2x20 VFD/LCD on a Serial/USB port. Pick the type, protocol and speed, then connect and choose the port once on this device (Chrome/Edge). Connecting/testing saves this device's choice",
+    "CustomerDisplayLed8": "LED8 digits",
+    "CustomerDisplayVfd": "VFD/LCD 2x20",
+    "CustomerDisplayProtocol": {
+      "led8": "LED8 (total indicator)",
+      "led8-plain": "Digits only",
+      "epson": "Epson ESC/POS",
+      "cd5220": "CD5220",
+      "plain": "Plain text"
+    },
+    "CustomerDisplayConnect": "Connect / choose port",
+    "CustomerDisplayTest": "Test 123.45",
+    "CustomerDisplayClear": "Zero 0.00",
+    "CustomerDisplayDisconnect": "Disconnect",
+    "CustomerDisplayConnected": "Display connected",
+    "CustomerDisplayDisconnected": "Display not connected yet (choose the port once on this device)",
+    "CustomerDisplayUnsupported": "This browser has no Serial port support — use Chrome or Edge over HTTPS",
+    "CustomerDisplayError": "Could not connect to the display",
+    "CustomerDisplaySaved": "Customer display settings saved"
   },
   "DbError": {
     "Retry": "Try again",

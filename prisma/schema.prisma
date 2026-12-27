@@ -1039,6 +1039,8 @@ model SystemSettings {
   posShowCatalog Boolean @default(true)
   // الأصناف السريعة في الكاشير: أرقام الأصناف بالترتيب
   posQuickItems  Json?
+  // شاشة العميل الخلفية الصغيرة (الإجمالي فقط): { enabled, type led8|vfd, protocol, baud }
+  customerDisplay Json?
   // الأكل الصحي (وحدة mealPlans): انتهاء الباقة end في تاريخها | grace أيام سماح بعده | balance لحد ما الرصيد يخلص
   mealPlanExpiry    String @default("end") @db.VarChar(10)
   mealPlanGraceDays Int    @default(0)
