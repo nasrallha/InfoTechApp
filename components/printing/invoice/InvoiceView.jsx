@@ -82,6 +82,23 @@ export default function InvoiceView({ settings, company, branch, invoice }) {
       </>
     );
 
+  const InlineN = (ar, en) =>
+    lang === "ar" ? (
+      ar
+    ) : lang === "en" ? (
+      en || ar
+    ) : (
+      <span className="inv__inline-name">
+        {ar}
+        {en && en !== ar && (
+          <>
+            {" "}
+            <bdi className="inv__sub">{en}</bdi>
+          </>
+        )}
+      </span>
+    );
+
   // ------------------------------------------------------------
   // الحسابات
   // ------------------------------------------------------------
@@ -274,7 +291,7 @@ export default function InvoiceView({ settings, company, branch, invoice }) {
                   </td>
                 )}
                 <td className="inv__col-name">
-                  {N(arName, enName)}
+                  {InlineN(arName, enName)}
                   {!isA4 && settings.showItemCode && (
                     <div className="inv__sub">
                       <bdi>{l.code}</bdi>

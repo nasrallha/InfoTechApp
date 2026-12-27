@@ -64,6 +64,23 @@ export default function PurchaseDocument({ settings, company, purchase }) {
         <div className="inv__sub">{en}</div>
       </>
     );
+  // عربي وإنجليزي جنب بعض في نفس السطر، وبيلف لوحده لو السطر ماكفاش
+  const InlineN = (ar, en) =>
+    lang === "ar" ? (
+      ar
+    ) : lang === "en" ? (
+      en || ar
+    ) : (
+      <span className="inv__inline-name">
+        {ar}
+        {en && en !== ar && (
+          <>
+            {" "}
+            <bdi className="inv__sub">{en}</bdi>
+          </>
+        )}
+      </span>
+    );
 
   // عنوان وتليفون وسجل الفرع (أو الشركة لو الفرع بدون بيانات)
   const info = documentInfo(company, purchase.branch);
@@ -243,7 +260,7 @@ export default function PurchaseDocument({ settings, company, purchase }) {
                   </td>
                 )}
                 <td className="inv__col-name">
-                  {N(arName, enName)}
+                  {InlineN(arName, enName)}
                   {l.note && <div className="inv__note">{l.note}</div>}
                 </td>
                 <td>{qtyText(l.qty)}</td>
@@ -297,7 +314,7 @@ export default function PurchaseDocument({ settings, company, purchase }) {
 
         {purchase.payments.map((p) => (
           <div key={p.id}>
-            <span>{N(p.paymentMethod.arName, p.paymentMethod.enName)}</span>
+            <span>{InlineN(p.paymentMethod.arName, p.paymentMethod.enName)}</span>
             <bdi>{money(p.amount)}</bdi>
           </div>
         ))}

@@ -36,6 +36,12 @@
   color: #333;
 }
 
+/* اسم عربي وإنجليزي جنب بعض (صنف / طريقة دفع): يلف طبيعي لو السطر ماكفاش */
+.inv__inline-name {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
 /* ---------- الرأس ---------- */
 .inv__header {
   display: flex;
@@ -259,11 +265,12 @@
   padding-inline: 0.3mm;
 }
 
-/* المبلغ بالحروف */
+/* المبلغ بالحروف: أصغر عشان يظهر في سطر واحد على قد ما يقدر */
 .inv__words {
   margin-top: 1.5mm;
   padding: 1mm 0;
-  font-size: 0.9em;
+  font-size: 0.78em;
+  line-height: 1.25;
   text-align: center;
   border-bottom: 1px dashed #000;
 }

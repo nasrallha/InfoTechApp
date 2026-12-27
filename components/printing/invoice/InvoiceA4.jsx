@@ -87,6 +87,24 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
       </>
     );
 
+  // طريقة الدفع: عربي وإنجليزي جنب بعض في نفس السطر
+  const InlineN = (ar, en) =>
+    lang === "ar" ? (
+      ar
+    ) : lang === "en" ? (
+      en || ar
+    ) : (
+      <span className="inv__inline-name">
+        {ar}
+        {en && en !== ar && (
+          <>
+            {" "}
+            <bdi className="a4__sub">{en}</bdi>
+          </>
+        )}
+      </span>
+    );
+
   const info = documentInfo(company, doc.branch);
   const address = addressLine(info.address, L("رقم فرعي", "Add. No"));
   // التصدير: ضريبية أو مبسطة حسب اختيار الفاتورة
@@ -620,7 +638,7 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
               {payments.map((p) => (
                 <div key={p.id} className="a4__kv">
                   <span>
-                    {N(p.paymentMethod.arName, p.paymentMethod.enName)}
+                    {InlineN(p.paymentMethod.arName, p.paymentMethod.enName)}
                   </span>
                   <b>{money(p.amount)}</b>
                 </div>

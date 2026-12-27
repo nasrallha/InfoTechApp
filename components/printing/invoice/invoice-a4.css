@@ -228,7 +228,12 @@
   padding: 1.5mm 2mm;
 }
 .a4__words--qr > div:first-child {
-  font-size: 0.9em;
+  font-size: 0.8em;
+  line-height: 1.25;
+}
+.a4__words {
+  font-size: 0.85em;
+  line-height: 1.25;
 }
 .a4__words-qr {
   width: 32mm;
@@ -239,7 +244,6 @@
 .a4__payments {
   font-size: 0.9em;
 }
-.a4__payments .a4__kv > span,
 .a4__payments .a4__kv > b {
   white-space: nowrap;
 }
