@@ -8,3 +8,15 @@
 .rest-home{max-width:1280px}.rest-home__hero{padding:12px 14px;margin-bottom:8px}.rest-home__hero h1{font-size:20px}.rest-home__action{height:42px;font-size:14px}
 .rest-home .ant-card .ant-card-body{padding:8px 10px}.rest-home .ant-statistic-content{font-size:20px}
 @media(max-width:1440px){.rest-home__hero{padding:10px 12px}.rest-home__action{height:38px}}
+
+/* Card backgrounds only — page background unchanged. Soft tints from original theme vars. */
+.rest-home .ant-card{border:1px solid var(--c-primary-border);border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);background:linear-gradient(135deg,var(--c-primary-soft),#fff 72%)}
+.rest-home .ant-col:nth-child(4n+2) .ant-card{background:linear-gradient(135deg,var(--c-info-soft),#fff 72%);border-color:color-mix(in srgb,var(--c-info) 28%,#fff)}
+.rest-home .ant-col:nth-child(4n+3) .ant-card{background:linear-gradient(135deg,var(--c-success-soft),#fff 72%);border-color:var(--c-success-border)}
+.rest-home .ant-col:nth-child(4n) .ant-card{background:linear-gradient(135deg,var(--c-warning-soft),#fff 72%);border-color:color-mix(in srgb,var(--c-accent) 30%,#fff)}
+.rest-home .ant-statistic-title{color:var(--c-text2);font-weight:600}
+.rest-home .ant-statistic-content{color:var(--c-header);font-weight:700}
+.rest-home__action{border:1px solid var(--c-primary-border);background:linear-gradient(135deg,var(--c-primary-soft),#fff 75%);color:var(--c-header);font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(2) .rest-home__action{background:linear-gradient(135deg,var(--c-info-soft),#fff 75%);border-color:color-mix(in srgb,var(--c-info) 28%,#fff)}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(3) .rest-home__action{background:linear-gradient(135deg,var(--c-success-soft),#fff 75%);border-color:var(--c-success-border)}
+.rest-home__action:hover,.rest-home__action:focus{border-color:var(--c-primary);color:var(--c-primary);background:linear-gradient(135deg,var(--c-primary-soft),#fff 55%)}
