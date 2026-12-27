@@ -64,7 +64,7 @@ const diffAlert = (diff, t, money, symbol) => ({
 // - الكاشير يعدّ الموجود فعلاً، والفرق يتسجل
 // - المدير / المشرف / المالك: يقدر ينضم لدرج كاشير مفتوح ويبيع عليه
 // ============================================================
-export function OpenShiftModal({ open, onClose, onOpened, closable = true }) {
+export function OpenShiftModal({ open, onClose, onOpened, closable = true, branchId }) {
   const [cash, setCash] = useState(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -81,7 +81,7 @@ export function OpenShiftModal({ open, onClose, onOpened, closable = true }) {
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    Promise.all([getOpeningSuggestionAction(), getDrawerChoicesAction()]).then(([res, ch]) => {
+    Promise.all([getOpeningSuggestionAction(branchId), getDrawerChoicesAction(branchId)]).then(([res, ch]) => {
       if (!alive) return;
       const s = res.success ? res.data : null;
       setChoices(ch.success ? ch.data : null);
@@ -100,6 +100,7 @@ export function OpenShiftModal({ open, onClose, onOpened, closable = true }) {
   const submit = async () => {
     setSaving(true);
     const res = await openShiftAction({
+      ...(branchId ? { branchId } : {}),
       openingCash: Number(cash) || 0,
       notes,
     });

@@ -94,7 +94,7 @@ import {
   assertNotProductionLive,
   assertNotSigned,
 } from "./zatca-invoice.service";
-import { activeDrawer } from "./shift.service";
+import { activeDrawer, ensureAutoShiftTransition } from "./shift.service";
 import {
   applySaleRewards,
   assertNoGiftMethod,
@@ -224,6 +224,8 @@ async function preparePayments(db, payments, total, decimals) {
 // - من الفاتورة العادية: لو عنده درج مفتوح تُسجل عليه (فلوسها في الدرج)
 // ------------------------------------------------------------
 async function resolveShift(user, required) {
+  // بعد حد الفترة: الفاتورة تروح الوردية الجديدة مش القديمة
+  await ensureAutoShiftTransition(user, user.branch.id);
   const shift = await activeDrawer(user);
   if (shift && shift.branchId !== user.branch.id) {
     if (required) throw new AppError("ShiftOtherBranch");

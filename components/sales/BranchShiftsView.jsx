@@ -46,14 +46,19 @@ function BranchShiftTitle({ bs, t, locale }) {
 // ============================================================
 // التبويب بين ورديات الفرع والأدراج (نفس الصفحة: ?view=drawers)
 // ============================================================
-export function ShiftsTabs({ view }) {
+export function ShiftsTabs({ view, branchId }) {
   const router = useRouter();
   const t = useTranslations("Shifts");
   return (
     <Segmented
       className="mb-3"
       value={view}
-      onChange={(v) => router.push(v === "drawers" ? "/sales/shifts?view=drawers" : "/sales/shifts")}
+      onChange={(v) => {
+        const q = new URLSearchParams();
+        if (v === "drawers") q.set("view", "drawers");
+        if (branchId) q.set("branch", String(branchId));
+        router.push(`/sales/shifts${q.toString() ? `?${q.toString()}` : ""}`);
+      }}
       options={[
         { value: "branch", label: t("BranchShifts") },
         { value: "drawers", label: t("Drawers") },
@@ -65,7 +70,7 @@ export function ShiftsTabs({ view }) {
 // ============================================================
 // قائمة ورديات الفرع (المشرف: ورديات الفرع / الكاشير: الورديات اللي ليه فيها درج)
 // ============================================================
-export function BranchShiftsList({ data, status, day, dayNo, canPos }) {
+export function BranchShiftsList({ data, status, day, dayNo, branchId, canPos }) {
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
@@ -81,6 +86,7 @@ export function BranchShiftsList({ data, status, day, dayNo, canPos }) {
   const go = (params) => {
     const next = { status, day, no: dayNo, page: 1, ...params };
     const query = new URLSearchParams();
+    if (branchId) query.set("branch", String(branchId));
     if (next.status) query.set("status", next.status);
     if (next.day) query.set("day", next.day);
     if (next.day && next.no) query.set("no", String(next.no));
@@ -152,7 +158,7 @@ export function BranchShiftsList({ data, status, day, dayNo, canPos }) {
           </Link>
         )}
       </div>
-      <ShiftsTabs view="branch" />
+      <ShiftsTabs view="branch" branchId={branchId} />
       <Space className="mb-3 cp-filters" wrap>
         <Segmented
           value={status ?? "all"}

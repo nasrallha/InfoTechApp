@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Col, Input, Row, Switch, Tooltip } from "antd";
+import { Alert, Button, Card, Col, Input, Row, Switch, Tooltip } from "antd";
 import {
   DeleteOutlined,
   FieldTimeOutlined,
@@ -13,9 +13,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
 import { saveShiftSettingsAction } from "@/actions/shift.actions";
-import { isTime } from "@/lib/shift-settings";
+import { isTime, validateShiftPeriods } from "@/lib/shift-settings";
 
-const MAX_PERIODS = 6;
+const MAX_PERIODS = 8;
 
 // ============================================================
 // إعدادات الورديات (المالك) - بتتحفظ لوحدها (مش جوه فورم الإعدادات)
@@ -23,7 +23,7 @@ const MAX_PERIODS = 6;
 // - قفل وردية الفرع مع آخر درج / يدوي
 // - أوقات الورديات: وردية الفرع بتاخد اسم الفترة اللي اتفتحت فيها
 // ============================================================
-export default function ShiftSettingsCard({ initial, title }) {
+export default function ShiftSettingsCard({ initial, title, branchId }) {
   const t = useTranslations("SystemSettings");
   const tAlerts = useTranslations("Alerts");
   const tButtons = useTranslations("Buttons");
@@ -39,8 +39,10 @@ export default function ShiftSettingsCard({ initial, title }) {
     // الوقت لازم يبقى HH:mm (08:00)
     const bad = value.periods.find((p) => !p.arName.trim() || !isTime(p.start) || !isTime(p.end));
     if (bad) return message.warning(t("ShiftPeriodInvalid"));
+    if (!validateShiftPeriods(value.periods).ok) return message.warning(t("ShiftPeriodsOverlap"));
+    if (value.autoTransition && !value.periods.length) return message.warning(t("ShiftPeriodsRequired"));
     setSaving(true);
-    const res = await saveShiftSettingsAction(value);
+    const res = await saveShiftSettingsAction({ ...value, branchId });
     setSaving(false);
     if (!res.success) return showActionError(res, tAlerts, locale);
     setValue(res.data);
@@ -77,6 +79,19 @@ export default function ShiftSettingsCard({ initial, title }) {
         <Switch checked={value.autoClose} onChange={(v) => set({ autoClose: v })} />
       </div>
 
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <span>
+          {t("AutoTransition")} {hint(t("AutoTransitionHint"))}
+        </span>
+        <Switch checked={!!value.autoTransition} onChange={(v) => set({ autoTransition: v })} />
+      </div>
+      {(() => {
+        const v = validateShiftPeriods(value.periods.filter((p) => isTime(p.start) && isTime(p.end)));
+        if (!v.ok) return <Alert type="error" showIcon className="mb-2" title={t("ShiftPeriodsOverlap")} />;
+        if (value.periods.length && v.gapMinutes > 0)
+          return <Alert type="warning" showIcon className="mb-2" title={t("ShiftPeriodsGap", { minutes: v.gapMinutes })} />;
+        return null;
+      })()}
       <div className="mb-1">
         <b>{t("ShiftPeriods")}</b> {hint(t("ShiftPeriodsHint"))}
       </div>

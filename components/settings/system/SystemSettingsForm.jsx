@@ -46,7 +46,6 @@ import { MAX_DAY_START_HOUR, hourText } from "@/lib/business-day";
 import PageHeader from "@/components/common/PageHeader";
 import { useCan, useModule, useModuleSettings, useNoBarcode } from "@/components/auth/AuthProvider";
 import { setFreeLinesAction } from "@/actions/free-line.actions";
-import ShiftSettingsCard from "./ShiftSettingsCard";
 import PosSettingsCard from "./PosSettingsCard";
 import ModulesCard from "./ModulesCard";
 import { saveSystemSettingsAction } from "@/actions/system-settings.actions";
@@ -57,7 +56,6 @@ import { actionErrorText } from "@/components/common/actionError";
 // canEdit: بدون صلاحية التعديل الفورم للقراءة فقط
 export default function SystemSettingsForm({
   settings,
-  shiftSettings = null,
   // شاشة الكاشير: عرض الأصناف + الأصناف السريعة (null = النشاط من غير كاشير بالأصناف)
   posSettings = null,
   modules = null, // وضع القاعدة الواحدة: وحدات النشاط { enabled, fromEnv }
@@ -374,13 +372,6 @@ export default function SystemSettingsForm({
           {/* ============ وحدات النشاط (وضع القاعدة الواحدة بس) ============ */}
           {modules && <ModulesCard enabled={modules.enabled} fromEnv={modules.fromEnv} />}
 
-          {/* ============ الورديات (المالك): الأدراج والقفل وأوقات الورديات ============ */}
-          {shiftSettings && (
-            <ShiftSettingsCard
-              initial={shiftSettings}
-              title={section(<FieldTimeOutlined />, t("ShiftSettings"))}
-            />
-          )}
 
           {/* ============ شاشة الكاشير: عرض الأصناف والأصناف السريعة ============ */}
           {posSettings && (

@@ -10,7 +10,13 @@ import { getBaseCurrency } from "./currency.service";
 import { getDayStartHour } from "@/lib/business-day-server";
 import { bizToday } from "@/lib/business-day";
 import { dayToDbDate, isDay } from "@/lib/dates";
-import { normalizeShiftSettings, periodAt } from "@/lib/shift-settings";
+import {
+  normalizeShiftSettings,
+  periodAt,
+  periodInstanceAt,
+  validateShiftPeriods,
+} from "@/lib/shift-settings";
+import { logAudit } from "@/lib/audit";
 
 // ============================================================
 // وردية الفرع وأدراج الكاشير
@@ -24,8 +30,17 @@ import { normalizeShiftSettings, periodAt } from "@/lib/shift-settings";
 //   وردية الفرع بتتقفل مع آخر درج (أو يدوي حسب الإعدادات)
 // ============================================================
 
-// إعدادات الورديات (المالك)
-export async function getShiftSettings(db = prisma) {
+// إعدادات الورديات لكل فرع لوحده (من شاشة الورديات).
+// الفرع اللي لسه مالوش إعدادات خاصة بيرث إعدادات الشركة القديمة،
+// فمفيش تغيير سلوك للعملاء الحاليين لحد ما كل فرع يتظبط لوحده.
+export async function getShiftSettings(branchId = null, db = prisma) {
+  if (branchId) {
+    const b = await db.branch.findUnique({
+      where: { id: branchId },
+      select: { shiftSettings: true },
+    });
+    if (b?.shiftSettings) return normalizeShiftSettings(b.shiftSettings);
+  }
   const s = await db.systemSettings.findUnique({
     where: { id: 1 },
     select: { shiftSettings: true },
@@ -33,14 +48,48 @@ export async function getShiftSettings(db = prisma) {
   return normalizeShiftSettings(s?.shiftSettings);
 }
 
-export async function saveShiftSettings(data) {
+// مين يقدر يشتغل على فرع غير فرعه الحالي (إعدادات/متابعة/فتح/قفل)
+export const canAccessShiftBranch = (user, branchId) =>
+  branchId === user.branch.id ||
+  user.isOwner ||
+  user.isSuper ||
+  can(user, "allBranches.view");
+
+export async function saveShiftSettings(data, user) {
+  const branchId = data.branchId ?? user.branch.id;
+  if (!canAccessShiftBranch(user, branchId)) throw new AppError("Forbidden");
   const value = normalizeShiftSettings(data);
-  await prisma.systemSettings.upsert({
-    where: { id: 1 },
-    create: { id: 1, shiftSettings: value },
-    update: { shiftSettings: value },
+  if (!validateShiftPeriods(value.periods).ok) {
+    throw new AppError("ShiftPeriodsOverlap");
+  }
+  if (value.autoTransition && !value.periods.length) {
+    throw new AppError("ShiftPeriodsRequired");
+  }
+  await prisma.branch.update({
+    where: { id: branchId },
+    data: { shiftSettings: value },
   });
-  return value;
+  await logAudit(user, "update", "branchShiftSettings", branchId, {
+    autoTransition: value.autoTransition,
+    periods: value.periods.length,
+  });
+  return { ...value, branchId };
+}
+
+// فروع شاشة الورديات: المالك/المدير/كل الفروع يشوف الكل، وغيره فرعه بس
+export async function shiftBranchOptions(user) {
+  const all = user.isOwner || user.isSuper || can(user, "allBranches.view");
+  const branches = await prisma.branch.findMany({
+    where: { isActive: true, ...(all ? {} : { id: user.branch.id }) },
+    orderBy: { id: "asc" },
+    select: { id: true, arName: true, enName: true, shiftSettings: true },
+  });
+  const legacy = await getShiftSettings();
+  return branches.map(({ shiftSettings, ...b }) => ({
+    ...b,
+    settings: shiftSettings ? normalizeShiftSettings(shiftSettings) : legacy,
+    own: !!shiftSettings,
+  }));
 }
 
 // ------------------------------------------------------------
@@ -91,7 +140,7 @@ const shiftSelect = {
   dayNo: true,
   branchShiftId: true,
   branchShift: {
-    select: { id: true, status: true, periodArName: true, periodEnName: true, dayNo: true, businessDay: true },
+    select: { id: true, status: true, periodArName: true, periodEnName: true, dayNo: true, businessDay: true, scheduledStartAt: true, scheduledEndAt: true, autoClosed: true },
   },
   closedAt: true,
   closedBy: userSelect,
@@ -108,10 +157,14 @@ const shiftSelect = {
   depositedCash: true,
   leftCash: true,
   notes: true,
+  autoClosed: true,
+  reconciliationStatus: true,
+  reconciledAt: true,
 };
 
 // الدرج اللي المستخدم بيبيع عليه (درجه أو المنضم له) + joined
 export async function getOpenShift(user) {
+  await ensureAutoShiftTransition(user, user.branch.id);
   const d = await activeDrawer(user);
   if (!d) return null;
   const shift = await prisma.shift.findUnique({ where: { id: d.id }, select: shiftSelect });
@@ -138,8 +191,10 @@ async function previousShift(branchId, db = prisma, userId = null) {
 }
 
 // للنافذة: المبلغ المقترح لرصيد أول المدة (المتروك من الوردية السابقة)
-export async function getOpeningSuggestion(user) {
-  const prev = await previousShift(user.branch.id, prisma, user.id);
+export async function getOpeningSuggestion(user, branchId = user.branch.id) {
+  if (!canAccessShiftBranch(user, branchId)) throw new AppError("Forbidden");
+  await ensureAutoShiftTransition(user, branchId);
+  const prev = await previousShift(branchId, prisma, user.id);
   return prev
     ? {
         previousShiftId: prev.id,
@@ -169,9 +224,12 @@ async function nextDayNo(tx, branchId, day) {
 const isDayNoClash = (e) => e?.code === "P2002";
 
 export async function openShift(input, user) {
+  const branchId = input.branchId ?? user.branch.id;
+  if (!canAccessShiftBranch(user, branchId)) throw new AppError("Forbidden");
+  await ensureAutoShiftTransition(user, branchId);
   for (let attempt = 1; ; attempt++) {
     try {
-      return await openShiftOnce(input, user);
+      return await openShiftOnce({ ...input, branchId }, user);
     } catch (e) {
       if (attempt >= 3 || !isDayNoClash(e)) throw e;
     }
@@ -183,18 +241,21 @@ function openBranchShift(branchId, db = prisma) {
   return db.branchShift.findFirst({
     where: { branchId, status: "open" },
     orderBy: { id: "desc" },
-    select: { id: true, businessDay: true, dayNo: true, periodArName: true, periodEnName: true, openedAt: true },
+    select: { id: true, businessDay: true, dayNo: true, periodArName: true, periodEnName: true, openedAt: true, scheduledStartAt: true, scheduledEndAt: true, autoClosed: true },
   });
 }
 
-async function openShiftOnce({ openingCash, notes }, user) {
+async function openShiftOnce({ openingCash, notes, branchId }, user) {
   const currency = await getBaseCurrency();
   const d = currency.decimals ?? 2;
-  const [dayStart, settings] = await Promise.all([getDayStartHour(), getShiftSettings()]);
-  const day = bizToday(dayStart);
+  const [dayStart, settings] = await Promise.all([
+    getDayStartHour(),
+    getShiftSettings(branchId),
+  ]);
+  const instance = periodInstanceAt(settings.periods);
+  const day = instance?.businessDay ?? bizToday(dayStart);
   return runTx(async (tx) => {
     if (await activeDrawer(user, tx)) throw new AppError("ShiftAlreadyOpen");
-    const branchId = user.branch.id;
     // وردية الفرع: المفتوحة، أو تتفتح دلوقتي مع الدرج (أي كاشير يقدر)
     let bs = await openBranchShift(branchId, tx);
     if (bs && !settings.multiDrawer) {
@@ -202,7 +263,7 @@ async function openShiftOnce({ openingCash, notes }, user) {
       if (busy) throw new AppError("BranchShiftSingleDrawer");
     }
     if (!bs) {
-      const period = periodAt(settings.periods);
+      const period = instance?.period ?? periodAt(settings.periods);
       bs = await tx.branchShift.create({
         data: {
           branchId,
@@ -210,6 +271,8 @@ async function openShiftOnce({ openingCash, notes }, user) {
           dayNo: await nextDayNo(tx, branchId, day),
           periodArName: period?.arName ?? null,
           periodEnName: period?.enName || null,
+          scheduledStartAt: instance?.startAt ?? null,
+          scheduledEndAt: instance?.endAt ?? null,
           openedAt: new Date(),
           openedById: user.id,
         },
@@ -465,7 +528,7 @@ export async function closeShift(
     await tx.drawerJoin.updateMany({ where: { shiftId: id, leftAt: null }, data: { leftAt: new Date() } });
     // آخر درج في وردية الفرع ← الوردية بتتقفل (لو الإعداد كده)
     if (shift.branchShiftId) {
-      const settings = await getShiftSettings(tx);
+      const settings = await getShiftSettings(shift.branchId, tx);
       if (settings.autoClose) await closeBranchShiftIfDone(tx, shift.branchShiftId, user);
     }
     return { id };
@@ -522,9 +585,11 @@ export async function leaveDrawer(user) {
 }
 
 // نافذة الكاشير لما المستخدم ماعندوش درج: وردية الفرع المفتوحة وأدراجها
-export async function drawerChoices(user) {
-  const settings = await getShiftSettings();
-  const bs = await openBranchShift(user.branch.id);
+export async function drawerChoices(user, branchId = user.branch.id) {
+  if (!canAccessShiftBranch(user, branchId)) throw new AppError("Forbidden");
+  await ensureAutoShiftTransition(user, branchId);
+  const settings = await getShiftSettings(branchId);
+  const bs = await openBranchShift(branchId);
   const drawers = bs
     ? await prisma.shift.findMany({
         where: { branchShiftId: bs.id, status: "open" },
@@ -537,7 +602,7 @@ export async function drawerChoices(user) {
     drawers,
     // درج واحد للفرع ومفتوح ← مفيش درج جديد (الانضمام بس)
     canOpen: !(bs && !settings.multiDrawer && drawers.length),
-    canJoin: can(user, "shifts.joinDrawer"),
+    canJoin: branchId === user.branch.id && can(user, "shifts.joinDrawer"),
   };
 }
 
@@ -592,11 +657,13 @@ export async function listShifts({
   status,
   day,
   dayNo,
+  branchId,
   page = 1,
   pageSize = 20,
 }) {
   const where = {
     ...shiftScope(user),
+    ...(branchId && canAccessShiftBranch(user, branchId) ? { branchId } : {}),
     ...(status ? { status } : {}),
     ...(isDay(day) ? { businessDay: dayToDbDate(day) } : {}),
     ...(isDay(day) && dayNo ? { dayNo } : {}),
@@ -666,6 +733,9 @@ const branchShiftSelect = {
   dayNo: true,
   periodArName: true,
   periodEnName: true,
+  scheduledStartAt: true,
+  scheduledEndAt: true,
+  autoClosed: true,
   openedAt: true,
   openedBy: userSelect,
   closedAt: true,
@@ -679,9 +749,10 @@ function branchShiftScope(user) {
   return { branchId: user.branch.id };
 }
 
-export async function listBranchShifts({ user, status, day, dayNo, page = 1, pageSize = 20 }) {
+export async function listBranchShifts({ user, status, day, dayNo, branchId, page = 1, pageSize = 20 }) {
   const where = {
     ...branchShiftScope(user),
+    ...(branchId && canAccessShiftBranch(user, branchId) ? { branchId } : {}),
     ...(status ? { status } : {}),
     ...(isDay(day) ? { businessDay: dayToDbDate(day) } : {}),
     ...(isDay(day) && dayNo ? { dayNo } : {}),
@@ -813,5 +884,249 @@ export async function getBranchShift(id, user) {
       can(user, "shifts.close") &&
       drawers.every((x) => x.status !== "open") &&
       (can(user, "allBranches.view") || bs.branchId === user.branch.id),
+  };
+}
+
+// ============================================================
+// الانتقال التلقائي عند نهاية فترة الفرع (لو مفعّل في إعدادات الفرع)
+// - بيتقيّم كسولًا عند أول طلب له علاقة بعد الحد (كاشير/بيع/ورديات/لوحة)
+//   لأنه مفيش مجدول يقدر يلف على قواعد كل الشركات؛ وقت القفل المسجل
+//   هو نهاية الفترة المجدولة نفسها مش وقت الطلب، فالتقارير مظبوطة.
+// - القفل التلقائي ما بيخترعش عدًّا: countedCash فاضي، والمتروك =
+//   المتوقع، والحالة pending لحد العدّ/الاعتماد من شاشة الورديات.
+// - الوردية الجديدة بتتفتح بمواعيد الفترة الحالية، وأدراج نفس
+//   الكاشيرين بتتفتح برصيد أول مدة = المتروك المتوقع من اللي قبلها.
+// - قفل صف الفرع بيخلي طلبين في نفس اللحظة ما يكرروش الانتقال.
+// ============================================================
+export async function ensureAutoShiftTransition(user, branchId, now = new Date()) {
+  if (!branchId) return null;
+  const settings = await getShiftSettings(branchId);
+  if (!settings.autoTransition || !settings.periods.length) return null;
+  const current = periodInstanceAt(settings.periods, now);
+  const open = await openBranchShift(branchId);
+  const latest = open
+    ? null
+    : await prisma.branchShift.findFirst({
+        where: { branchId },
+        orderBy: { id: "desc" },
+        select: { id: true, status: true, autoClosed: true, scheduledEndAt: true },
+      });
+  const openEnd = open
+    ? (open.scheduledEndAt ??
+      periodInstanceAt(settings.periods, open.openedAt)?.endAt ??
+      null)
+    : null;
+  const mustClose = !!open && !!openEnd && now >= openEnd;
+  const mustOpen =
+    !open &&
+    !!current &&
+    !!latest?.autoClosed &&
+    latest.scheduledEndAt &&
+    latest.scheduledEndAt <= current.startAt;
+  if (!mustClose && !mustOpen) return null;
+
+  const currency = await getBaseCurrency();
+  const d = currency.decimals ?? 2;
+  const result = await runTx(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM branches WHERE id = ${branchId} FOR UPDATE`;
+    // إعادة القراءة بعد القفل: طلب تاني ممكن يكون عمل الانتقال خلاص
+    const bs = await openBranchShift(branchId, tx);
+    let closedDrawers = [];
+    let closedAt = null;
+    if (bs) {
+      const end =
+        bs.scheduledEndAt ??
+        periodInstanceAt(settings.periods, bs.openedAt)?.endAt ??
+        null;
+      if (!end || now < end) return null;
+      closedAt = end;
+      const drawers = await tx.shift.findMany({
+        where: { branchShiftId: bs.id, status: "open" },
+        select: { id: true, userId: true },
+      });
+      for (const drawer of drawers) {
+        const summary = await shiftSummary(drawer.id, tx);
+        const expected = round(summary.expectedCash, d);
+        const { count } = await tx.shift.updateMany({
+          where: { id: drawer.id, status: "open" },
+          data: {
+            status: "closed",
+            closedAt: end,
+            closedById: null,
+            expectedCash: expected,
+            countedCash: null,
+            difference: null,
+            cardExpected: summary.cardExpected,
+            cardCounted: null,
+            cardDifference: null,
+            depositedCash: 0,
+            leftCash: expected,
+            autoClosed: true,
+            reconciliationStatus: "pending",
+          },
+        });
+        if (count) {
+          closedDrawers.push({ ...drawer, leftCash: expected });
+          await tx.drawerJoin.updateMany({
+            where: { shiftId: drawer.id, leftAt: null },
+            data: { leftAt: end },
+          });
+        }
+      }
+      await tx.branchShift.updateMany({
+        where: { id: bs.id, status: "open" },
+        data: { status: "closed", closedAt: end, closedById: null, autoClosed: true },
+      });
+    } else {
+      const last = await tx.branchShift.findFirst({
+        where: { branchId },
+        orderBy: { id: "desc" },
+        select: { id: true, autoClosed: true, scheduledEndAt: true },
+      });
+      if (
+        !current ||
+        !last?.autoClosed ||
+        !last.scheduledEndAt ||
+        last.scheduledEndAt > current.startAt
+      ) {
+        return null;
+      }
+      closedAt = last.scheduledEndAt;
+      const drawers = await tx.shift.findMany({
+        where: { branchShiftId: last.id, autoClosed: true },
+        select: { id: true, userId: true, leftCash: true },
+      });
+      closedDrawers = drawers.map((x) => ({ ...x, leftCash: n(x.leftCash) }));
+    }
+    if (!current) return { closedAt, opened: null };
+    const exists = await tx.branchShift.findFirst({
+      where: { branchId, scheduledStartAt: current.startAt },
+      select: { id: true },
+    });
+    if (exists) return { closedAt, opened: exists.id };
+    const openedById = closedDrawers[0]?.userId ?? user.id;
+    const next = await tx.branchShift.create({
+      data: {
+        branchId,
+        businessDay: dayToDbDate(current.businessDay),
+        dayNo: await nextDayNo(tx, branchId, current.businessDay),
+        periodArName: current.period.arName,
+        periodEnName: current.period.enName || null,
+        scheduledStartAt: current.startAt,
+        scheduledEndAt: current.endAt,
+        openedAt: current.startAt,
+        openedById,
+      },
+      select: { id: true, businessDay: true, dayNo: true },
+    });
+    const seen = new Set();
+    for (const old of closedDrawers) {
+      if (seen.has(old.userId)) continue;
+      seen.add(old.userId);
+      const already = await tx.shift.findFirst({
+        where: { userId: old.userId, status: "open" },
+        select: { id: true },
+      });
+      if (already) continue;
+      const { number, docCode } = await nextShiftNumber(tx, branchId);
+      await tx.shift.create({
+        data: {
+          number,
+          docCode,
+          branchId,
+          userId: old.userId,
+          branchShiftId: next.id,
+          openedAt: current.startAt,
+          businessDay: next.businessDay,
+          dayNo: next.dayNo,
+          openingCash: round(old.leftCash, d),
+          previousShiftId: old.id,
+          expectedOpening: round(old.leftCash, d),
+          openingDifference: null,
+          notes: "auto-transition",
+        },
+      });
+    }
+    return { closedAt, opened: next.id };
+  });
+  if (result) {
+    await logAudit(user, "autoTransition", "branchShift", result.opened, {
+      branchId,
+      closedAt: result.closedAt,
+    });
+  }
+  return result;
+}
+
+// عدّ/اعتماد وردية اتقفلت تلقائيًا: العدّ الحقيقي + المورّد للخزنة
+export async function reconcileShift({ id, countedCash, depositedCash }, user) {
+  const currency = await getBaseCurrency();
+  const d = currency.decimals ?? 2;
+  const shift = await prisma.shift.findUnique({
+    where: { id },
+    select: { id: true, userId: true, branchId: true, status: true, expectedCash: true, reconciliationStatus: true },
+  });
+  if (!shift) throw new AppError("ShiftNotFound");
+  if (!canManage(shift, user)) throw new AppError("Forbidden");
+  if (shift.status !== "closed" || shift.reconciliationStatus !== "pending") {
+    throw new AppError("ShiftNotPendingReconciliation");
+  }
+  const counted = round(countedCash, d);
+  const deposited = round(depositedCash ?? 0, d);
+  if (deposited > counted + 0.0001) {
+    throw new AppError("DepositExceedsCash", null, {
+      depositedCash: "DepositExceedsCash",
+    });
+  }
+  const { count } = await prisma.shift.updateMany({
+    where: { id, reconciliationStatus: "pending" },
+    data: {
+      countedCash: counted,
+      difference: round(counted - n(shift.expectedCash), d),
+      depositedCash: deposited,
+      leftCash: round(counted - deposited, d),
+      reconciliationStatus: "reconciled",
+      reconciledAt: new Date(),
+    },
+  });
+  if (!count) throw new AppError("ShiftNotPendingReconciliation");
+  await logAudit(user, "reconcile", "shift", id, { counted, deposited });
+  return { id };
+}
+
+// بيانات رأس شاشة الورديات لفرع مختار: الإعدادات + الوردية الحالية + درجتي
+export async function shiftControlData(user, branchId = user.branch.id) {
+  if (!canAccessShiftBranch(user, branchId)) branchId = user.branch.id;
+  await ensureAutoShiftTransition(user, branchId);
+  const [branches, settings, branchShift, mine, pending] = await Promise.all([
+    shiftBranchOptions(user),
+    getShiftSettings(branchId),
+    openBranchShift(branchId),
+    prisma.shift.findFirst({
+      where: { userId: user.id, status: "open", branchId },
+      select: shiftSelect,
+    }),
+    prisma.shift.findMany({
+      where: {
+        branchId,
+        reconciliationStatus: "pending",
+        ...(can(user, "shifts.view") || user.isOwner || user.isSuper
+          ? {}
+          : { userId: user.id }),
+      },
+      orderBy: { id: "desc" },
+      take: 10,
+      select: shiftSelect,
+    }),
+  ]);
+  return {
+    branches,
+    branchId,
+    settings,
+    branchShift,
+    mine,
+    pending,
+    canConfigure: can(user, "systemSettings.shifts"),
+    canOpen: can(user, "sales.pos") || can(user, "sales.create") || can(user, "shifts.view"),
   };
 }

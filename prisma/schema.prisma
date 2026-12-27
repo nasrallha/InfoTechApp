@@ -89,6 +89,10 @@ model Branch {
   priceListId Int?
   priceList   PriceList? @relation(fields: [priceListId], references: [id], onDelete: SetNull)
 
+  // إعدادات ورديات الفرع ده بس: { multiDrawer, autoClose, autoTransition, periods }
+  // فاضي = يرث إعدادات الشركة القديمة (system_settings.shiftSettings) لحد ما يتظبط لوحده
+  shiftSettings Json?
+
   users    User[]
   sessions Session[] // الجلسات المفتوحة حالياً على هذا الفرع
   purchases Purchase[] // فواتير المشتريات ومرتجعاتها المسجلة على الفرع
@@ -2160,6 +2164,11 @@ model BranchShift {
   // اسم الفترة من أوقات الورديات في الإعدادات (لو متحددة) وقت الفتح
   periodArName String? @db.VarChar(50)
   periodEnName String? @db.VarChar(50)
+  // مواعيد الفترة المجدولة (بتوقيت السعودية) لو الوردية من جدول الفرع
+  scheduledStartAt DateTime?
+  scheduledEndAt   DateTime?
+  // اتقفلت لوحدها عند نهاية الفترة (مش يدوي)
+  autoClosed Boolean @default(false)
 
   openedAt   DateTime
   openedById Int
@@ -2174,6 +2183,7 @@ model BranchShift {
   updatedAt DateTime @updatedAt
 
   @@unique([branchId, businessDay, dayNo])
+  @@index([branchId, status, scheduledEndAt])
   @@index([status])
   @@index([openedById])
   @@index([closedById])
@@ -2241,6 +2251,11 @@ model Shift {
   leftCash      Decimal? @db.Decimal(18, 4)
 
   notes String? @db.VarChar(500)
+  // قفل تلقائي عند نهاية الفترة: العدّ لسه ما اتعملش (countedCash فاضي)
+  // reconciliationStatus: reconciled = اتعدّت | pending = مستنية عدّ/اعتماد
+  autoClosed           Boolean   @default(false)
+  reconciliationStatus String    @default("reconciled") @db.VarChar(15)
+  reconciledAt         DateTime?
 
   sales         Sale[]
   vouchers      Voucher[]

@@ -1586,7 +1586,10 @@
     "PayrollNetNegative": "Net pay is negative (advances/deductions exceed salary) and cannot be paid",
     "PayrollPartialExceeds": "Salary part exceeds the remaining due for this month",
     "PayrollSplitMismatch": "Split amounts must add up exactly to the remaining",
-    "RestaurantFreeLineOnly": "Restaurant purchases use free lines only"
+    "RestaurantFreeLineOnly": "Restaurant purchases use free lines only",
+    "ShiftPeriodsOverlap": "Shift periods overlap on this branch",
+    "ShiftPeriodsRequired": "Add at least one shift period to enable auto transition",
+    "ShiftNotPendingReconciliation": "This shift is not pending count/approval"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -2275,7 +2278,7 @@
     "PeriodStart": "From",
     "PeriodEnName": "English name",
     "PeriodArName": "Arabic name",
-    "ShiftPeriodsHint": "Optional: the branch shift takes the name of the period it opens in (e.g. morning, evening). Periods past midnight are supported",
+    "ShiftPeriodsHint": "This branch's shift periods only (e.g. 12:00–03:00, or three shifts 08:00–16:00, 16:00–00:00, 00:00–08:00). Overlaps are rejected; gaps are allowed",
     "ShiftPeriods": "Shift times",
     "AutoCloseBranchShiftHint": "When off, the manager or supervisor closes the branch shift after all sessions are closed",
     "AutoCloseBranchShift": "Close the branch shift with the last session",
@@ -2349,7 +2352,12 @@
     "Modules": "Activity modules",
     "SaveModules": "Save modules",
     "ModulesHint": "This copy runs without the control panel, so enable the modules the business needs (such as export invoices) here and save. Modules enabled from the settings file appear locked",
-    "ModulesSaved": "Modules saved"
+    "ModulesSaved": "Modules saved",
+    "AutoTransition": "Auto-close the shift and open the next by period times",
+    "AutoTransitionHint": "At the branch period end the shift closes automatically and the next period opens; the session stays pending count/approval. Runs on the first request after the boundary (POS/sale/shifts)",
+    "ShiftPeriodsOverlap": "Shift periods overlap: two shifts cannot run at the same time on one branch",
+    "ShiftPeriodsRequired": "Add at least one shift period to enable auto transition",
+    "ShiftPeriodsGap": "Note: {minutes} minutes of the day are not covered by any period (no scheduled shift then)"
   },
   "DbError": {
     "Retry": "Try again",
@@ -2903,7 +2911,14 @@
     "DayShift": "Shift {n} — {date}",
     "BusinessDay": "Business day",
     "ShiftOrderPrefix": "Shift",
-    "Search": "Search"
+    "Search": "Search",
+    "ScheduledEnd": "Ends",
+    "NoOpenBranchShift": "No open branch shift",
+    "PendingReconciliation": "{n} session(s) auto-closed and pending count/approval",
+    "CountAndApprove": "Count & approve",
+    "PendingReconciliationHint": "This session auto-closed at period end without a count. Enter the actual counted cash and amount deposited to the safe.",
+    "ReconciledMsg": "Shift count approved",
+    "AutoClosedPending": "Auto-closed — pending count"
   },
   "Exports": {
     "Excel": "Excel",

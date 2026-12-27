@@ -9,7 +9,7 @@ import { bizDayOf, bizRange, bizToday } from "@/lib/business-day";
 import { getDayStartHour } from "@/lib/business-day-server";
 import { docSign, formatDocNo } from "@/lib/doc-number";
 import { dailyReport, reportBranch, topProducts } from "./report.service";
-import { activeDrawer, shiftSummary } from "./shift.service";
+import { activeDrawer, ensureAutoShiftTransition, shiftSummary } from "./shift.service";
 import { getZatcaAlerts } from "./zatca-invoice.service";
 import { LOW_STOCK, NO_STOCK_MODULES } from "@/lib/stock-levels";
 
@@ -122,7 +122,7 @@ async function getCounts() {
 
 // ورديتي المفتوحة (المفروض في الدرج يظهر بصلاحية فقط: العدّ الأعمى)
 async function myShift(user) {
-  // درجه أو الدرج اللي منضم له
+  await ensureAutoShiftTransition(user, user.branch.id);
   const drawer = await activeDrawer(user);
   if (!drawer) return { open: false };
   const shift = await prisma.shift.findUnique({

@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
 import { getSystemSettings } from "@/services/system-settings.service";
-import { getShiftSettings } from "@/services/shift.service";
 import { getPosSettingsForm } from "@/services/pos-settings.service";
 import { hasModule } from "@/lib/modules";
 import SystemSettingsForm from "@/components/settings/system/SystemSettingsForm";
@@ -22,9 +21,8 @@ async function SystemSettingsContent() {
       ["realEstate", "tailoring", "contracting", "carRental", "restaurant", "laundry"].map(hasModule),
     )
   ).some(Boolean);
-  const [settings, shiftSettings, posSettings] = await Promise.all([
+  const [settings, posSettings] = await Promise.all([
     getSystemSettings(),
-    getShiftSettings(),
     noPosCatalog ? null : getPosSettingsForm(),
   ]);
   // لينك الحجز للعملاء: بكود الشركة (وضع الشركات)
@@ -46,7 +44,6 @@ async function SystemSettingsContent() {
   return (
     <SystemSettingsForm
       settings={settings}
-      shiftSettings={can(user, "systemSettings.shifts") ? shiftSettings : null}
       posSettings={posSettings}
       bookingCode={bookingCode}
       modules={modules}

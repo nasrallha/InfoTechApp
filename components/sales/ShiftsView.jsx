@@ -41,7 +41,7 @@ const userName = (u, locale) =>
 // ============================================================
 // قائمة الورديات (الكاشير يرى وردياته، والمشرف ورديات الفرع)
 // ============================================================
-export function ShiftsList({ data, status, day, dayNo, canPos }) {
+export function ShiftsList({ data, status, day, dayNo, branchId, canPos }) {
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
@@ -57,6 +57,7 @@ export function ShiftsList({ data, status, day, dayNo, canPos }) {
   const go = (params) => {
     const next = { status, day, no: dayNo, page: 1, ...params };
     const query = new URLSearchParams({ view: "drawers" });
+    if (branchId) query.set("branch", String(branchId));
     if (next.status) query.set("status", next.status);
     if (next.day) query.set("day", next.day);
     if (next.day && next.no) query.set("no", String(next.no));
@@ -127,7 +128,9 @@ export function ShiftsList({ data, status, day, dayNo, canPos }) {
       width: 120,
       align: "center",
       render: (_, s) =>
-        s.status === "open" ? (
+        s.reconciliationStatus === "pending" ? (
+          <Tag color="orange">{t("AutoClosedPending")}</Tag>
+        ) : s.status === "open" ? (
           <Tag color="green">{t("OpenNow")}</Tag>
         ) : (
           <Tag
@@ -155,7 +158,7 @@ export function ShiftsList({ data, status, day, dayNo, canPos }) {
           </Link>
         )}
       </div>
-      <ShiftsTabs view="drawers" />
+      <ShiftsTabs view="drawers" branchId={branchId} />
       <Space className="mb-3 cp-filters" wrap>
         <Segmented
           value={status ?? "all"}

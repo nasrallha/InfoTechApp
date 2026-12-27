@@ -243,6 +243,7 @@ export const updateQuotationSchema = z
 // الورديات
 // ------------------------------------------------------------
 export const openShiftSchema = z.object({
+  branchId: idField.optional(),
   openingCash: amountField.default(0),
   notes: optionalText(500),
 });

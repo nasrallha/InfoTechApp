@@ -19,12 +19,14 @@ import {
   joinDrawer,
   leaveDrawer,
   saveShiftSettings,
+  reconcileShift,
 } from "@/services/shift.service";
 
 // فتح وردية (لمن يستخدم الكاشير)
 export async function openShiftAction(input) {
+  // الكاشير أو شاشة البيع العادية أو شاشة الورديات نفسها
   return runAction(openShiftSchema, input, (d, user) => openShift(d, user), {
-    permission: "sales.pos",
+    permission: ["sales.pos", "sales.create", "shifts.view"],
     refresh: true,
   });
 }
@@ -47,9 +49,9 @@ export async function getShiftAction(id) {
 }
 
 // المبلغ المقترح لرصيد أول المدة (المتروك في الدرج من الوردية السابقة)
-export async function getOpeningSuggestionAction() {
-  return runAction(null, null, (_, user) => getOpeningSuggestion(user), {
-    permission: "sales.pos",
+export async function getOpeningSuggestionAction(branchId) {
+  return runAction(null, null, (_, user) => getOpeningSuggestion(user, branchId ?? user.branch.id), {
+    permission: ["sales.pos", "sales.create", "shifts.view"],
   });
 }
 
@@ -66,9 +68,21 @@ export async function addCashMovementAction(input) {
 }
 
 // نافذة الكاشير: وردية الفرع المفتوحة وأدراجها (فتح درج / الانضمام)
-export async function getDrawerChoicesAction() {
-  return runAction(null, null, (_, user) => drawerChoices(user), {
-    permission: "sales.pos",
+export async function getDrawerChoicesAction(branchId) {
+  return runAction(null, null, (_, user) => drawerChoices(user, branchId ?? user.branch.id), {
+    permission: ["sales.pos", "sales.create", "shifts.view"],
+  });
+}
+
+// عدّ/اعتماد وردية اتقفلت تلقائيًا
+const reconcileSchema = z.object({
+  id: idField,
+  countedCash: z.number().min(0, "MustBePositive"),
+  depositedCash: z.number().min(0, "MustBePositive").default(0),
+});
+export async function reconcileShiftAction(input) {
+  return runAction(reconcileSchema, input, (d, user) => reconcileShift(d, user), {
+    refresh: true,
   });
 }
 
@@ -98,8 +112,10 @@ export async function closeBranchShiftAction(id) {
 // إعدادات الورديات (المالك): الأدراج والقفل وأوقات الورديات
 const TIME = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "ValidationError");
 const shiftSettingsSchema = z.object({
+  branchId: idField,
   multiDrawer: z.boolean(),
   autoClose: z.boolean(),
+  autoTransition: z.boolean().default(false),
   periods: z
     .array(
       z.object({
@@ -109,11 +125,11 @@ const shiftSettingsSchema = z.object({
         end: TIME,
       }),
     )
-    .max(6),
+    .max(8),
 });
 
 export async function saveShiftSettingsAction(input) {
-  return runAction(shiftSettingsSchema, input, (d) => saveShiftSettings(d), {
+  return runAction(shiftSettingsSchema, input, (d, user) => saveShiftSettings(d, user), {
     permission: "systemSettings.shifts",
     refresh: true,
   });

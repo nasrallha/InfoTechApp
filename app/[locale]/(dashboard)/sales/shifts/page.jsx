@@ -6,44 +6,65 @@ import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
 import { parseId, parsePage } from "@/lib/purchase-pages";
 import { isDay } from "@/lib/dates";
-import { listBranchShifts, listShifts } from "@/services/shift.service";
+import { listBranchShifts, listShifts, shiftControlData } from "@/services/shift.service";
 import { ShiftsList } from "@/components/sales/ShiftsView";
 import { BranchShiftsList } from "@/components/sales/BranchShiftsView";
 import NoAccess from "@/components/common/NoAccess";
+import ShiftControlPanel from "@/components/sales/ShiftControlPanel";
 import TableSkeleton from "@/components/common/TableSkeleton";
 
 async function Content({ searchParams }) {
   const { user } = await getPageAccess();
-  if (!user || (!can(user, "shifts.view") && !can(user, "sales.pos"))) {
+  if (
+    !user ||
+    (!can(user, "shifts.view") && !can(user, "sales.pos") && !can(user, "sales.create"))
+  ) {
     return <NoAccess />;
   }
   await connection();
-  const { status, page, day, no, view } = await searchParams;
+  const { status, page, day, no, view, branch } = await searchParams;
   const st = ["open", "closed"].includes(status) ? status : undefined;
   // البحث: يوم العمل + ترتيب الوردية فيه (?day=2026-10-30&no=2)
   const d = isDay(day) ? day : undefined;
   const dayNo = d ? parseId(no) : undefined;
-  const filters = { user, status: st, day: d, dayNo, page: parsePage(page) };
+  const branchId = parseId(branch) ?? user.branch.id;
+  const control = await shiftControlData(user, branchId);
+  const filters = {
+    user,
+    status: st,
+    day: d,
+    dayNo,
+    branchId: control.branchId,
+    page: parsePage(page),
+  };
   if (view !== "drawers") {
     return (
-      <BranchShiftsList
-        data={await listBranchShifts(filters)}
-        status={st}
-        day={d}
-        dayNo={dayNo}
-        canPos={can(user, "sales.pos")}
-      />
+      <>
+        <ShiftControlPanel control={control} view="branch" />
+        <BranchShiftsList
+          data={await listBranchShifts(filters)}
+          status={st}
+          day={d}
+          dayNo={dayNo}
+          branchId={control.branchId}
+          canPos={can(user, "sales.pos")}
+        />
+      </>
     );
   }
   const data = await listShifts(filters);
   return (
-    <ShiftsList
-      data={data}
-      status={st}
-      day={d}
-      dayNo={dayNo}
-      canPos={can(user, "sales.pos")}
-    />
+    <>
+      <ShiftControlPanel control={control} view="drawers" />
+      <ShiftsList
+        data={data}
+        status={st}
+        day={d}
+        dayNo={dayNo}
+        branchId={control.branchId}
+        canPos={can(user, "sales.pos")}
+      />
+    </>
   );
 }
 

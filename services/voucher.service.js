@@ -11,7 +11,7 @@ import { round } from "@/lib/invoice-calc";
 import { dayOf, dayToDateTime, today } from "@/lib/dates";
 import { allocateFifo, partyBalance } from "./account.service";
 import { getBaseCurrency } from "./currency.service";
-import { activeDrawerId } from "./shift.service";
+import { activeDrawerId, ensureAutoShiftTransition } from "./shift.service";
 import { dateRangeWhere } from "@/lib/list-range";
 
 // ============================================================
@@ -158,7 +158,7 @@ async function prepareVoucher(data, user, existing = null, permGroup = null) {
   if (method?.type === "cash") {
     if (existing?.shiftId) shiftId = existing.shiftId;
     else {
-      // درج الكاشير (درجه أو المنضم له) على نفس الفرع
+      await ensureAutoShiftTransition(user, user.branch.id);
       shiftId = await activeDrawerId(user);
     }
   }

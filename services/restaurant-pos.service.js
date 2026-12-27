@@ -23,7 +23,7 @@ import { ensureFeeProducts, getRestaurantSettings } from "./restaurant.service";
 import { nextDailyNo, orderFields } from "./restaurant-link.service";
 import { branchPrinters } from "./restaurant-printer.service";
 import { branchTables } from "./restaurant-table.service";
-import { activeDrawer } from "./shift.service";
+import { activeDrawer, ensureAutoShiftTransition } from "./shift.service";
 import { logAudit } from "@/lib/audit";
 import { resolveBranchPrice, resolveRestaurantFees } from "@/lib/restaurant-mode";
 
@@ -427,7 +427,7 @@ export async function buildRestaurantSale(d, user) {
 // ------------------------------------------------------------
 // الكاشير شغال على الورديات: الطاولة زي الفاتورة لازم وردية مفتوحة على نفس الفرع
 async function assertOpenShift(user) {
-  // درجه أو الدرج اللي منضم له
+  await ensureAutoShiftTransition(user, user.branch.id);
   const shift = await activeDrawer(user);
   if (!shift) throw new AppError("ShiftRequired");
   if (shift.branchId !== user.branch.id) throw new AppError("ShiftOtherBranch");
