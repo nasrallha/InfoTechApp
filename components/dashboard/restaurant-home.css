@@ -1,5 +1,5 @@
 .rest-home{max-width:1180px;margin:0 auto}
-.rest-home__hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px;border-radius:14px;margin-bottom:12px;color:#fff;background:linear-gradient(120deg,var(--c-ink),var(--c-primary));background-size:cover;background-position:center}
+.rest-home__hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px;border-radius:14px;margin-bottom:12px;color:#fff;background:#134e4a;background-size:cover;background-position:center}
 .rest-home__hero h1{font-size:24px;margin:0 0 4px}
 .rest-home__hero p{margin:0;opacity:.92}
 .rest-home__action{height:52px;font-size:16px}
@@ -9,14 +9,16 @@
 .rest-home .ant-card .ant-card-body{padding:8px 10px}.rest-home .ant-statistic-content{font-size:20px}
 @media(max-width:1440px){.rest-home__hero{padding:10px 12px}.rest-home__action{height:38px}}
 
-/* Card backgrounds only — page background unchanged. Soft tints from original theme vars. */
-.rest-home .ant-card{border:1px solid var(--c-primary-border);border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);background:linear-gradient(135deg,var(--c-primary-soft),#fff 72%)}
-.rest-home .ant-col:nth-child(4n+2) .ant-card{background:linear-gradient(135deg,var(--c-info-soft),#fff 72%);border-color:color-mix(in srgb,var(--c-info) 28%,#fff)}
-.rest-home .ant-col:nth-child(4n+3) .ant-card{background:linear-gradient(135deg,var(--c-success-soft),#fff 72%);border-color:var(--c-success-border)}
-.rest-home .ant-col:nth-child(4n) .ant-card{background:linear-gradient(135deg,var(--c-warning-soft),#fff 72%);border-color:color-mix(in srgb,var(--c-accent) 30%,#fff)}
-.rest-home .ant-statistic-title{color:var(--c-text2);font-weight:600}
-.rest-home .ant-statistic-content{color:var(--c-header);font-weight:700}
-.rest-home__action{border:1px solid var(--c-primary-border);background:linear-gradient(135deg,var(--c-primary-soft),#fff 75%);color:var(--c-header);font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.05)}
-.rest-home .ant-row:first-of-type .ant-col:nth-child(2) .rest-home__action{background:linear-gradient(135deg,var(--c-info-soft),#fff 75%);border-color:color-mix(in srgb,var(--c-info) 28%,#fff)}
-.rest-home .ant-row:first-of-type .ant-col:nth-child(3) .rest-home__action{background:linear-gradient(135deg,var(--c-success-soft),#fff 75%);border-color:var(--c-success-border)}
-.rest-home__action:hover,.rest-home__action:focus{border-color:var(--c-primary);color:var(--c-primary);background:linear-gradient(135deg,var(--c-primary-soft),#fff 55%)}
+/* Card colors only — page background unchanged. Distinct SOLID colors, no gradient/transparency. */
+.rest-home .ant-card{border:1px solid #0f766e;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.12);background:#ccfbf1}
+.rest-home .ant-col:nth-child(4n+2) .ant-card{background:#bfdbfe;border-color:#1d4ed8}
+.rest-home .ant-col:nth-child(4n+3) .ant-card{background:#bbf7d0;border-color:#15803d}
+.rest-home .ant-col:nth-child(4n) .ant-card{background:#fde68a;border-color:#b45309}
+.rest-home .ant-statistic-title{color:#1e293b;font-weight:700}
+.rest-home .ant-statistic-content{color:#0f172a;font-weight:800}
+.rest-home__action{border:1px solid #0f766e;background:#14b8a6;color:#fff;font-weight:800;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(2) .rest-home__action{background:#2563eb;border-color:#1e40af;color:#fff}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(3) .rest-home__action{background:#16a34a;border-color:#166534;color:#fff}
+.rest-home__action:hover,.rest-home__action:focus{border-color:#0f172a;color:#fff;background:#0f766e}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(2) .rest-home__action:hover{background:#1d4ed8}
+.rest-home .ant-row:first-of-type .ant-col:nth-child(3) .rest-home__action:hover{background:#15803d}

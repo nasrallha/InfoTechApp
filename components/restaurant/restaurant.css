@@ -758,3 +758,38 @@
   width: 130px;
   flex-shrink: 0;
 }
+
+/* الطلب الأونلاين على التليفون: من غير تمرير أفقي، أزرار لمس كبيرة، سلة/إرسال ثابتين تحت */
+.pob-mode-wrap { margin-bottom: 12px; }
+.pob-mode { min-height: 48px; }
+.pob-mode .ant-segmented-item { min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.pob-mode-hint { margin-top: 6px; color: var(--c-muted); font-size: 13px; }
+.pob-sendbar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
+.pob-bar { bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
+.pob-modal .ant-modal-content { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.pob-modal .rpos-chip { min-height: 44px; }
+@media (max-width: 640px) {
+  .pb-page { padding: 12px 8px calc(20px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+  .pb-wrap { max-width: 100%; }
+  .pb-head { margin-bottom: 10px; }
+  .pb-logo { width: 48px; height: 48px; }
+  .pb-company { font-size: 18px; overflow-wrap: anywhere; }
+  .pb-card .ant-card-body { padding: 12px 10px; }
+  .pob-cats { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .pob-cats::-webkit-scrollbar { display: none; }
+  .pob-cat { min-height: 42px; padding: 8px 14px; }
+  .pob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pob-item { min-width: 0; min-height: 44px; }
+  .pob-item__name { overflow-wrap: anywhere; line-height: 1.35; }
+  .pob-item__add { width: 34px; height: 34px; }
+  .pob-cart { padding: 4px 8px; }
+  .pob-cart__line { flex-wrap: wrap; gap: 6px; }
+  .pob-cart__name { flex: 1 1 130px; overflow-wrap: anywhere; }
+  .pob-cart__total { min-width: 56px; }
+  .pob-cart .rpos-qty__btn, .pob-cart .ant-btn { min-width: 40px; min-height: 40px; }
+  .pob-back { min-height: 44px; }
+  .pb-card .ant-input, .pb-card .ant-input-number-input, .pb-card .ant-select-selector { min-height: 44px; font-size: 16px !important; }
+  .pb-card .ant-select-selector { align-items: center; }
+  .rpos-chips .rpos-chip { min-height: 46px; }
+  .pob-mode .ant-segmented-item-label { white-space: normal; line-height: 1.25; padding-block: 6px; }
+}

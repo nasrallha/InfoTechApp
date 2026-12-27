@@ -5682,6 +5682,7 @@
   },
   "PublicOrder": {
     "PartySize": "Party size",
+    "BookTableHint": "Book your table now — at checkout choose arrival time, party size and table so it is ready for you",
     "ChooseTable": "Choose a table",
     "LoadingTables": "Loading available tables...",
     "SeatsN": "{n} seats",

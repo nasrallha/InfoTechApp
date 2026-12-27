@@ -142,10 +142,9 @@ export async function publicMenuInfo() {
     settings: {
       online: settings.online,
       curbside: settings.curbside,
-      // حجز طاولة: لو الإعداد شغال وفيه طاولات متسجلة
-      dineIn:
-        settings.dineIn &&
-        (await prisma.restaurantTable.count({ where: { isActive: true } })) > 0,
+      // حجز طاولة: بيظهر للعميل طالما الإعداد شغال في إعدادات المطعم
+      // (لو مفيش طاولة متاحة في الميعاد، صفحة الطلب بتوضح ده بدل ما تخفي الاختيار)
+      dineIn: settings.dineIn,
       note: settings.note,
       open: settings.open,
       close: settings.close,

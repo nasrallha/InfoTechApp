@@ -299,7 +299,7 @@ function OrderFlow({ code, info, nm }) {
           type="link"
           icon={<ArrowRightOutlined />}
           onClick={() => setStep("menu")}
-          className="mb-2"
+          className="mb-2 pob-back"
           style={{ paddingInline: 0 }}
         >
           {t("BackToMenu")}
@@ -373,20 +373,7 @@ function OrderFlow({ code, info, nm }) {
             pickupAt: slots[0]?.at,
           }}
         >
-          {/* في المحل (حجز طاولة) أو سفري */}
-          {settings.dineIn && (
-            <Segmented
-              block
-              size="large"
-              className="mb-3 pob-mode"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "takeaway", label: t("mode.takeaway"), icon: <ShoppingOutlined /> },
-                { value: "dinein", label: t("mode.dinein"), icon: <ShopOutlined /> },
-              ]}
-            />
-          )}
+          {settings.dineIn && <ModeSelector mode={mode} setMode={setMode} t={t} />}
           <div className="pob-fields">
             <Form.Item
               name="customerName"
@@ -472,6 +459,7 @@ function OrderFlow({ code, info, nm }) {
             <Alert type="info" showIcon className="mb-3" title={settings.note} />
           )}
           {error && <Alert type="error" showIcon className="mb-3" title={error} />}
+          <div className="pob-sendbar">
           <Button
             type="primary"
             htmlType="submit"
@@ -483,6 +471,7 @@ function OrderFlow({ code, info, nm }) {
           >
             {t("Send")} — {fmt(total)}
           </Button>
+          </div>
           <div className="pob-muted" style={{ marginTop: 8, textAlign: "center" }}>
             {t("PayOnPickup")}
           </div>
@@ -494,6 +483,7 @@ function OrderFlow({ code, info, nm }) {
   const shown = items.filter((i) => (cat === "all" || i.categoryId === cat) && i.branchAvailability?.find((x) => x.branchId === branchId)?.isAvailable !== false);
   return (
     <>
+      {settings.dineIn && <ModeSelector mode={mode} setMode={setMode} t={t} />}
       {!slots.length && (
         <Alert
           type="warning"
@@ -581,6 +571,26 @@ function OrderFlow({ code, info, nm }) {
   );
 }
 
+// اختيار سفري / في المحل (حجز طاولة) — ظاهر من أول صفحة المنيو وفي إتمام الطلب
+function ModeSelector({ mode, setMode, t }) {
+  return (
+    <div className="pob-mode-wrap">
+      <Segmented
+        block
+        size="large"
+        className="pob-mode"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "takeaway", label: t("mode.takeaway"), icon: <ShoppingOutlined /> },
+          { value: "dinein", label: t("mode.dinein"), icon: <ShopOutlined /> },
+        ]}
+      />
+      {mode === "dinein" && <div className="pob-mode-hint">{t("BookTableHint")}</div>}
+    </div>
+  );
+}
+
 // ---------- الصنف: الحجم والإضافات والكمية ----------
 function PickModal({ item, groupById, sizeById, nm, unitPrice, onClose, onAdd }) {
   const t = useTranslations("PublicOrder");
@@ -617,6 +627,9 @@ function PickModal({ item, groupById, sizeById, nm, unitPrice, onClose, onAdd })
   return (
     <Modal
       open
+      centered
+      width="min(520px, calc(100vw - 24px))"
+      className="pob-modal"
       title={nm(item)}
       onCancel={onClose}
       okText={`${t("AddToCart")} — ${fmt(price * qty)}`}
