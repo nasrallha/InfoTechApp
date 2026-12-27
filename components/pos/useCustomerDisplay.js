@@ -119,11 +119,34 @@ const manager = {
 
 export const customerDisplayManager = manager;
 
-// الكاشير: يبعت الإجمالي الحالي بس (فاضي/بعد البيع = 0.00)، من غير ما يعطّل البيع
+// الكاشير وشاشة البيع: يبعت الإجمالي الحالي بس (فاضي/بعد الحفظ = 0.00)،
+// من غير ما يعطّل البيع. المنفذ نفسه حصري: لو تبويب تاني (كاشير/بيع)
+// ماسكه، الاتصال هنا بيفشل بهدوء والشاشة تفضل مع التبويب الأول.
+let activeHooks = 0;
+let zeroTimer = null;
+let lastSettings = null;
+
 export function useCustomerDisplay(companySettings, total) {
   const lastSent = useRef(null);
+  // الخروج من الشاشة (تنقّل/قفل) ← تصفير، إلا لو شاشة بيع تانية لسه
+  // مفتوحة في نفس الصفحة أو التنقّل رايح لشاشة بيع على طول
   useEffect(() => {
+    activeHooks += 1;
+    if (zeroTimer) clearTimeout(zeroTimer);
+    return () => {
+      activeHooks -= 1;
+      if (activeHooks > 0 || !lastSettings?.enabled) return;
+      zeroTimer = setTimeout(() => {
+        if (activeHooks === 0 && manager.writer)
+          manager.send(lastSettings, 0);
+      }, 400);
+    };
+  }, []);
+  useEffect(() => {
+    // null = الشاشة دي مش بيع (عرض سعر): ما تبعتش حتى لو الجهاز مفعّل
+    if (companySettings == null) return;
     const settings = effectiveCustomerDisplay(companySettings);
+    lastSettings = settings;
     if (!settings.enabled) return;
     const amount = formatDisplayTotal(total);
     const timer = setTimeout(async () => {

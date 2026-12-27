@@ -14,6 +14,7 @@ import {
   getSaleCustomers,
 } from "@/services/sale-catalog.service";
 import { getSaleForEdit } from "@/services/sale.service";
+import { getCustomerDisplaySettings } from "@/services/pos-settings.service";
 import SaleForm from "@/components/sales/SaleForm";
 import { listSalesReps } from "@/services/sales-rep.service";
 import { getActivePromotions } from "@/services/promotion.service";
@@ -52,12 +53,13 @@ async function Content({ params }) {
     );
   }
 
-  const [sale, customers, categories, { methods, creditMethod }] =
+  const [sale, customers, categories, { methods, creditMethod }, customerDisplay] =
     await Promise.all([
       getSaleForEdit(saleId, user),
       getSaleCustomers(user),
       getSaleCategories(),
       getPurchasePaymentMethods(),
+      getCustomerDisplaySettings(),
     ]);
   if (!sale) notFound();
   // المناديب (وحدة salesReps): مندوب الفاتورة يفضل ظاهر حتى لو اتوقف
@@ -85,6 +87,7 @@ async function Content({ params }) {
       promotions={promotions}
       zatca={zatca}
       salesReps={salesReps}
+      customerDisplay={customerDisplay}
     />
   );
 }

@@ -58,6 +58,7 @@ import SizePickerModal from "@/components/products/SizePickerModal";
 import LineConversion from "@/components/common/LineConversion";
 import { useSaveKey } from "@/components/common/useSaveKey";
 import { useCurrency } from "@/components/common/CurrencyProvider";
+import { useCustomerDisplay } from "@/components/pos/useCustomerDisplay";
 import PageHeader from "@/components/common/PageHeader";
 import InvoiceSearchButton from "@/components/invoices/InvoiceSearchButton";
 import DayPicker from "@/components/common/DayPicker";
@@ -290,6 +291,7 @@ export default function SaleForm({
   zatca = null, // { active, sendOnSave } لو الفرع مربوط بالزكاة
   isExport = false, // فاتورة تصدير جديدة (?export=1)
   salesReps = [], // المناديب (وحدة salesReps)
+  customerDisplay = null, // شاشة العميل الخلفية الصغيرة (الإجمالي فقط)
 }) {
   const [form] = Form.useForm();
   // الإضافة السريعة: الجديد بيظهر في القائمة على طول (قبل ما الصفحة تتحدث)
@@ -482,6 +484,10 @@ export default function SaleForm({
     showInvoiceProfit && canProfit && !isQuotation
       ? calcInvoiceProfit({ revenue: totals.net, lines, decimals })
       : null;
+  // شاشة العميل الخلفية: إجمالي الفاتورة بس، في البيع والتصدير
+  // (عرض السعر مش بيع على الكاونتر فمش بيتبعت) - بعد الحفظ النموذج
+  // بيتصفّر فترجع 0.00، والخروج من الشاشة بيصفّرها من الـ hook
+  useCustomerDisplay(isQuotation ? null : customerDisplay, totals.total);
   const giftSum = round(gifts.reduce((s, g) => s + (Number(g.amount) || 0), 0), decimals);
   // المطلوب بطرق الدفع العادية (بعد كروت الهدايا)
   const payDue = round(Math.max(0, totals.total - giftSum), decimals);

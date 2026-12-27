@@ -50,6 +50,15 @@ export async function savePosSettings({ showCatalog }) {
   return getPosSettingsForm();
 }
 
+// شاشة البيع: إعداد شاشة العميل بس (من غير إعدادات الكاشير)
+export async function getCustomerDisplaySettings() {
+  const s = await prisma.systemSettings.findUnique({
+    where: { id: 1 },
+    select: { customerDisplay: true },
+  });
+  return normalizeCustomerDisplay(s?.customerDisplay);
+}
+
 // شاشة العميل الخلفية الصغيرة (الإجمالي فقط): إعداد الشركة الافتراضي
 export async function saveCustomerDisplay(settings) {
   const customerDisplay = normalizeCustomerDisplay(settings);

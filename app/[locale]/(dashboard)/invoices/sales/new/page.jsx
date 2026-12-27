@@ -18,6 +18,7 @@ import { getFollowUpForSale } from "@/services/follow-up.service";
 import { bookingForSale } from "@/services/booking.service";
 import { carForSale } from "@/services/car-rental.service";
 import { getOpenShift } from "@/services/shift.service";
+import { getCustomerDisplaySettings } from "@/services/pos-settings.service";
 import SaleForm from "@/components/sales/SaleForm";
 import { listSalesReps } from "@/services/sales-rep.service";
 import { getActivePromotions } from "@/services/promotion.service";
@@ -66,6 +67,7 @@ async function Content({ searchParams }) {
     followUp,
     booking,
     rentCar,
+    customerDisplay,
   ] = await Promise.all([
     getSaleCustomers(user),
     getSaleCategories(),
@@ -86,6 +88,7 @@ async function Content({ searchParams }) {
     carId && !quotationId && !claimId && !bookingId
       ? carForSale(carId, user).catch(() => null)
       : null,
+    getCustomerDisplaySettings(),
   ]);
   if (claimId && !quotationId && !claim) notFound();
   if (quotationId && (!quotation || quotation.status !== "open")) notFound();
@@ -127,6 +130,7 @@ async function Content({ searchParams }) {
       isExport={isExport}
       shift={shift?.branchId === user.branch.id ? shift : null}
       salesReps={salesReps}
+      customerDisplay={customerDisplay}
     />
   );
 }
