@@ -13,6 +13,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { useCurrency } from "@/components/common/CurrencyProvider";
+import { cashierMethods } from "@/lib/pos-payments";
 
 const ICON = {
   cash: <DollarOutlined />,
@@ -32,7 +33,7 @@ const ICON = {
 export default function ScanPay({
   // compact: تحت السلة (وضع عرض الأصناف) - 3 في الصف وأقصر
   compact = false,
-  methods,
+  methods: allMethods,
   total,
   disabled,
   loading,
@@ -44,6 +45,7 @@ export default function ScanPay({
   const locale = useLocale();
   const t = useTranslations("Pos");
   const { amount: money, symbol } = useCurrency();
+  const methods = cashierMethods(allMethods);
   const nameOf = (m) => (locale === "ar" ? m.arName : m.enName) || m.arName;
   const cashHotkeyId = methods.find((m) => m.type === "cash" && !m.requiresReference)?.id;
   // طريقة بتطلب رقم العملية (مدى، تحويل ...): نافذة صغيرة لرقم العملية

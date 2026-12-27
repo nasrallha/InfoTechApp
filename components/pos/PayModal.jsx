@@ -21,6 +21,7 @@ import { C } from "@/lib/theme";
 import { showActionError } from "@/components/common/actionError";
 import { giftCardLookupAction } from "@/actions/rewards.actions";
 import useScanDetect from "@/components/common/useScanDetect";
+import { cashierMethods, splitRows } from "@/lib/pos-payments";
 
 const ICON = {
   cash: <DollarOutlined />,
@@ -56,7 +57,7 @@ export default function PayModal({
   open,
   total: grandTotal,
   giftOn = false,
-  methods,
+  methods: allMethods,
   creditMethod,
   hasCustomer,
   loading,
@@ -72,6 +73,7 @@ export default function PayModal({
   const tRw = useTranslations("Rewards");
   const tAlerts = useTranslations("Alerts");
   const { amount: money, decimals, symbol } = useCurrency();
+  const methods = cashierMethods(allMethods);
   const nameOf = (m) => (locale === "ar" ? m.arName : m.enName);
   const byId = useMemo(() => new Map(methods.map((m) => [m.id, m])), [methods]);
   const cash = methods.find((m) => m.type === "cash") ?? methods[0];
@@ -154,8 +156,9 @@ export default function PayModal({
     setTendered(null);
   };
   const split = () => {
+    const unused = methods.filter((m) => !rows.some((r) => r.methodId === m.id));
     const other =
-      methods.find((m) => !rows.some((r) => r.methodId === m.id)) ?? cash;
+      unused.find((m) => m.type === "card") ?? unused[0] ?? cash;
     setRows((prev) => [...prev, row(other.id, Math.max(0, remaining))]);
   };
   const credit = () => {
@@ -164,6 +167,9 @@ export default function PayModal({
   };
   const patch = (key, p) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  // تقسيم على طريقتين: كتابة مبلغ في واحدة تملأ المتبقي في التانية (والعكس)
+  const patchAmount = (key, amount) =>
+    setRows((prev) => splitRows(total, prev, key, amount ?? 0, decimals));
 
   // فئات سريعة للمبلغ المستلم
   const bills = (() => {
@@ -178,7 +184,9 @@ export default function PayModal({
   })();
 
   const confirm = () => {
-    if (rows.some((r) => !(Number(r.amount) > 0)))
+    // سطر تقسيم بصفر (كتب الإجمالي كله في الطريقة التانية) بيتلغي مش بيوقف الدفع
+    const activeRows = rows.filter((r) => Number(r.amount) > 0);
+    if (rows.length && !activeRows.length)
       return message.warning(t("AmountRequired"));
     if (paid > total + 1e-9) return message.warning(t("PaidExceeds"));
     if (remaining > 0 && !creditMethod && !(gifts.length && total <= 0)) {
@@ -186,7 +194,7 @@ export default function PayModal({
         hasCustomer ? t("CreditNotAllowed") : t("PayFullOrCustomer"),
       );
     }
-    for (const r of rows) {
+    for (const r of activeRows) {
       if (byId.get(r.methodId)?.requiresReference && !r.reference?.trim()) {
         return message.warning(t("ReferenceRequired"));
       }
@@ -195,7 +203,7 @@ export default function PayModal({
       return message.warning(t("TenderedLess"));
     }
     onPay({
-      payments: rows.map((r) => ({
+      payments: activeRows.map((r) => ({
         paymentMethodId: r.methodId,
         amount: Number(r.amount),
         reference: r.reference || undefined,
@@ -409,7 +417,7 @@ export default function PayModal({
                   min={0}
                   precision={decimals}
                   value={r.amount}
-                  onChange={(v) => patch(r.key, { amount: v ?? 0 })}
+                  onChange={(v) => patchAmount(r.key, v)}
                 />
                 {m?.requiresReference && (
                   <Input

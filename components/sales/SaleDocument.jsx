@@ -79,6 +79,24 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         <div className="inv__sub">{en}</div>
       </>
     );
+  // عربي وإنجليزي جنب بعض في نفس السطر (اسم الصنف وحجمه / طريقة الدفع):
+  // لو السطر ماكفاش بيلف لوحده للسطر اللي بعده، من غير قص ولا خروج بره الورقة
+  const InlineN = (ar, en) =>
+    lang === "ar" ? (
+      ar
+    ) : lang === "en" ? (
+      en || ar
+    ) : (
+      <span className="inv__inline-name">
+        {ar}
+        {en && en !== ar && (
+          <>
+            {" "}
+            <bdi className="inv__sub">{en}</bdi>
+          </>
+        )}
+      </span>
+    );
 
   const info = documentInfo(company, doc.branch);
   const address = addressLine(info.address, L("رقم فرعي", "Add. No"));
@@ -449,7 +467,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
                   </td>
                 )}
                 <td className="inv__col-name">
-                  {N(arName, enName)}
+                  {InlineN(arName, enName)}
                   {l.note && <div className="inv__note">{l.note}</div>}
                   {/* الغيار الجاي (زيت...) */}
                   {!isReturn && (l.nextKm != null || l.nextDate) && (
@@ -508,7 +526,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
         <div className="inv__totals inv__fees">
           {feeLines.map((l) => (
             <div key={l.id}>
-              <span>{N(l.arName, l.enName)}</span>
+              <span>{InlineN(l.arName, l.enName)}</span>
               <bdi>{money(l.totalAmount)}</bdi>
             </div>
           ))}
@@ -559,7 +577,7 @@ export default function SaleDocument({ settings, company, doc, kind }) {
           doc.payments?.map((p) => (
             <div key={p.id}>
               <span>
-                {N(p.paymentMethod.arName, p.paymentMethod.enName)}
+                {InlineN(p.paymentMethod.arName, p.paymentMethod.enName)}
                 {/* كرت الهدية: رقمه */}
                 {p.paymentMethod.type === "gift" && p.reference && (
                   <>
