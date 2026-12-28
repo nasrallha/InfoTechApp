@@ -2378,6 +2378,8 @@
     "CustomerDisplayDisconnected": "Display not connected yet (choose the port once on this device)",
     "CustomerDisplayUnsupported": "This browser has no Serial port support — use Chrome or Edge over HTTPS",
     "CustomerDisplayError": "Could not connect to the display",
+    "CustomerDisplayErrorNoPort": "No port was selected — press Connect / choose port, pick the port in the popup, then Connect",
+    "CustomerDisplayErrorBusy": "The port is busy or open in another tab/program — close it and try again",
     "CustomerDisplaySaved": "Customer display settings saved"
   },
   "DbError": {

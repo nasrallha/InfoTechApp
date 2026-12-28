@@ -60,12 +60,33 @@ const manager = {
     return () => this.listeners.delete(fn);
   },
   async open(port, baud) {
-    if (this.port === port && this.writer && this.baud === baud) return true;
+    // نفس المنفذ ونفس السرعة واتصال سليم: مفيش إعادة فتح
+    // تغيير السرعة وانت متصل بيقفل ويعيد الفتح بالسرعة الجديدة على نفس
+    // المنفذ الممنوح (من غير نافذة اختيار تاني)
+    if (
+      this.port === port &&
+      this.writer &&
+      this.baud === baud &&
+      this.status === "connected"
+    )
+      return true;
     await this.close();
-    await port.open({ baudRate: baud, dataBits: 8, stopBits: 1, parity: "none" });
+    await port.open({
+      baudRate: baud,
+      dataBits: 8,
+      stopBits: 1,
+      parity: "none",
+      flowControl: "none",
+    });
     this.port = port;
     this.baud = baud;
     this.writer = port.writable.getWriter();
+    // بعض شاشات VFD الداخلية مابتستجيبش غير وخطوط DTR/RTS مفعّلة
+    try {
+      await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+    } catch {
+      /* منفذ ما بيدعمش الإشارات: الكتابة تكمل عادي */
+    }
     this.setStatus("connected");
     return true;
   },
@@ -90,6 +111,10 @@ const manager = {
     }
   },
   async close() {
+    // استنى الكتابات المعلّقة تخلص قبل القفل (تغيير السرعة/قطع الاتصال)
+    try {
+      await this.queue;
+    } catch {}
     try {
       this.writer?.releaseLock();
     } catch {}
@@ -102,17 +127,31 @@ const manager = {
     if (this.status === "connected") this.setStatus("disconnected");
   },
   // كتابة متسلسلة بمهلة صغيرة بين الأوامر (LED8 بتاخد أمر في كل كتابة)
+  // بترجع true لو الكتابة وصلت، وfalse لو فشلت (الخطأ بيظهر في الحالة)
   send(settings, total) {
     const writes = customerDisplayWrites(settings, total);
-    this.queue = this.queue
-      .then(async () => {
-        if (!this.writer) return;
-        for (const w of writes) {
-          await this.writer.write(w);
-          await new Promise((r) => setTimeout(r, 40));
-        }
-      })
-      .catch((e) => this.setStatus("error", e?.message || String(e)));
+    const run = this.queue.then(async () => {
+      if (!this.writer) return false;
+      for (const w of writes) {
+        await this.writer.write(w);
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      return true;
+    });
+    this.queue = run.catch(async (e) => {
+      this.setStatus("error", e?.message || String(e));
+      // كاتب بايظ مايفضلش ماسك المنفذ: صفّر عشان الاتصال الجاي يعيد الفتح
+      try {
+        this.writer?.releaseLock();
+      } catch {}
+      this.writer = null;
+      try {
+        await this.port?.close();
+      } catch {}
+      this.port = null;
+      this.baud = null;
+      return false;
+    });
     return this.queue;
   },
 };

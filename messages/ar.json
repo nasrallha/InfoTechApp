@@ -2378,6 +2378,8 @@
     "CustomerDisplayDisconnected": "الشاشة غير متصلة بعد (اختر المنفذ مرة واحدة على هذا الجهاز)",
     "CustomerDisplayUnsupported": "المتصفح لا يدعم منفذ Serial — استخدم Chrome أو Edge على HTTPS",
     "CustomerDisplayError": "تعذر الاتصال بالشاشة",
+    "CustomerDisplayErrorNoPort": "لم يتم اختيار منفذ — دوس «اتصال واختيار المنفذ» واختر المنفذ من النافذة ثم Connect",
+    "CustomerDisplayErrorBusy": "المنفذ مشغول أو مفتوح في تبويب/برنامج تاني — اقفله وجرّب تاني",
     "CustomerDisplaySaved": "تم حفظ إعدادات شاشة العميل"
   },
   "DbError": {

@@ -44,12 +44,12 @@ test("LED8: clear, digits, total indicator as separate writes", () => {
 
 test("VFD presets show TOTAL and the amount only", () => {
   const epson = text(customerDisplayWrites({ type: "vfd" }, 50));
-  assert.equal(epson[0], "\x0cTOTAL               ");
+  assert.equal(epson[0], "\x1b@\x0cTOTAL               ");
   assert.equal(epson[1], "\x1f$\x01\x02               50.00");
   const cd = text(
     customerDisplayWrites({ type: "vfd", protocol: "cd5220" }, 50),
   );
-  assert.equal(cd[0], "\x1bQATOTAL               \r");
+  assert.equal(cd[0], "\x1b@\x1bQATOTAL               \r");
   assert.equal(cd[1], "\x1bQB               50.00\r");
   const plain = text(
     customerDisplayWrites({ type: "vfd", protocol: "plain" }, 50),

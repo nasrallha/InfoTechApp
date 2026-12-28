@@ -58,26 +58,34 @@ export default function CustomerDisplayCard({ initial, title, canEdit }) {
     message.success(t("CustomerDisplaySaved"));
   };
 
+  // الاتصال والاختبار بيستخدموا الاختيار الحالي في الشاشة على طول
+  // (مش المحفوظ): تغيير البروتوكول بيطبق فورًا، وتغيير السرعة وانت
+  // متصل بيعيد فتح نفس المنفذ بالسرعة الجديدة
   const connect = async () => {
     saveDeviceCustomerDisplay({ ...settings, enabled: true });
     const ok = await customerDisplayManager.connect(settings.baud, {
       request: true,
     });
-    if (ok) customerDisplayManager.send(settings, 0);
+    if (ok) await customerDisplayManager.send(settings, 0);
   };
   const test = async (amount) => {
     saveDeviceCustomerDisplay({ ...settings, enabled: true });
     if (await customerDisplayManager.connect(settings.baud, { request: true }))
-      customerDisplayManager.send(settings, amount);
+      await customerDisplayManager.send(settings, amount);
   };
 
+  const errorText = /no port selected/i.test(error)
+    ? t("CustomerDisplayErrorNoPort")
+    : /already open|in use|failed to open|access denied|busy/i.test(error)
+      ? t("CustomerDisplayErrorBusy")
+      : t("CustomerDisplayError");
   const statusText =
     status === "connected"
       ? t("CustomerDisplayConnected")
       : status === "unsupported"
         ? t("CustomerDisplayUnsupported")
         : status === "error"
-          ? `${t("CustomerDisplayError")}${error ? `: ${error}` : ""}`
+          ? errorText
           : t("CustomerDisplayDisconnected");
 
   return (
@@ -171,7 +179,7 @@ export default function CustomerDisplayCard({ initial, title, canEdit }) {
       </div>
       <Alert
         className="mt-3"
-        type={status === "connected" ? "success" : "info"}
+        type={status === "connected" ? "success" : status === "error" ? "error" : "info"}
         showIcon
         title={supported ? statusText : t("CustomerDisplayUnsupported")}
       />
