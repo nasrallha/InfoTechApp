@@ -366,7 +366,7 @@ export default function SystemSettingsForm({
               tooltip={t("DayStartHourHint")}
               className="mb-0"
             >
-              <Select style={{ maxWidth: 320 }} options={dayStartOptions} />
+              <Select style={{ width: "100%" }} options={dayStartOptions} />
             </Form.Item>
           </Card>
 
