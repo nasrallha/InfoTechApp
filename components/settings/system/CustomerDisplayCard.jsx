@@ -61,10 +61,13 @@ export default function CustomerDisplayCard({ initial, title, canEdit }) {
   // الاتصال والاختبار بيستخدموا الاختيار الحالي في الشاشة على طول
   // (مش المحفوظ): تغيير البروتوكول بيطبق فورًا، وتغيير السرعة وانت
   // متصل بيعيد فتح نفس المنفذ بالسرعة الجديدة
+  // زرار الاتصال بيفتح نافذة اختيار المنفذ في كل ضغطة (حتى لو متصل)
+  // عشان تجربة منفذ تاني من COM1..COM6؛ الاختبار/التصفير بيستخدموا
+  // المنفذ الحالي من غير نافذة
   const connect = async () => {
     saveDeviceCustomerDisplay({ ...settings, enabled: true });
     const ok = await customerDisplayManager.connect(settings.baud, {
-      request: true,
+      picker: true,
     });
     if (ok) await customerDisplayManager.send(settings, 0);
   };

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   customerDisplayWrites,
   formatDisplayTotal,
+  isSerialPickerCancel,
   normalizeCustomerDisplay,
+  portsToForget,
 } from "../lib/customer-display.js";
 
 const text = (writes) =>
@@ -55,4 +57,26 @@ test("VFD presets show TOTAL and the amount only", () => {
     customerDisplayWrites({ type: "vfd", protocol: "plain" }, 50),
   );
   assert.equal(plain[0], "\x1b@TOTAL                              50.00");
+});
+
+test("port reselection: forget previously granted ports, keep chosen", () => {
+  const com5 = { id: "COM5" };
+  const com1 = { id: "COM1" };
+  const com2 = { id: "COM2" };
+  // اختار COM1 بعد ما كان COM5 ممنوح: القديم يتنسي والمختار يفضل
+  assert.deepEqual(portsToForget([com5, com1], com1), [com5]);
+  assert.deepEqual(portsToForget([com1, com2, com5], com2), [com1, com5]);
+  assert.deepEqual(portsToForget([com1], com1), []);
+  assert.deepEqual(portsToForget([], com1), []);
+  assert.deepEqual(portsToForget(null, com1), []);
+});
+
+test("picker cancel is not a connection error", () => {
+  assert.equal(isSerialPickerCancel({ name: "NotFoundError" }), true);
+  assert.equal(
+    isSerialPickerCancel(new Error("No port selected by the user.")),
+    true,
+  );
+  assert.equal(isSerialPickerCancel(new Error("Failed to open serial port")), false);
+  assert.equal(isSerialPickerCancel(null), false);
 });

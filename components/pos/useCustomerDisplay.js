@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import {
   customerDisplayWrites,
   formatDisplayTotal,
+  isSerialPickerCancel,
   normalizeCustomerDisplay,
+  portsToForget,
 } from "@/lib/customer-display";
 
 // شاشة العميل الخلفية الصغيرة (LED8 أرقام / VFD سطرين) على منفذ Serial
@@ -90,22 +92,51 @@ const manager = {
     this.setStatus("connected");
     return true;
   },
-  // request=true: اختيار المنفذ بضغطة المستخدم (الإعدادات)
-  // request=false: إعادة اتصال صامتة بمنفذ سبق اختياره (الكاشير)
-  async connect(baud, { request = false } = {}) {
+  // picker=true (زرار «اتصال واختيار المنفذ» في الإعدادات): نافذة
+  //   اختيار المنفذ تفتح في كل ضغطة، حتى لو في منفذ ممنوح/متصل،
+  //   عشان المستخدم يقدر يجرّب منفذ تاني (COM1..COM6). النافذة بتفتح
+  //   قبل قفل الاتصال الحالي: إلغاؤها مايخسرش الاتصال ولا الإذن.
+  // request=true (اختبار/تصفير في الإعدادات): المنفذ الحالي/الممنوح،
+  //   والنافذة بس لو مفيش منفذ ممنوح أصلًا.
+  // من غير حاجة (الكاشير/البيع): إعادة اتصال صامتة بالمنفذ الممنوح،
+  //   وهو المختار أخيرًا لأن القديم بيتنسي بعد كل اختيار ناجح.
+  async connect(baud, { request = false, picker = false } = {}) {
     if (!serialSupported()) {
       this.setStatus("unsupported");
       return false;
     }
     try {
-      let [port] = await navigator.serial.getPorts();
-      if (!port && request) port = await navigator.serial.requestPort();
+      let port;
+      if (picker) {
+        port = await navigator.serial.requestPort();
+      } else {
+        [port] = await navigator.serial.getPorts();
+        if (!port && request) port = await navigator.serial.requestPort();
+      }
       if (!port) {
         this.setStatus("disconnected");
         return false;
       }
-      return await this.open(port, baud);
+      const ok = await this.open(port, baud);
+      if (ok && picker) {
+        // الاختيار نجح واتفتح: انسى أي منفذ ممنوح قديم عشان الاتصال
+        // الصامت بعد كده مايرجعش لمنفذ غلط. فشل النسيان مايوقفش حاجة.
+        try {
+          const granted = await navigator.serial.getPorts();
+          for (const old of portsToForget(granted, port)) {
+            try {
+              await old.forget?.();
+            } catch {}
+          }
+        } catch {}
+      }
+      return ok;
     } catch (e) {
+      // إلغاء النافذة وانت متصل: الاتصال الحالي يفضل شغال زي ما هو
+      if (picker && isSerialPickerCancel(e) && this.writer) {
+        this.setStatus("connected");
+        return false;
+      }
       this.setStatus("error", e?.message || String(e));
       return false;
     }

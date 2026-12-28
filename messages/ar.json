@@ -2360,7 +2360,7 @@
     "ShiftPeriodsGap": "تنبيه: توجد فجوة {minutes} دقيقة في اليوم لا تغطيها أي فترة (الفرع بلا وردية مجدولة فيها)",
     "CustomerDisplay": "شاشة العميل الخلفية",
     "CustomerDisplayEnabled": "إظهار إجمالي الفاتورة على الشاشة الخلفية",
-    "CustomerDisplayHint": "شاشة صغيرة ورا الكاشير تعرض الإجمالي فقط: LED8 أرقام أو VFD/LCD سطرين على منفذ Serial/USB. اختر النوع والبروتوكول والسرعة، ثم اتصل واختر المنفذ مرة واحدة على هذا الجهاز (Chrome/Edge). الاتصال والاختبار يحفظان اختيار هذا الجهاز",
+    "CustomerDisplayHint": "شاشة صغيرة ورا الكاشير تعرض الإجمالي فقط: LED8 أرقام أو VFD/LCD سطرين على منفذ Serial/USB. اختر النوع والبروتوكول والسرعة، ثم دوس «اتصال واختيار المنفذ» واختر منفذ الشاشة (Chrome/Edge) — الزرار بيفتح نافذة اختيار المنفذ في كل ضغطة عشان تجرّب منفذ تاني لو الشاشة ما استجابتش. الاتصال والاختبار يحفظان اختيار هذا الجهاز",
     "CustomerDisplayLed8": "LED8 أرقام",
     "CustomerDisplayVfd": "VFD/LCD سطرين × 20",
     "CustomerDisplayProtocol": {
@@ -2375,7 +2375,7 @@
     "CustomerDisplayClear": "تصفير 0.00",
     "CustomerDisplayDisconnect": "قطع الاتصال",
     "CustomerDisplayConnected": "الشاشة متصلة",
-    "CustomerDisplayDisconnected": "الشاشة غير متصلة بعد (اختر المنفذ مرة واحدة على هذا الجهاز)",
+    "CustomerDisplayDisconnected": "الشاشة غير متصلة بعد (دوس «اتصال واختيار المنفذ» واختر منفذ الشاشة)",
     "CustomerDisplayUnsupported": "المتصفح لا يدعم منفذ Serial — استخدم Chrome أو Edge على HTTPS",
     "CustomerDisplayError": "تعذر الاتصال بالشاشة",
     "CustomerDisplayErrorNoPort": "لم يتم اختيار منفذ — دوس «اتصال واختيار المنفذ» واختر المنفذ من النافذة ثم Connect",

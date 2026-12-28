@@ -2360,7 +2360,7 @@
     "ShiftPeriodsGap": "Note: {minutes} minutes of the day are not covered by any period (no scheduled shift then)",
     "CustomerDisplay": "Customer rear display",
     "CustomerDisplayEnabled": "Show the invoice total on the rear display",
-    "CustomerDisplayHint": "A small display behind the cashier showing the total only: LED8 digits or a 2x20 VFD/LCD on a Serial/USB port. Pick the type, protocol and speed, then connect and choose the port once on this device (Chrome/Edge). Connecting/testing saves this device's choice",
+    "CustomerDisplayHint": "A small display behind the cashier showing the total only: LED8 digits or a 2x20 VFD/LCD on a Serial/USB port. Pick the type, protocol and speed, then press Connect / choose port and pick the display port (Chrome/Edge) — the button opens the port picker on every press so you can try another COM port if the display does not respond. Connecting/testing saves this device's choice",
     "CustomerDisplayLed8": "LED8 digits",
     "CustomerDisplayVfd": "VFD/LCD 2x20",
     "CustomerDisplayProtocol": {
@@ -2375,7 +2375,7 @@
     "CustomerDisplayClear": "Zero 0.00",
     "CustomerDisplayDisconnect": "Disconnect",
     "CustomerDisplayConnected": "Display connected",
-    "CustomerDisplayDisconnected": "Display not connected yet (choose the port once on this device)",
+    "CustomerDisplayDisconnected": "Display not connected yet (press Connect / choose port and pick the display port)",
     "CustomerDisplayUnsupported": "This browser has no Serial port support — use Chrome or Edge over HTTPS",
     "CustomerDisplayError": "Could not connect to the display",
     "CustomerDisplayErrorNoPort": "No port was selected — press Connect / choose port, pick the port in the popup, then Connect",
