@@ -315,9 +315,17 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       align: "center",
       render: (v) => `${v}%`,
     },
-    // الرصيد الحالي (مجموع المستودعات التي يراها المستخدم)، وبالوحدات عند الوقوف عليه
+    // الرصيد: لو مختار مستودع من فلتر «متاح في» = رصيد الصنف في المستودع
+    // ده بس، ومن غير اختيار = مجموع كل المستودعات. بالوحدات عند الوقوف عليه
     {
-      title: tTable("Stock"),
+      title: (() => {
+        const w = warehouses.find((x) => x.id === query.warehouseId);
+        if (w) return tTable("StockInWarehouse", { name: nameOf(w) });
+        // موظف الفرع شايف مستودع فرعه بس ← «الرصيد» من غير «كل المستودعات»
+        return warehouses.length
+          ? tTable("StockAllWarehouses")
+          : tTable("Stock");
+      })(),
       key: "stock",
       width: 140,
       align: "center",

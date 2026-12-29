@@ -200,14 +200,12 @@ export async function getProductsPage({
         { category: { enName: { contains: category } } },
       ],
     });
-  // المستودع الرئيسي فيه كل الأصناف دايماً ← فلتره = من غير شرط
-  if (warehouseId && warehouseId !== (await getMainWarehouseId()))
-    conditions.push({
-      OR: [
-        { allWarehouses: true },
-        { warehouses: { some: { warehouseId } } },
-      ],
-    });
+  // اختيار مستودع (الخبر مثلاً) لا يصفّي الأصناف: الأصناف على مستوى
+  // الشركة كلها، والاختيار يحدد عمود الرصيد بس = رصيد الصنف في المستودع
+  // ده (صفر لو مالوش رصيد فيه). من غير اختيار = مجموع كل المستودعات
+  // اللي المستخدم شايفها. مستودع مش من اللي شايفهم = يتلغي (حماية)
+  const stockWarehouseId =
+    warehouseId && warehouseIds.includes(warehouseId) ? warehouseId : null;
   if (serial === true) conditions.push({ serialCount: { gt: 0 } });
   if (serial === false) conditions.push({ serialCount: 0 });
   if (status !== null && status !== undefined)
@@ -252,7 +250,7 @@ export async function getProductsPage({
     prisma.product.findMany({
       where, orderBy,
       skip: (currentPage - 1) * take, take,
-      select: listSelect(warehouseIds),
+      select: listSelect(stockWarehouseId ? [stockWarehouseId] : warehouseIds),
     }),
   ]);
   return { total, rows: products.map(toListRow), page: currentPage, focusFound };
