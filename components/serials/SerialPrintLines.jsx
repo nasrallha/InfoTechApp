@@ -14,7 +14,7 @@ const STAFF_LABEL = {
 
 // ============================================================
 // الأرقام التسلسلية والضمان تحت الصنف (الطباعة وتفاصيل الفاتورة)
-// line.serials: [{ serialText, serial2Text, serial: { isUsed } }]
+// line.serials: [{ serialText, serial2Text }] — الرقم بس، من غير حالة (مستعمل) ولا ضمان في الطباعة
 // L(ar, en): نص الطباعة باللغة/اللغتين حسب إعدادات الفاتورة
 // date: تاريخ الفاتورة (لحساب نهاية الضمان)
 // showWarranty: false في المرتجع (من غير الضمان والموعد)
@@ -35,7 +35,6 @@ export default function SerialPrintLines({
     ? (line.serials ?? line.returnedSerials ?? []).map((s) => ({
         text: s.serialText ?? s.serial,
         text2: s.serial2Text ?? s.serial2,
-        used: s.serial?.isUsed ?? s.isUsed,
       })).filter((s) => s.text)
     : [];
   // المرتجع: الأرقام بس من غير الضمان
@@ -45,7 +44,6 @@ export default function SerialPrintLines({
   const hasJob = Boolean(tech || line.jobAt);
   if (!serials.length && !(months > 0) && !hasJob) return null;
   const end = warrantyEndDay(date, months);
-  const used = serials.some((s) => s.used);
   return (
     // أسود وبخط عادي (مش رمادي ولا صغير) عشان مايبهتش على طابعة الكاشير
     <div
@@ -60,7 +58,6 @@ export default function SerialPrintLines({
               .map((s) => (s.text2 ? `${s.text} / ${s.text2}` : s.text))
               .join("، ")}
           </bdi>
-          {used ? ` (${L("مستعمل", "Used")})` : ""}
         </div>
       )}
       {months > 0 && (

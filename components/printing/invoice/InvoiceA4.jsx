@@ -488,10 +488,13 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
               isSale ? "Customer name" : "Supplier name",
               <b key="n">{(lang === "en" ? partyEn || partyAr : partyAr || partyEn) || L("عميل نقدي", "Cash customer")}</b>,
             ],
-            ["الجوال", "Phone", <bdi key="p">{doc.customer?.phone ?? doc.supplier?.phone ?? ""}</bdi>],
-            ["الرقم الضريبي", "VAT No", <bdi key="t">{partyTax ?? ""}</bdi>],
-            ["السجل التجاري", "CR No", <bdi key="c">{partyCr ?? ""}</bdi>],
-            ["العنوان", "Address", partyAddress],
+            // السطر الفاضي بيختفي (عميل نقدي من غير بيانات) عشان ما ياخدش مساحة
+            ...((doc.customer?.phone ?? doc.supplier?.phone)
+              ? [["الجوال", "Phone", <bdi key="p">{doc.customer?.phone ?? doc.supplier?.phone}</bdi>]]
+              : []),
+            ...(partyTax ? [["الرقم الضريبي", "VAT No", <bdi key="t">{partyTax}</bdi>]] : []),
+            ...(partyCr ? [["السجل التجاري", "CR No", <bdi key="c">{partyCr}</bdi>]] : []),
+            ...(partyAddress ? [["العنوان", "Address", partyAddress]] : []),
           ].map((row) => totalRow(row))}
           {/* طلب التفصيل (الخياط) */}
           {doc.tailor && (

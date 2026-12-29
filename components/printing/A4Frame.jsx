@@ -118,10 +118,18 @@ export function BilingualHeader({ company, branch }) {
 
 // ============================================================
 // بيانات العميل / المورد ثنائي اللغة: نفس القيم، التسميات عربي يمين وإنجليزي شمال
-// rows: [[عربي, English, القيمة]] (كل السطور ظاهرة حتى لو القيمة فاضية)
+// rows: [[عربي, English, القيمة]] (السطر الفاضي بيختفي عشان ما ياخدش مساحة)
 // ============================================================
+const hasPartyValue = (v) => {
+  if (v == null || v === false || v === "") return false;
+  if (typeof v === "string") return v.trim() !== "";
+  // عنصر React (bdi/b): قيمته في children
+  if (typeof v === "object" && "props" in v) return hasPartyValue(v.props?.children);
+  return true;
+};
+
 export function BilingualParty({ titleAr, titleEn, rows }) {
-  const list = rows;
+  const list = rows.filter(([, , v]) => hasPartyValue(v));
   return (
     <section className="bi-party">
       <div className="bi-party__title">
