@@ -123,6 +123,7 @@ export async function VoucherViewContent({ params, searchParams }) {
       canUpdate={voucher.type !== "offset" && can(user, `${perm}.update`)}
       canDelete={can(user, `${perm}.delete`)}
       autoPrint={sp?.print === "1"}
+      autoPdf={sp?.pdf === "1"}
     />
   );
 }

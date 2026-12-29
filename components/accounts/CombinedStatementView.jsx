@@ -20,7 +20,10 @@ import {
   Tooltip,
 } from "antd";
 import {
+  FilePdfOutlined,
   LinkOutlined,
+  PrinterOutlined,
+  SaveOutlined,
   QuestionCircleOutlined,
   SearchOutlined,
   SwapOutlined,
@@ -291,7 +294,8 @@ export default function CombinedStatementView({
     setOffsetOpen(true);
   };
 
-  const saveOffset = async () => {
+  const saveOffset = async (mode = "only") => {
+    if (saving) return;
     if (!(offset.amount > 0)) return message.error(t("AmountRequired"));
     if (offset.amount > maxOffset + 0.0001)
       return message.error(tAlerts("OffsetExceedsBalance"));
@@ -307,6 +311,13 @@ export default function CombinedStatementView({
     if (!res.success) return showActionError(res, tAlerts, locale);
     message.success(t("OffsetSaved"));
     setOffsetOpen(false);
+    // حفظ فقط: نفضل في الكشف؛ طباعة/PDF: نفتح سند المقاصة المحفوظ
+    if (mode !== "only" && res.data?.id) {
+      router.push(
+        `/accounts/vouchers/${res.data.id}?${mode === "pdf" ? "pdf" : "print"}=1`,
+      );
+      return;
+    }
     router.refresh();
   };
 
@@ -538,9 +549,40 @@ export default function CombinedStatementView({
         open={offsetOpen}
         onCancel={() => setOffsetOpen(false)}
         title={t("Offset")}
-        okText={t("SaveOffset")}
-        onOk={saveOffset}
-        confirmLoading={saving}
+        footer={[
+          <Button key="cancel" onClick={() => setOffsetOpen(false)}>
+            {t("Cancel")}
+          </Button>,
+          <Button
+            key="only"
+            type="primary"
+            icon={<SaveOutlined />}
+            loading={saving}
+            onClick={() => saveOffset("only")}
+          >
+            {t("SaveOnly")}
+          </Button>,
+          <Button
+            key="print"
+            color="blue"
+            variant="solid"
+            icon={<PrinterOutlined />}
+            loading={saving}
+            onClick={() => saveOffset("print")}
+          >
+            {t("SaveAndPrint")}
+          </Button>,
+          <Button
+            key="pdf"
+            color="red"
+            variant="solid"
+            icon={<FilePdfOutlined />}
+            loading={saving}
+            onClick={() => saveOffset("pdf")}
+          >
+            {t("SaveAndPdf")}
+          </Button>,
+        ]}
         destroyOnHidden
       >
         <Alert

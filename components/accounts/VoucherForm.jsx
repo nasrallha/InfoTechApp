@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -20,7 +20,9 @@ import {
 } from "antd";
 import {
   ArrowRightOutlined,
+  FilePdfOutlined,
   FileTextOutlined,
+  PrinterOutlined,
   SaveOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
@@ -86,6 +88,9 @@ export default function VoucherForm({
   const [account, setAccount] = useState(null);
   const [loadingAccount, setLoadingAccount] = useState(false);
   const [saving, setSaving] = useState(false);
+  // وضع الحفظ المختار: حفظ فقط / حفظ وطباعة / حفظ واستخراج PDF
+  const saveModeRef = useRef("only");
+  const [savingMode, setSavingMode] = useState(null);
   const [savedCount, setSavedCount] = useState(0);
   // العملاء/الموردين اللي اتضافوا من الزر السريع
   const [added, setAdded] = useState({ customers: [], suppliers: [] });
@@ -139,6 +144,7 @@ export default function VoucherForm({
   const after = balance - (amount || 0);
   // آخر سند اتحفظ (يُطبع في نفس الشاشة)
   const [lastVoucher, setLastVoucher] = useState(null);
+  const [lastAction, setLastAction] = useState("only");
 
   // التوزيع المتوقع على الأقدم
   const allocation = useMemo(() => {
@@ -176,6 +182,8 @@ export default function VoucherForm({
   };
 
   const submit = async (values) => {
+    if (saving) return;
+    const mode = saveModeRef.current;
     if (isParty && !allowAdvance && values.amount > maxAmount + EPS) {
       form.setFields([
         { name: "amount", errors: [tAlerts("AmountExceedsBalance")] },
@@ -183,6 +191,7 @@ export default function VoucherForm({
       return;
     }
     setSaving(true);
+    setSavingMode(mode);
     const payload = {
       type,
       partyType,
@@ -201,6 +210,7 @@ export default function VoucherForm({
       ? await updateVoucherAction({ ...payload, id: voucher.id })
       : await saveKey.send(createVoucherAction, payload);
     setSaving(false);
+    setSavingMode(null);
     if (!res.success) {
       if (res.fieldErrors) {
         form.setFields(
@@ -223,15 +233,19 @@ export default function VoucherForm({
       return showActionError(res, tAlerts, locale);
     }
     message.success(t("VoucherSaved"));
-    // التعديل: نرجع لصفحة السند
+    // التعديل: نرجع لصفحة السند (وتطبع/تنزّل PDF لو اختار كده)
     if (isEdit) {
-      router.replace(`/accounts/vouchers/${voucher.id}`);
+      const q =
+        mode === "print" ? "?print=1" : mode === "pdf" ? "?pdf=1" : "";
+      router.replace(`/accounts/vouchers/${voucher.id}${q}`);
       router.refresh();
       return;
     }
     reset();
     setSavedCount((c) => c + 1);
-    // الطباعة هنا مباشرة (بالمقاس الافتراضي) والسند جاهز لسند جديد
+    // حسب اختيار المستخدم: طباعة بالمقاس الافتراضي / تنزيل PDF / حفظ فقط
+    // (المعاينة وأزرار الطباعة وPDF تفضل موجودة في التنبيه في كل الحالات)
+    setLastAction(mode);
     setLastVoucher(res.data);
   };
 
@@ -338,8 +352,9 @@ export default function VoucherForm({
           action={
             <Space wrap>
               <PrintActions
-                key={lastVoucher.id}
-                autoPrint
+                key={`${lastVoucher.id}:${lastAction}`}
+                autoPrint={lastAction === "print"}
+                autoPdf={lastAction === "pdf"}
                 keepUrl
                 size="small"
                 defaultPaper={printSettings?.paperSize ?? "80mm"}
@@ -591,16 +606,52 @@ export default function VoucherForm({
                 <Input.TextArea rows={2} maxLength={500} />
               </Form.Item>
 
-              <Button
-                type="primary"
-                htmlType="submit"
-                size="large"
-                block
-                loading={saving}
-                icon={<SaveOutlined />}
-              >
-                {isEdit ? t("SaveChanges") : t("SaveAndPrint")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  style={{ flex: "1 1 140px" }}
+                  loading={savingMode === "only"}
+                  disabled={saving}
+                  icon={<SaveOutlined />}
+                  onClick={() => {
+                    saveModeRef.current = "only";
+                  }}
+                >
+                  {t("SaveOnly")}
+                </Button>
+                <Button
+                  htmlType="submit"
+                  size="large"
+                  color="blue"
+                  variant="solid"
+                  style={{ flex: "1 1 140px" }}
+                  loading={savingMode === "print"}
+                  disabled={saving}
+                  icon={<PrinterOutlined />}
+                  onClick={() => {
+                    saveModeRef.current = "print";
+                  }}
+                >
+                  {t("SaveAndPrint")}
+                </Button>
+                <Button
+                  htmlType="submit"
+                  size="large"
+                  color="red"
+                  variant="solid"
+                  style={{ flex: "1 1 140px" }}
+                  loading={savingMode === "pdf"}
+                  disabled={saving}
+                  icon={<FilePdfOutlined />}
+                  onClick={() => {
+                    saveModeRef.current = "pdf";
+                  }}
+                >
+                  {t("SaveAndPdf")}
+                </Button>
+              </div>
             </Form>
           </Card>
         </Col>

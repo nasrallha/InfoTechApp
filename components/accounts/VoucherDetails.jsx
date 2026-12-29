@@ -45,6 +45,7 @@ export default function VoucherDetails({
   canUpdate = false,
   canDelete,
   autoPrint,
+  autoPdf,
 }) {
   const [deleting, setDeleting] = useState(false);
   const router = useRouter();
@@ -157,6 +158,7 @@ export default function VoucherDetails({
         <Space wrap>
           <PrintActions
             autoPrint={autoPrint}
+            autoPdf={autoPdf}
             defaultPaper={printSettings.paperSize}
             fileName={docNo}
             renderDoc={(paper) => (

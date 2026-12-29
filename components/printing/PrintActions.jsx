@@ -26,6 +26,7 @@ export default function PrintActions({
   fileName,
   defaultPaper = "80mm",
   autoPrint,
+  autoPdf,
   size = "large",
   a4Only,
   keepUrl, // لا نشيل ?print=1 من الرابط (لما الطباعة من نفس الشاشة)
@@ -42,16 +43,20 @@ export default function PrintActions({
         ? thermal
         : def;
   const [job, setJob] = useState(
-    autoPrint ? { mode: "print", paper: autoPaper, auto: true } : null,
+    autoPdf
+      ? { mode: "pdf", paper: "A4", auto: true }
+      : autoPrint
+        ? { mode: "print", paper: autoPaper, auto: true }
+        : null,
   );
   const printing = (paper) => job?.mode === "print" && job.paper === paper;
   const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
-    if (autoPrint && !keepUrl) {
+    if ((autoPrint || autoPdf) && !keepUrl) {
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [autoPrint, keepUrl]);
+  }, [autoPrint, autoPdf, keepUrl]);
 
   const paperItems = (mode) =>
     [
