@@ -27,6 +27,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   purchaseTaxMode: "exclusive",
   updateCostFromPurchases: true,
   showInvoiceProfit: false,
+  showItemStock: true,
   // باركود الميزان
   ...DEFAULT_SCALE,
   // اللغة الافتراضية
@@ -60,6 +61,7 @@ const select = {
   purchaseTaxMode: true,
   updateCostFromPurchases: true,
   showInvoiceProfit: true,
+  showItemStock: true,
   scaleEnabled: true,
   scaleFormat: true,
   scaleFlag: true,

@@ -35,6 +35,7 @@ import {
 } from "@/lib/invoice-calc";
 import { applyPromotions } from "@/lib/promotions";
 import { calcInvoiceProfit } from "@/lib/invoice-profit";
+import { stockBalance } from "@/lib/stock-balance";
 import { C } from "@/lib/theme";
 import { dayOf, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
@@ -327,6 +328,7 @@ export default function SaleForm({
     serialRequired = false,
     allowDuplicateLines = false,
     showInvoiceProfit = false,
+    showItemStock = true,
   } = useModuleSettings();
   const { amount: money, decimals } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
@@ -949,7 +951,7 @@ export default function SaleForm({
             </div>
             <div className="pur-line__code">
               <bdi>{l.code}</bdi>
-              {l.stock != null && (
+              {showItemStock && l.stock != null && (
                 <Tooltip title={t("StockInBranch")}>
                   <Tag
                     className="ms-2"
@@ -1041,6 +1043,46 @@ export default function SaleForm({
         </>
       ),
     },
+    ...(showItemStock
+      ? [
+          {
+            title: t("StockBalance"),
+            key: "stock",
+            width: 92,
+            align: "center",
+            render: (_, l) => {
+              if (l.stock == null) return "—";
+              const neededBase = items
+                .filter((x) => x.productId === l.productId)
+                .reduce((s, x) => s + Number(x.qty || 0) * factorOf(x), 0);
+              const b = stockBalance({
+                stock: l.stock,
+                neededBase,
+                factor: factorOf(l),
+              });
+              return (
+                <Tooltip title={`${t("StockInBranch")}: ${b.stockBase} — ${t("StockRemaining")}: ${b.remainingBase}`}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      color: b.short
+                        ? C.dangerText
+                        : b.remainingBase > 0
+                          ? C.successText
+                          : C.warningText,
+                    }}
+                  >
+                    {b.remainingInUnit}
+                    <div className="pur-line__code" style={{ fontWeight: 400 }}>
+                      {b.stockInUnit}
+                    </div>
+                  </div>
+                </Tooltip>
+              );
+            },
+          },
+        ]
+      : []),
     {
       title: (
         <span>
@@ -1565,15 +1607,24 @@ export default function SaleForm({
             <TotalsSummary totals={totals} taxMode="exclusive" />
             {invoiceProfit && (
               <div
-                className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5"
+                className="mt-2 flex items-center justify-between rounded-md px-3 py-2"
                 style={{
                   background: C.bg,
+                  border: `1px solid ${invoiceProfit.profit < 0 ? C.dangerText : C.successText}`,
                   color:
                     invoiceProfit.profit < 0 ? C.dangerText : C.successText,
                   fontWeight: 800,
+                  fontSize: 16,
                 }}
               >
-                <span>{t("InvoiceProfit")}</span>
+                <span>
+                  {t("InvoiceProfit")}{" "}
+                  <Tag color={invoiceProfit.profit < 0 ? "red" : "green"}>
+                    {invoiceProfit.profit < 0
+                      ? t("LossMaking")
+                      : t("ProfitMaking")}
+                  </Tag>
+                </span>
                 <bdi>
                   {money(invoiceProfit.profit)} ({invoiceProfit.margin}%)
                 </bdi>

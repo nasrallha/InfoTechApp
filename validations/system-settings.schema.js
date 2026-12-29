@@ -21,6 +21,8 @@ export const systemSettingsSchema = z
     updateCostFromPurchases: z.boolean().default(true),
     // إظهار ربح الفاتورة في شاشة البيع (الافتراضي: مقفول)
     showInvoiceProfit: z.boolean().default(false),
+    // إظهار رصيد الصنف في شاشة البيع (الافتراضي: مفعّل)
+    showItemStock: z.boolean().default(true),
     // السماح بالبيع/الإخراج بأكثر من الرصيد (الرصيد يصبح سالباً)
     allowNegativeStock: z.boolean(),
     // إلزام الرقم التسلسلي عند البيع (يظهر لو وحدة serials مفعّلة بس)
