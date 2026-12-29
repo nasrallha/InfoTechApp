@@ -239,8 +239,9 @@ export default function SaleReturnForm({
   const amountById = new Map(lines.map((l) => [l.id, l]));
   const totals = totalsOf(lines, decimals);
   // كروت الهدايا: نصيبها من المرتجع بيرجع للكرت (نفس حساب السيرفر)
+  // purchase = null قبل اختيار فاتورة (الشاشة بتفتح فاضية للبحث)
   const giftRefund =
-    purchase.giftOpen > 0 && purchase.totalAmount > 0
+    purchase?.giftOpen > 0 && purchase.totalAmount > 0
       ? round(
           Math.min(
             purchase.giftOpen,
