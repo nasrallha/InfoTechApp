@@ -1,0 +1,88 @@
+/* ============================================================
+   كل جداول البرنامج (كل الأنشطة): الهيدر ثابت والجدول نفسه
+   هو اللي يعمل سكرول من جوه، مش الشاشة كلها.
+   - جدول من غير scroll.y: المحتوى (.ant-table-content) له
+     أقصى ارتفاع ويسكرول رأسي وأفقي، والهيدر sticky فوق.
+   - جدول بـ scroll.y أصلًا: antd فاصل الهيدر عن الجسم،
+     فالهيدر ثابت بطبيعته والجسم بيسكرول (مش بنلمسه).
+   - صف الإجمالي (summary/tfoot) ثابت تحت.
+   - الترقيم (pagination) بره منطقة السكرول فبيفضل ظاهر.
+   استثناءات: جداول الفواتير (pur-doc) لها تخطيطها الداخلي،
+   والجداول المتداخلة في صف موسّع، والطباعة.
+   ============================================================ */
+
+/* منطقة سكرول الجدول نفسه */
+.ant-table-wrapper .ant-table-content {
+  max-height: calc(100dvh - 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* الهيدر ثابت أثناء سكرول الجدول */
+.ant-table-wrapper .ant-table-content > table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--c-table-head, #e8eaf6);
+}
+/* أعمدة ثابتة (fixed) في الهيدر فوق باقي الهيدر والجسم */
+.ant-table-wrapper .ant-table-content > table > thead > tr > th.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-content > table > thead > tr > th.ant-table-cell-fix-right,
+.ant-table-wrapper .ant-table-content > table > thead > tr > th.ant-table-cell-fix-start,
+.ant-table-wrapper .ant-table-content > table > thead > tr > th.ant-table-cell-fix-end {
+  z-index: 5;
+}
+
+/* صف الإجمالي ثابت تحت أثناء السكرول */
+.ant-table-wrapper .ant-table-content > table > tfoot > tr > td,
+.ant-table-wrapper .ant-table-content > table > tfoot > tr > th {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background-color: var(--c-bg-subtle, #f5f6fa);
+}
+
+/* جداول النوافذ والدرج: سقف أصغر عشان أزرار الحفظ تفضل ظاهرة */
+.ant-modal .ant-table-wrapper .ant-table-content {
+  max-height: 50dvh;
+}
+.ant-drawer .ant-table-wrapper .ant-table-content {
+  max-height: 60dvh;
+}
+
+/* جداول الفواتير: تخطيط داخلي موجود أصلًا (ارتفاع ثابت + سكرول) */
+.pur-doc__table .ant-table-wrapper .ant-table-content,
+.pur-doc__table .ant-table-content {
+  max-height: none;
+}
+
+/* جدول متداخل داخل صف موسّع: من غير سكرول مزدوج */
+.ant-table-expanded-row .ant-table-wrapper .ant-table-content,
+.ant-table-expanded-row .ant-table-content {
+  max-height: none;
+}
+
+/* موبايل: الجدول ياخد أغلب الشاشة ويسكرول من جوه */
+@media (max-width: 767px) {
+  .ant-table-wrapper .ant-table-content {
+    max-height: 62dvh;
+  }
+  .ant-modal .ant-table-wrapper .ant-table-content {
+    max-height: 45dvh;
+  }
+}
+
+/* الطباعة: الجدول كامل من غير سكرول ولا تثبيت */
+@media print {
+  .ant-table-wrapper .ant-table-content,
+  .ant-modal .ant-table-wrapper .ant-table-content,
+  .ant-drawer .ant-table-wrapper .ant-table-content {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .ant-table-wrapper .ant-table-content > table > thead > tr > th,
+  .ant-table-wrapper .ant-table-content > table > tfoot > tr > td,
+  .ant-table-wrapper .ant-table-content > table > tfoot > tr > th {
+    position: static !important;
+  }
+}

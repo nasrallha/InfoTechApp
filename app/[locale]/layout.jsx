@@ -21,6 +21,7 @@ import AntdProvider from "@/components/common/AntdProvider";
 import ConnectionStatus from "@/components/common/ConnectionStatus";
 import { themeCssVars } from "@/lib/theme";
 import "../globals.css";
+import "../table-scroll.css";
 
 // عنوان التبويب في المتصفح = اسم الشركة نفسها (المطعم / المحل) من أول ما الصفحة تفتح
 // (مش اسم الشركة المنفذة)، ولو لسه مفيش شركة أو القاعدة واقفة: اسم البرنامج
