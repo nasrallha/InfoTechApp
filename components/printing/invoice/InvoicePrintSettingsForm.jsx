@@ -485,6 +485,7 @@ export default function InvoicePrintSettingsForm({
                   {toggle("showUnit")}
                   {toggle("showDiscount")}
                   {toggle("showItemTax")}
+                  {toggle("showSerial")}
                 </Row>
               </Card>
 

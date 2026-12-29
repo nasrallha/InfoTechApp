@@ -29,6 +29,7 @@ export const DEFAULT_INVOICE_PRINT = {
   showUnit: true,
   showDiscount: true,
   showItemTax: false,
+  showSerial: true,
   showBankAccount: false,
   footerTextAr: null,
   footerTextEn: null,

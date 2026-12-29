@@ -26,18 +26,26 @@ export default function SerialPrintLines({
   L,
   className,
   showWarranty = true,
+  showSerial = true,
 }) {
   const { staffTitle = "technician" } = useModuleSettings();
   const staffLabel = STAFF_LABEL[staffTitle] ?? STAFF_LABEL.technician;
-  const serials = line.serials ?? [];
+  // شكل البيع {serialText, serial2Text} وشكل الشراء {serial, serial2}
+  const serials = showSerial
+    ? (line.serials ?? line.returnedSerials ?? []).map((s) => ({
+        text: s.serialText ?? s.serial,
+        text2: s.serial2Text ?? s.serial2,
+        used: s.serial?.isUsed ?? s.isUsed,
+      })).filter((s) => s.text)
+    : [];
   // المرتجع: الأرقام بس من غير الضمان
   const months = showWarranty ? (line.warrantyMonths ?? 0) : 0;
   // الفني والموعد لسطر الخدمة (وحدة technicians)
   const tech = line.technician;
-  const hasJob = Boolean(tech || line.jobAt) && showWarranty;
+  const hasJob = Boolean(tech || line.jobAt);
   if (!serials.length && !(months > 0) && !hasJob) return null;
   const end = warrantyEndDay(date, months);
-  const used = serials.some((s) => s.serial?.isUsed);
+  const used = serials.some((s) => s.used);
   return (
     // أسود وبخط عادي (مش رمادي ولا صغير) عشان مايبهتش على طابعة الكاشير
     <div
@@ -49,11 +57,7 @@ export default function SerialPrintLines({
           {L("الرقم التسلسلي", "S/N")}:{" "}
           <bdi>
             {serials
-              .map((s) =>
-                s.serial2Text
-                  ? `${s.serialText} / ${s.serial2Text}`
-                  : s.serialText,
-              )
+              .map((s) => (s.text2 ? `${s.text} / ${s.text2}` : s.text))
               .join("، ")}
           </bdi>
           {used ? ` (${L("مستعمل", "Used")})` : ""}

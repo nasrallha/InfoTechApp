@@ -2009,6 +2009,7 @@
     "showUnit": "Unit",
     "showDiscount": "Discount",
     "showItemTax": "Per-item VAT",
+    "showSerial": "Show serial number on invoice",
     "Footer": "Footer",
     "FooterHint": "Shown under the ZATCA QR, e.g. a thank-you note or return policy",
     "footerTextAr": "Arabic text",

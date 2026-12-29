@@ -570,3 +570,22 @@
 .a4--rent .a4__footer {
   margin-top: 4mm;
 }
+
+/* مضغوط: أقصى أصناف في الصفحة (كل النماذج) */
+.a4 { padding: 7mm 8mm; line-height: 1.35; }
+.a4__head { padding-bottom: 1.2mm; }
+.a4__logo { height: 22mm; }
+.a4__company-name { font-size: 1.3em; margin-bottom: 0.4mm; }
+.a4__title-box { padding: 1.8mm 3mm; }
+.a4__boxes { gap: 3mm; margin: 1.8mm 0; }
+.a4__box, .a4__words, .a4__bank, .a4__notes, .a4__payments { padding: 1.6mm 2.4mm; }
+.a4__box-title { margin-bottom: 0.6mm; padding-bottom: 0.5mm; font-size: 1.05em; }
+.a4__box .a4__kv3 { padding: 0.3mm 0.8mm; }
+.a4__items th { padding: 1.1mm 1.2mm; }
+.a4__items td { padding: 0.9mm 1.2mm; }
+.a4__items td.a4__col-name { font-size: 0.98em; line-height: 1.3; }
+.a4__items td.a4__n, .a4__items td.a4__c { vertical-align: middle; }
+.a4__note { margin-top: 0; line-height: 1.3; }
+.a4__bottom { margin-top: 1.5mm; gap: 2mm; }
+.a4__totals .a4__kv { padding: 0.7mm 1.2mm; }
+.a4__grand { padding: 1.6mm 2.4mm; }

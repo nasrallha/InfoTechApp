@@ -914,6 +914,7 @@ model InvoicePrintSettings {
   showUnit     Boolean @default(true)
   showDiscount Boolean @default(true)
   showItemTax  Boolean @default(false)
+  showSerial   Boolean @default(true)
 
   // ذيل الفاتورة (يظهر قبل/بعد QR الزكاة)
   showBankAccount Boolean @default(false) // الحساب البنكي للشركة

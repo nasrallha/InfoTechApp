@@ -49,7 +49,12 @@ const NOTE_KINDS = ["credit", "debit", "purchaseCredit", "purchaseDebit"];
 export default function InvoiceA4({ kind, doc, company, settings }) {
   const { amount: money, symbolNode: symbol, currency } = useCurrency();
   // نموذج A4: classic الحالي / bilingual ثنائي اللغة / letterhead ورق جاهز
-  const tpl = useA4(company).template;
+  // النموذج من إعدادات الطباعة الفعلية (جهاز/شركة) مش من بيانات الشركة بس:
+  // اختيار الجهاز كان بيضيع ويرجع classic
+  const a4Company = company
+    ? { ...company, a4: { ...(company.a4 ?? {}), template: settings.a4Template ?? company.a4?.template ?? "classic", top: settings.letterTop ?? company.a4?.top ?? 45, bottom: settings.letterBottom ?? company.a4?.bottom ?? 0 } }
+    : company;
+  const tpl = useA4(a4Company).template;
   const classic = tpl === "classic";
   const lang = settings.language;
   const dir = lang === "en" ? "ltr" : "rtl";
@@ -359,10 +364,10 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
   ) : null;
 
   return (
-    <A4Frame company={company}>
+    <A4Frame company={a4Company}>
     <div className={`a4${rent ? " a4--rent" : ""}`} dir={dir} style={{ "--accent": accent }}>
       {/* ============ الرأس ============ */}
-      {tpl === "bilingual" && <BilingualHeader company={company} branch={doc.branch} />}
+      {tpl === "bilingual" && <BilingualHeader company={a4Company} branch={doc.branch} />}
       {/* ثنائي اللغة / الورق الجاهز: العنوان والرقم في سطر (من غير رأس الشركة) */}
       {!classic && (
         <div className="bi-title">
@@ -563,17 +568,16 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
                 </td>
               )}
               <td className="a4__col-name">
-                {N(l.arName, l.enName)}
+                {InlineN(l.arName, l.enName)}
                 {l.note && <div className="a4__note">{l.note}</div>}
-                {isSale && !isQuotation && (
-                  <SerialPrintLines
-                    line={l}
-                    date={doc.date}
-                    L={L}
-                    showWarranty={!isReturn}
-                    className="a4__note"
-                  />
-                )}
+                <SerialPrintLines
+                  line={l}
+                  date={doc.date}
+                  L={L}
+                  showWarranty={false}
+                  showSerial={settings.showSerial !== false}
+                  className="a4__note"
+                />
               </td>
               {rent ? (
                 <td className="a4__c">{rentPeriod}</td>

@@ -39,6 +39,7 @@ export const invoicePrintSchema = z.object({
   showUnit: z.boolean(),
   showDiscount: z.boolean(),
   showItemTax: z.boolean(),
+  showSerial: z.boolean().default(true),
 
   showBankAccount: z.boolean(),
   // خانات التوقيع والختم أسفل فاتورة A4

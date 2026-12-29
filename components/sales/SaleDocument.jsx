@@ -482,15 +482,14 @@ export default function SaleDocument({ settings, company, doc, kind }) {
                         .join(L(" أو ", " or "))}
                     </div>
                   )}
-                  {!isQuotation && (
-                    <SerialPrintLines
-                      line={l}
-                      date={doc.date}
-                      L={L}
-                      showWarranty={!isReturn}
-                      className="inv__note"
-                    />
-                  )}
+                  <SerialPrintLines
+                    line={l}
+                    date={doc.date}
+                    L={L}
+                    showWarranty={false}
+                    showSerial={settings.showSerial !== false}
+                    className="inv__note"
+                  />
                 </td>
                 <td>
                   {qtyText(l.qty)}

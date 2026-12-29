@@ -8,6 +8,7 @@ import { BASE_FONT, PRINT_AREA, SMALL_PAPER_SCALE } from "@/components/printing/
 import "@/components/printing/invoice/invoice.css";
 import { purchaseDocNo } from "@/lib/doc-number";
 import { addressLine, documentInfo } from "@/lib/branch-info";
+import SerialPrintLines from "@/components/serials/SerialPrintLines";
 
 const LOGO_HEIGHT = { small: 12, medium: 18, large: 26 };
 
@@ -262,6 +263,7 @@ export default function PurchaseDocument({ settings, company, purchase }) {
                 <td className="inv__col-name">
                   {InlineN(arName, enName)}
                   {l.note && <div className="inv__note">{l.note}</div>}
+                  <SerialPrintLines line={l} date={purchase.date} L={L} showWarranty={false} showSerial={settings.showSerial !== false} className="inv__note" />
                 </td>
                 <td>{qtyText(l.qty)}</td>
                 {showUnitCol && <td>{N(unitAr, unitEn)}</td>}
