@@ -76,16 +76,32 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
   );
   // الصنف اللي رجعنا نقف عليه بعد تعديله (مظلّل لحد ما الفلترة/الصفحة تتغير)
   const [highlightId, setHighlightId] = useState(initialState?.focusId ?? null);
-  const scrolledToHighlight = useRef(false);
+  const scrolledToHighlight = useRef(null);
   useEffect(() => {
-    if (!highlightId || scrolledToHighlight.current) return;
+    if (!highlightId || scrolledToHighlight.current === highlightId) return;
     if (!products.some((r) => r.id === highlightId)) return;
-    scrolledToHighlight.current = true;
-    requestAnimationFrame(() =>
-      document
-        .querySelector(`tr[data-row-key="${highlightId}"]`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-    );
+    scrolledToHighlight.current = highlightId;
+    // نوسّط الصف جوه سكرول الجدول نفسه (مش الصفحة)، ونعيد المحاولة كذا مرة
+    // لأن الجدول ممكن يكون لسه بيترسم/بيتحجّم أول ما نرجع من التعديل
+    const center = () => {
+      const row = document.querySelector(
+        `tr[data-row-key="${highlightId}"]`,
+      );
+      if (!row) return;
+      const box = row.closest(".ant-table-body");
+      if (box) {
+        const delta =
+          row.getBoundingClientRect().top -
+          box.getBoundingClientRect().top -
+          box.clientHeight / 2 +
+          row.offsetHeight / 2;
+        box.scrollBy({ top: delta, behavior: "smooth" });
+      } else {
+        row.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    };
+    const timers = [0, 150, 400, 900].map((ms) => setTimeout(center, ms));
+    return () => timers.forEach(clearTimeout);
   }, [highlightId, products]);
   // الصنف المعروض في نافذة "كارت الصنف"
   const [viewId, setViewId] = useState(null);
@@ -192,6 +208,11 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       render: (_, r) => (
         <>
           {nameOf(r)}
+          {r.id === highlightId && (
+            <Tag color={C.primary} style={{ marginInlineStart: 6, fontWeight: 700 }}>
+              {locale === "ar" ? "آخر صنف عدلته" : "Last edited"}
+            </Tag>
+          )}
           {r.isService && (
             <Tag color="cyan" style={{ marginInlineStart: 6 }}>
               {tForm("Service")}
@@ -495,6 +516,9 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
         rowClassName={(r) =>
           r.id === highlightId ? "product-row--highlight" : ""
         }
+        onRow={(r) => ({
+          onClick: () => setHighlightId(r.id),
+        })}
         columns={columns}
         dataSource={products}
         loading={deleting || pageLoading}
@@ -528,7 +552,9 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
           // الفلتر أو الترتيب اتغير ← نرجع لأول صفحة
           const changed = JSON.stringify(params) !== JSON.stringify(query);
           setQuery(params);
-          setHighlightId(null);
+          // التظليل يفضل واقف على آخر صنف عدّلناه، ويتشال بس لو غيّرنا
+          // الفلتر/الترتيب أو روحنا صفحة تانية
+          if (changed || p !== page) setHighlightId(null);
           onStateChange?.({
             page: changed ? 1 : p,
             pageSize: ps,

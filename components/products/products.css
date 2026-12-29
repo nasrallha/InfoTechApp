@@ -1,17 +1,19 @@
-/* الصنف اللي رجعنا نقف عليه بعد تعديله: تظليل خفيف بلون البرنامج الأصلي
-   عشان العين تلقطه ويكمل تعديل اللي بعده من غير ما يدور تاني */
-.ant-table-wrapper .ant-table-tbody > tr.product-row--highlight > td {
-  background: var(--c-primary-soft) !important;
+/* الصنف اللي واقفين عليه (آخر صنف عدلناه/دوسنا عليه): خط واضح جدًا
+   عشان العين تلقطه فورًا ويكمل تعديل اللي بعده من غير ما يدور تاني */
+.ant-table-wrapper .ant-table-tbody > tr.product-row--highlight > td,
+.ant-table-wrapper .ant-table-tbody > tr.product-row--highlight:hover > td {
+  background: #c7d2fe !important;
+  font-weight: 700;
   box-shadow:
-    inset 0 2px 0 var(--c-primary-border),
-    inset 0 -2px 0 var(--c-primary-border);
+    inset 0 3px 0 var(--c-primary),
+    inset 0 -3px 0 var(--c-primary);
 }
 .ant-table-wrapper
   .ant-table-tbody
   > tr.product-row--highlight
   > td:first-child {
   box-shadow:
-    inset 4px 0 0 var(--c-primary),
-    inset 0 2px 0 var(--c-primary-border),
-    inset 0 -2px 0 var(--c-primary-border);
+    inset 6px 0 0 var(--c-primary),
+    inset 0 3px 0 var(--c-primary),
+    inset 0 -3px 0 var(--c-primary);
 }
