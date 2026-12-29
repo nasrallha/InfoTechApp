@@ -2,14 +2,14 @@
 import { Suspense } from "react";
 import { SaleViewContent } from "@/lib/sale-view";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 export default function Page({ params, searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <SaleViewContent
-        type="sale"
-        params={params}
-        searchParams={searchParams}
+      <DbPageGuard
+        content={SaleViewContent}
+        contentProps={{ type: "sale", params: params, searchParams: searchParams }}
       />
     </Suspense>
   );

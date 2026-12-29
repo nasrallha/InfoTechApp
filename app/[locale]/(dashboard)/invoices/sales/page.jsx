@@ -9,6 +9,7 @@ import { listSales, SALE } from "@/services/sale.service";
 import SalesList from "@/components/sales/SalesList";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("sales.view");
@@ -50,7 +51,10 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard
+        content={Content}
+        contentProps={{ searchParams: searchParams }}
+      />
     </Suspense>
   );
 }

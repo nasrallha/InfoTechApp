@@ -26,6 +26,7 @@ import {
 import ZatcaLocked from "@/components/zatca/ZatcaLocked";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ params }) {
   const { user, allowed } = await getPageAccess("sales.update");
@@ -95,7 +96,10 @@ async function Content({ params }) {
 export default function Page({ params }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content params={params} />
+      <DbPageGuard
+        content={Content}
+        contentProps={{ params: params }}
+      />
     </Suspense>
   );
 }

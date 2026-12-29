@@ -10,6 +10,7 @@ import { getOpenShift } from "@/services/shift.service";
 import SaleReturnForm from "@/components/sales/SaleReturnForm";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("salesReturns.create");
@@ -39,7 +40,10 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard
+        content={Content}
+        contentProps={{ searchParams: searchParams }}
+      />
     </Suspense>
   );
 }

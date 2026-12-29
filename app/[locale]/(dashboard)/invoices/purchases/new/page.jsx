@@ -16,6 +16,7 @@ import {
 import PurchaseForm from "@/components/purchases/PurchaseForm";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content() {
   const { user, allowed } = await getPageAccess("purchases.create");
@@ -57,7 +58,10 @@ async function Content() {
 export default function Page() {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content />
+      <DbPageGuard
+        content={Content}
+        contentProps={{}}
+      />
     </Suspense>
   );
 }

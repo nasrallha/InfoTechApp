@@ -2,14 +2,14 @@
 import { Suspense } from "react";
 import { NoteViewContent } from "@/lib/note-pages";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 export default function Page({ params, searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <NoteViewContent
-        side="purchase"
-        params={params}
-        searchParams={searchParams}
+      <DbPageGuard
+        content={NoteViewContent}
+        contentProps={{ side: "purchase", params: params, searchParams: searchParams }}
       />
     </Suspense>
   );

@@ -11,6 +11,7 @@ import { getInvoicePrintSettings } from "@/services/invoice-print.service";
 import QuotationDetails from "@/components/sales/QuotationDetails";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 import { parsePrintParam } from "@/lib/print-param";
 
 async function Content({ params, searchParams }) {
@@ -45,7 +46,10 @@ async function Content({ params, searchParams }) {
 export default function Page({ params, searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content params={params} searchParams={searchParams} />
+      <DbPageGuard
+        content={Content}
+        contentProps={{ params: params, searchParams: searchParams }}
+      />
     </Suspense>
   );
 }

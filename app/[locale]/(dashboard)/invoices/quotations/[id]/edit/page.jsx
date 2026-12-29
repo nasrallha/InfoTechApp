@@ -16,6 +16,7 @@ import { getActivePromotions } from "@/services/promotion.service";
 import { dayOf } from "@/lib/dates";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ params }) {
   const { user, allowed } = await getPageAccess("quotations.update");
@@ -56,7 +57,10 @@ async function Content({ params }) {
 export default function Page({ params }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content params={params} />
+      <DbPageGuard
+        content={Content}
+        contentProps={{ params: params }}
+      />
     </Suspense>
   );
 }
