@@ -15,6 +15,7 @@ import { can } from "@/lib/permissions";
 import { saveImage, deleteImage } from "@/lib/upload";
 import { hasModule } from "@/lib/modules";
 import { invalidateCache } from "@/lib/server-cache";
+import { pageForIndex } from "@/lib/products-list-state";
 
 // مجلد صور المنتجات داخل uploads
 const IMAGES_FOLDER = "products";
@@ -184,7 +185,7 @@ export async function getProductsPage({
   warehouseIds = [], onlyWarehouseId = null,
   page = 1, pageSize = 50, code = "", name = "", category = "",
   warehouseId = null, serial = null, status = null,
-  sortField = null, sortOrder = null,
+  sortField = null, sortOrder = null, focusId = null,
 } = {}) {
   const conditions = [];
   const avail = await availableInWhere(onlyWarehouseId);
@@ -213,19 +214,48 @@ export async function getProductsPage({
     conditions.push({ isActive: Boolean(status) });
   const where = conditions.length ? { AND: conditions } : {};
   const field = SORTS[sortField];
-  const orderBy = field
-    ? { [field]: sortOrder === "ascend" ? "asc" : "desc" }
-    : { id: "desc" };
+  const dir = sortOrder === "ascend" ? "asc" : "desc";
+  // كاسر تعادل ثابت (id تنازلي) عشان ترتيب الصنف يتحسب بدقة عند الرجوع له
+  const orderBy = field ? [{ [field]: dir }, { id: "desc" }] : { id: "desc" };
   const take = Math.min(Math.max(pageSize, 1), 200);
+  let currentPage = Math.max(page, 1);
+  let focusFound = null;
+  // الرجوع بعد تعديل صنف: نلاقي صفحته الجديدة تحت نفس الفلاتر والترتيب
+  // (اسمه/سعره ممكن يكون نقّله لصفحة تانية) بدل ما نرجع لصفحته القديمة
+  if (focusId) {
+    const focus = await prisma.product.findFirst({
+      where: { AND: [...conditions, { id: focusId }] },
+      select: { id: true, ...(field ? { [field]: true } : {}) },
+    });
+    focusFound = Boolean(focus);
+    if (focus) {
+      let before;
+      if (!field) before = { id: { gt: focusId } };
+      else {
+        const v = focus[field];
+        const tie = { AND: [{ [field]: v }, { id: { gt: focusId } }] };
+        // MySQL: الـ null أول الترتيب التصاعدي وآخر التنازلي
+        if (v === null)
+          before = dir === "asc" ? tie : { OR: [{ [field]: { not: null } }, tie] };
+        else if (dir === "asc")
+          before = { OR: [{ [field]: null }, { [field]: { lt: v } }, tie] };
+        else before = { OR: [{ [field]: { gt: v } }, tie] };
+      }
+      const index = await prisma.product.count({
+        where: { AND: [...conditions, before] },
+      });
+      currentPage = pageForIndex(index, take);
+    }
+  }
   const [total, products] = await Promise.all([
     prisma.product.count({ where }),
     prisma.product.findMany({
       where, orderBy,
-      skip: (Math.max(page, 1) - 1) * take, take,
+      skip: (currentPage - 1) * take, take,
       select: listSelect(warehouseIds),
     }),
   ]);
-  return { total, rows: products.map(toListRow) };
+  return { total, rows: products.map(toListRow), page: currentPage, focusFound };
 }
 
 // تصدير قائمة الأصناف: حقول التصدير بس، وبيتطلب وقت التصدير بس

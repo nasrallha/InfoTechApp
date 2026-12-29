@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Table,
   Space,
@@ -35,6 +35,8 @@ import VariantsModal from "./VariantsModal";
 import { C } from "@/lib/theme";
 import "@/components/common/table.css";
 import { actionErrorText } from "@/components/common/actionError";
+import { productsListQuery } from "@/lib/products-list-state";
+import "./products.css";
 
 // تنسيق الأرقام المالية: 1234.5 ← 1,234.50
 const formatMoney = (v) =>
@@ -46,18 +48,45 @@ const formatMoney = (v) =>
 // products: صفحة واحدة من السيرفر (الترقيم والفلترة والترتيب في القاعدة)
 // total: إجمالي الأصناف بعد الفلترة | onLoadPage(params): تجيب صفحة جديدة
 // warehouses: (المدير + أكتر من مستودع) عمود المستودعات المتاح فيها الصنف وفلتره
-const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, onLoadPage, warehouses = [], onSelectionChange }) => {
+const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, onLoadPage, warehouses = [], onSelectionChange, initialState = null, onStateChange }) => {
   const [selectedRows, setSelectedRows] = useState([]);
   // التحديد يُستخدم كمان في التصدير (Excel / طباعة / PDF): المحدد فقط أو الكل
   useEffect(() => {
     onSelectionChange?.(selectedRows);
   }, [selectedRows, onSelectionChange]);
   const [deleting, setDeleting] = useState(false);
-  const [page, setPage] = useState(1);
+  // الحالة الابتدائية من الرابط (رجوع من تعديل صنف بنفس الصفحة والفلاتر)
+  const [page, setPage] = useState(initialState?.page ?? 1);
   // 50 في الصفحة (وتتغير) - الجدول بياخد ارتفاع الشاشة
-  const [pageSize, setPageSize] = useState(50);
+  const [pageSize, setPageSize] = useState(initialState?.pageSize ?? 50);
   // آخر فلترة/ترتيب (لإعادة التحميل بعد الحذف)
-  const [query, setQuery] = useState({});
+  const [query, setQuery] = useState(() =>
+    initialState
+      ? {
+          code: initialState.code ?? "",
+          name: initialState.name ?? "",
+          category: initialState.category ?? "",
+          warehouseId: initialState.warehouseId ?? null,
+          serial: initialState.serial ?? null,
+          status: initialState.status ?? null,
+          sortField: initialState.sortField ?? null,
+          sortOrder: initialState.sortOrder ?? null,
+        }
+      : {},
+  );
+  // الصنف اللي رجعنا نقف عليه بعد تعديله (مظلّل لحد ما الفلترة/الصفحة تتغير)
+  const [highlightId, setHighlightId] = useState(initialState?.focusId ?? null);
+  const scrolledToHighlight = useRef(false);
+  useEffect(() => {
+    if (!highlightId || scrolledToHighlight.current) return;
+    if (!products.some((r) => r.id === highlightId)) return;
+    scrolledToHighlight.current = true;
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`tr[data-row-key="${highlightId}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+    );
+  }, [highlightId, products]);
   // الصنف المعروض في نافذة "كارت الصنف"
   const [viewId, setViewId] = useState(null);
 
@@ -146,6 +175,8 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       ellipsis: true,
       align: "center",
       sorter: true,
+      sortOrder: query.sortField === "code" ? query.sortOrder : null,
+      filteredValue: query.code ? [query.code] : null,
       ...textFilter({
         getValue: (r) => r.code,
         placeholder: tTable("Code"),
@@ -169,6 +200,8 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
         </>
       ),
       sorter: true,
+      sortOrder: query.sortField === "name" ? query.sortOrder : null,
+      filteredValue: query.name ? [query.name] : null,
       // البحث في الاسم العربي والإنجليزي معاً
       ...textFilter({
         getValue: (r) => `${r.arName} ${r.enName}`,
@@ -183,6 +216,7 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       ellipsis: true,
       align: "center",
       render: (_, r) => nameOf(r.category),
+      filteredValue: query.category ? [query.category] : null,
       ...textFilter({
         getValue: (r) => `${r.category?.arName} ${r.category?.enName}`,
         placeholder: tTable("Category"),
@@ -200,6 +234,7 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
             align: "center",
             filters: warehouses.map((w) => ({ text: nameOf(w), value: w.id })),
             filterMultiple: false,
+            filteredValue: query.warehouseId ? [query.warehouseId] : null,
             render: (_, r) =>
               r.allWarehouses ? (
                 <span style={{ color: C.muted }}>{tForm("AllWarehouses")}</span>
@@ -230,6 +265,7 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       width: 130,
       align: "center",
       sorter: true,
+      sortOrder: query.sortField === "cost" ? query.sortOrder : null,
       render: formatMoney,
     },
     {
@@ -239,6 +275,7 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       width: 130,
       align: "center",
       sorter: true,
+      sortOrder: query.sortField === "price" ? query.sortOrder : null,
       render: formatMoney,
     },
     {
@@ -300,6 +337,10 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
               { text: tSerial("Count0"), value: false },
             ],
             filterMultiple: false,
+            filteredValue:
+              query.serial === null || query.serial === undefined
+                ? null
+                : [query.serial],
             render: (_, r) =>
               r.serialCount > 0 ? (
                 <Tag color="purple">{tSerial(`Count${r.serialCount}`)}</Tag>
@@ -323,6 +364,10 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       width: 130,
       align: "center",
       render: (active) => <StatusBadge active={active} tForm={tForm} />,
+      filteredValue:
+        query.status === null || query.status === undefined
+          ? null
+          : [query.status],
       ...statusFilter({ tForm }),
     },
     {
@@ -405,7 +450,12 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
               color={C.primary}
               style={{ padding: "6px 12px", fontSize: 14, cursor: "pointer" }}
               icon={<EditOutlined />}
-              onClick={() => router.push(`/products/${record.id}/edit`)}
+              onClick={() => {
+                const q = productsListQuery({ page, pageSize, ...query });
+                router.push(
+                  `/products/${record.id}/edit${q ? `?${q}` : ""}`,
+                );
+              }}
             >
               {tButtons("Edit")}
             </Tag>
@@ -442,6 +492,9 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
       <Table
         bordered
         rowKey="id"
+        rowClassName={(r) =>
+          r.id === highlightId ? "product-row--highlight" : ""
+        }
         columns={columns}
         dataSource={products}
         loading={deleting || pageLoading}
@@ -475,6 +528,12 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
           // الفلتر أو الترتيب اتغير ← نرجع لأول صفحة
           const changed = JSON.stringify(params) !== JSON.stringify(query);
           setQuery(params);
+          setHighlightId(null);
+          onStateChange?.({
+            page: changed ? 1 : p,
+            pageSize: ps,
+            ...params,
+          });
           onLoadPage?.({ page: changed ? 1 : p, pageSize: ps, ...params });
           if (changed) setPage(1);
         }}

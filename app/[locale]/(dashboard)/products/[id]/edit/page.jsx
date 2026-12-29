@@ -12,14 +12,17 @@ import {
 import ProductForm from "@/components/products/ProductForm";
 import { isAnyZatcaActive } from "@/services/zatca.service";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import { parseProductsListState } from "@/lib/products-list-state";
 
-async function EditProductContent({ params }) {
+async function EditProductContent({ params, searchParams }) {
   // لازم يكون مسجل دخول ويملك صلاحية "products.update"
   const { user, allowed } = await getPageAccess("products.update");
   if (!allowed) return <NoAccess />;
 
   // params في Next 16 تصل كـ Promise
   const { id } = await params;
+  // حالة قائمة الأصناف اللي جينا منها (للرجوع لنفس المكان بعد الحفظ/الإلغاء)
+  const returnState = parseProductsListState(await searchParams);
   const productId = Number(id);
 
   // رقم غير صحيح في الرابط ← صفحة 404
@@ -43,14 +46,15 @@ async function EditProductContent({ params }) {
       units={units}
       stores={stores}
       zatcaLinked={zatcaLinked}
+      returnState={returnState}
     />
   );
 }
 
-export default function EditProductPage({ params }) {
+export default function EditProductPage({ params, searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <EditProductContent params={params} />
+      <EditProductContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

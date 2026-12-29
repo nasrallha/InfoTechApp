@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCan } from "@/components/auth/AuthProvider";
 import { useRouter } from "@/i18n/routing";
@@ -14,12 +14,13 @@ import {
   getProductsExportAction,
 } from "@/actions/product.actions";
 import { actionErrorText } from "@/components/common/actionError";
+import { productsListQuery } from "@/lib/products-list-state";
 
 // الجزء التفاعلي من صفحة المنتجات
 // products/total: أول صفحة من page.jsx، والباقي بييجي من السيرفر
 // (ترقيم وفلترة وترتيب في قاعدة البيانات - مهم مع 30-35 ألف صنف)
 // warehouses: للمدير لو فيه أكتر من مستودع (عمود «المستودعات» وفلتره)
-export default function ProductsView({ products, total: initialTotal, warehouses = [] }) {
+export default function ProductsView({ products, total: initialTotal, warehouses = [], initialState = null, focusMissing = false }) {
   const router = useRouter();
   const [rows, setRows] = useState(products);
   const [total, setTotal] = useState(initialTotal ?? products.length);
@@ -33,6 +34,14 @@ export default function ProductsView({ products, total: initialTotal, warehouses
   const tTable = useTranslations("Table");
   const tAlerts = useTranslations("Alerts");
   const can = useCan();
+  // حالة القائمة الحالية (صفحة/فلاتر/ترتيب) عشان زرار الإضافة يرجع لنفس المكان
+  const [listState, setListState] = useState(initialState);
+  // الصنف المعدّل بقى بره الفلتر الحالي (اتغير قسمه/حالته مثلاً)
+  useEffect(() => {
+    if (focusMissing) message.warning(tAlerts("ProductOutsideFilter"));
+    // مرة واحدة عند الرجوع بس
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadPage = useCallback(
     async (params) => {
@@ -85,7 +94,10 @@ export default function ProductsView({ products, total: initialTotal, warehouses
           </span>
         }
         buttonTitle={can("products.create") ? tButtons("AddNewProduct") : null}
-        onButtonClick={() => router.push("/products/addproduct")}
+        onButtonClick={() => {
+          const q = productsListQuery(listState ?? {});
+          router.push(q ? `/products/addproduct?${q}` : "/products/addproduct");
+        }}
       />
       <ProductTable
         products={rows}
@@ -94,6 +106,8 @@ export default function ProductsView({ products, total: initialTotal, warehouses
         onLoadPage={loadPage}
         warehouses={warehouses}
         onSelectionChange={setSelectedIds}
+        initialState={initialState}
+        onStateChange={setListState}
       />
     </>
   );

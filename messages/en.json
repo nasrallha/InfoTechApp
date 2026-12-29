@@ -1203,6 +1203,7 @@
     "ConversionFactorInvalid": "Conversion factor must be greater than 1",
     "ProductAdded": "Product added successfully",
     "ProductUpdated": "Product updated successfully",
+    "ProductOutsideFilter": "The item is now outside the current filter after editing, so it is not shown in this list",
     "ProductDeleted": "Product deleted successfully",
     "RoleNameExists": "A role with the same name already exists",
     "RoleNotFound": "Role not found",

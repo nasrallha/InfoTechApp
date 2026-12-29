@@ -41,6 +41,7 @@ import { saveLaundryItemAction } from "@/actions/laundry.actions";
 import { EXEMPTION_CODES } from "@/lib/zatca-tax";
 import { listSep } from "@/lib/list-sep";
 import { C } from "@/lib/theme";
+import { productsReturnUrl } from "@/lib/products-list-state";
 import "./productForm.css";
 
 // فورم المنتج (نفس الفورم للإضافة والتعديل)
@@ -58,6 +59,8 @@ const ProductForm = ({
   stores = null,
   // الشركة مربوطة بالزكاة؟ سبب إعفاء الصنف الصفري يظهر بس لو مربوطة
   zatcaLinked = true,
+  // حالة قائمة الأصناف اللي جينا منها (صفحة/فلاتر/ترتيب) للرجوع لنفس المكان
+  returnState = null,
 }) => {
   const [form] = Form.useForm();
   // خانة الاسم العربي: المؤشر بيتنقل لها بعد مسح الباركود (Enter من قارئ الباركود)
@@ -77,6 +80,8 @@ const ProductForm = ({
   const parentOf = (c) =>
     c.parent ?? categories.find((x) => x.id === c.parentId) ?? null;
   const [saving, setSaving] = useState(false);
+  // آخر صنف اتضاف في الجلسة دي (زر الإغلاق يرجع يقف عليه مظلّل)
+  const [lastCreatedId, setLastCreatedId] = useState(null);
   const router = useRouter();
   const locale = useLocale();
   const tVariants = useTranslations("Variants");
@@ -402,9 +407,11 @@ const ProductForm = ({
     message.success(tAlerts(isEdit ? "ProductUpdated" : "ProductAdded"));
     if (isEdit) {
       form.resetFields();
-      router.push("/products");
+      // الرجوع لنفس مكان القائمة والصنف المعدّل مظلّل قدامه
+      router.push(productsReturnUrl(returnState ?? {}, product.id));
       return;
     }
+    setLastCreatedId(res.data.id);
     // الإضافة: الشاشة تفضل مفتوحة لصنف جديد (ممكن يضيف كذا صنف ورا بعض)
     // والقسم والوحدة الأساسية يفضلوا زي ما هم (غالباً الأصناف اللي بعدها من نفس القسم)
     form.resetFields();
@@ -1099,7 +1106,7 @@ const ProductForm = ({
           {isEdit ? (
             <Button
               size="large"
-              onClick={() => router.push("/products")}
+              onClick={() => router.push(productsReturnUrl(returnState ?? {}, product.id))}
               style={{ height: 50, width: 150, fontSize: 20 }}
             >
               {tButtons("Cancel")}
@@ -1123,7 +1130,9 @@ const ProductForm = ({
                 size="large"
                 onClick={() => {
                   form.resetFields();
-                  router.push("/products");
+                  router.push(
+                    productsReturnUrl(returnState ?? {}, lastCreatedId),
+                  );
                 }}
                 style={{ height: 50, width: 150, fontSize: 20 }}
               >

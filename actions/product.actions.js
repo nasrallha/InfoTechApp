@@ -159,6 +159,7 @@ const productsPageSchema = z.object({
   status: z.boolean().nullable().default(null),
   sortField: z.enum(["code", "name", "cost", "price"]).nullable().default(null),
   sortOrder: z.enum(["ascend", "descend"]).nullable().default(null),
+  focusId: z.number().int().positive().nullable().default(null),
 });
 
 async function productsScope(user) {

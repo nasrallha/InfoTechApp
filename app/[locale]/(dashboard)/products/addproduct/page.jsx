@@ -11,13 +11,15 @@ import { getSystemSettings } from "@/services/system-settings.service";
 import ProductForm from "@/components/products/ProductForm";
 import { isAnyZatcaActive } from "@/services/zatca.service";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import { parseProductsListState } from "@/lib/products-list-state";
 
-async function AddProductContent() {
+async function AddProductContent({ searchParams }) {
   // لازم يكون مسجل دخول ويملك صلاحية "products.create"
   const { user, allowed } = await getPageAccess("products.create");
   if (!allowed) return <NoAccess />;
 
   await connection();
+  const returnState = parseProductsListState(await searchParams);
   const [{ categories, units }, settings, stores, zatcaLinked] = await Promise.all([
     getProductFormOptions(),
     getSystemSettings(),
@@ -46,14 +48,15 @@ async function AddProductContent() {
       defaults={defaults}
       stores={stores}
       zatcaLinked={zatcaLinked}
+      returnState={returnState}
     />
   );
 }
 
-export default function AddProductPage() {
+export default function AddProductPage({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <AddProductContent />
+      <AddProductContent searchParams={searchParams} />
     </Suspense>
   );
 }

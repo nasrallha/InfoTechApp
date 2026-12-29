@@ -1203,6 +1203,7 @@
     "ConversionFactorInvalid": "معامل التحويل يجب أن يكون أكبر من 1",
     "ProductAdded": "تمت إضافة المنتج بنجاح",
     "ProductUpdated": "تم تعديل المنتج بنجاح",
+    "ProductOutsideFilter": "الصنف بقى خارج الفلتر الحالي بعد التعديل، فمش ظاهر في القائمة دي",
     "ProductDeleted": "تم حذف المنتج بنجاح",
     "RoleNameExists": "يوجد دور بنفس الاسم",
     "RoleNotFound": "الدور غير موجود",
