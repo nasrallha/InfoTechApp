@@ -5,13 +5,15 @@ import { Button, Space, Table, Tag } from "antd";
 import { EyeOutlined, PlusOutlined } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, formatDay } from "@/lib/dates";
 import { formatDocNo } from "@/lib/doc-number";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import SearchBox from "@/components/common/SearchBox";
 import { PARTY_TAG, VOUCHER_PATH } from "./voucherConfig";
 import "@/components/common/table.css";
 import ListRangePicker from "@/components/common/ListRangePicker";
+import ExportButtons from "@/components/reports/ExportButtons";
+import { exportVouchersAction } from "@/actions/account.actions";
 
 // ============================================================
 // قائمة سندات القبض / الصرف / التسوية
@@ -38,6 +40,51 @@ export default function VouchersList({ type, data, q, canCreate, range = null })
     if (range?.explicit && range.to) query.set("to", range.to);
     const qs = query.toString();
     router.push(`${pathname}${qs ? `?${qs}` : ""}`);
+  };
+
+  const periodLabel =
+    range?.from || range?.to
+      ? `${range.from ? formatDay(range.from) : "…"} - ${range.to ? formatDay(range.to) : "…"}`
+      : t("AllPeriods");
+  const buildExport = (all) => ({
+    title: t(`list.${type}`),
+    fileName: t(`list.${type}`),
+    info: [[t("Period"), periodLabel]],
+    summary: [
+      [t("VouchersCount"), all.total],
+      [t("Total"), money(all.totalAmount), true],
+    ],
+    columns: [
+      { title: t("VoucherNo"), key: "number" },
+      { title: t("Date"), key: "date" },
+      { title: t("Party"), key: "party" },
+      ...(isSettlement ? [] : [{ title: t("PaymentMethod"), key: "method" }]),
+      { title: t("Notes"), key: "notes" },
+      { title: t("Amount"), key: "amount", type: "money" },
+    ],
+    rows: all.rows.map((r) => ({
+      id: r.id,
+      number: formatDocNo(type, r.number, r.docCode),
+      date: formatDateTime(r.date),
+      party: locale === "ar" ? r.partyArName : r.partyEnName,
+      method: r.paymentMethod
+        ? locale === "ar"
+          ? r.paymentMethod.arName
+          : r.paymentMethod.enName
+        : "",
+      notes: r.notes || r.reference || "",
+      amount: Number(r.amount),
+    })),
+    totals: { amount: all.totalAmount },
+  });
+  const loadAll = async () => {
+    const res = await exportVouchersAction({
+      type,
+      q: q ?? "",
+      from: range?.from ?? null,
+      to: range?.to ?? null,
+    });
+    return res?.success ? res.data : null;
   };
 
   const columns = [
@@ -153,9 +200,25 @@ export default function VouchersList({ type, data, q, canCreate, range = null })
           }}
           onSearch={(v) => go({ q: v.trim(), page: 1 })}
         />
-        {/* الفترة: من / إلى (الافتراضي سندات النهارده) */}
+        {/* الفترة لوحدها تكفي: من / إلى تجيب كل سندات الفترة، والبحث اختياري */}
+        <span>{t("Period")}:</span>
         <ListRangePicker range={range} />
+        {(q || range?.explicit) && (
+          <Button
+            onClick={() => {
+              setSearch("");
+              router.push(pathname);
+            }}
+          >
+            {tButtons("Reset")}
+          </Button>
+        )}
+        <ExportButtons build={buildExport} loadAll={loadAll} />
       </Space>
+      <div className="mb-3">
+        {t("Period")}: <b>{periodLabel}</b> — {t("VouchersCount")}:{" "}
+        <b>{data.total}</b> — {t("Total")}: <b>{money(data.totalAmount ?? 0)}</b>
+      </div>
       <Table
         bordered
         size="small"

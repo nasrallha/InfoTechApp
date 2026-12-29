@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
 import { parseId, parseListRange, parsePage } from "@/lib/purchase-pages";
+import { normalizeRange } from "@/lib/list-range";
 import {
   getVoucher,
   getVoucherOptions,
@@ -29,7 +30,8 @@ export async function VoucherListContent({ type, searchParams }) {
   const { q = "", page, from, to } = await searchParams;
   const query = String(q).slice(0, 100);
   // الفترة: النهارده لو مفيش بحث ولا فترة (مش كل السندات)
-  const range = parseListRange({ from, to, q: query });
+  const parsed = parseListRange({ from, to, q: query });
+  const range = { ...parsed, ...normalizeRange(parsed.from, parsed.to) };
   const data = await listVouchers({
     type,
     q: query,

@@ -54,6 +54,7 @@ export default function ExpensesView({ data, options, filters }) {
   const t = useTranslations("Expenses");
   const tAccounts = useTranslations("Accounts");
   const tReports = useTranslations("Reports");
+  const tButtons = useTranslations("Buttons");
   const tAlerts = useTranslations("Alerts");
   const can = useCan();
   const router = useRouter();
@@ -247,6 +248,7 @@ export default function ExpensesView({ data, options, filters }) {
 
       <Card size="small" className="mb-2 report-filters">
         <Space wrap size={[8, 8]}>
+          <span>{tReports("Period")}:</span>
           <DayPicker
             value={filters.from}
             onChange={(v) => v && applyFilters({ from: v })}
@@ -275,6 +277,9 @@ export default function ExpensesView({ data, options, filters }) {
             onChange={(v) => applyFilters({ methodId: v ? String(v) : "" })}
             options={options.methods.map((m) => ({ value: m.id, label: methodLabel(m) }))}
           />
+          <Button onClick={() => router.push(pathname)}>
+            {tButtons("Reset")}
+          </Button>
         </Space>
       </Card>
 
@@ -283,7 +288,7 @@ export default function ExpensesView({ data, options, filters }) {
           { title: t("TotalExpenses"), value: money(data.total), color: C.navy, strong: true },
           { title: t("Cash"), value: money(cashTotal), color: C.successText },
           { title: t("Network"), value: money(networkTotal), color: C.infoText },
-          { title: t("Count"), value: data.rows.length, color: C.purple },
+          { title: t("Count"), value: data.count ?? data.rows.length, color: C.purple },
         ]}
       />
 

@@ -112,7 +112,7 @@ export async function listExpenses(
     ...(expenseCategoryId ? { expenseCategoryId } : {}),
     ...(paymentMethodId ? { paymentMethodId } : {}),
   };
-  const [rows, byCategory, byMethod] = await Promise.all([
+  const [rows, agg, byCategory, byMethod] = await Promise.all([
     prisma.voucher.findMany({
       where,
       orderBy: [{ date: "desc" }, { id: "desc" }],
@@ -135,6 +135,11 @@ export async function listExpenses(
         payrollPayment: { select: { id: true } },
         payrollPayment2: { select: { id: true } },
       },
+    }),
+    prisma.voucher.aggregate({
+      where,
+      _sum: { amount: true },
+      _count: { _all: true },
     }),
     prisma.voucher.groupBy({
       by: ["expenseCategoryId"],
@@ -178,7 +183,9 @@ export async function listExpenses(
   }));
   return {
     rows: out,
-    total: out.reduce((s, r) => s + r.amount, 0),
+    // الإجمالي والعدد من قاعدة البيانات لكل الفترة (مش من الصفوف المعروضة بس)
+    total: Number(agg._sum.amount ?? 0),
+    count: agg._count._all,
     byCategory: byCategory
       .map((g) => ({
         category: catMap.get(g.expenseCategoryId) ?? null,

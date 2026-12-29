@@ -40,9 +40,11 @@ export const updateVoucherSchema = createVoucherSchema
   .extend({ id: idField });
 
 export const listVouchersSchema = z.object({
-  type: z.enum(["receipt", "payment", "settlement"]),
+  type: z.enum(["receipt", "payment", "settlement", "offset"]),
   q: z.string().trim().max(100).default(""),
   page: z.number().int().min(1).max(10_000).default(1),
+  from: dayField.nullish(),
+  to: dayField.nullish(),
 });
 
 // رصيد طرف وفواتيره المفتوحة (لشاشة السند)

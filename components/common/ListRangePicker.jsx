@@ -35,7 +35,6 @@ export default function ListRangePicker({ range }) {
         style={{ width: 160 }}
         placeholder={t("RangeFrom")}
         value={range?.from ?? undefined}
-        max={range?.to ?? undefined}
         onChange={(v) => go(v ?? null, range?.to ?? null)}
       />
       <DayPicker
@@ -43,7 +42,6 @@ export default function ListRangePicker({ range }) {
         style={{ width: 160 }}
         placeholder={t("RangeTo")}
         value={range?.to ?? undefined}
-        min={range?.from ?? undefined}
         onChange={(v) => go(range?.from ?? null, v ?? null)}
       />
     </Space>

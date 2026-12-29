@@ -422,8 +422,9 @@ export async function listVouchers({
         }
       : {}),
   };
-  const [total, rows] = await Promise.all([
+  const [total, sum, rows] = await Promise.all([
     prisma.voucher.count({ where }),
+    prisma.voucher.aggregate({ where, _sum: { amount: true } }),
     prisma.voucher.findMany({
       where,
       orderBy: { id: "desc" },
@@ -432,7 +433,7 @@ export async function listVouchers({
       select: listSelect,
     }),
   ]);
-  return { total, page, pageSize, rows };
+  return { total, totalAmount: Number(sum._sum.amount ?? 0), page, pageSize, rows };
 }
 
 export async function getVoucher(id, user) {

@@ -6,6 +6,7 @@ import { runAction } from "@/lib/action";
 import { AppError } from "@/lib/errors";
 import { can } from "@/lib/permissions";
 import { dayStart, dayEnd } from "@/lib/dates";
+import { normalizeRange } from "@/lib/list-range";
 import { statementBranch } from "@/lib/party-scope";
 import { idField } from "@/validations/common.schema";
 import {
@@ -16,6 +17,7 @@ import {
   updateVoucherSchema,
   linkPartiesSchema,
   createOffsetSchema,
+  listVouchersSchema,
   expenseSchema,
   updateExpenseSchema,
 } from "@/validations/account.schema";
@@ -28,6 +30,7 @@ import {
   deleteExpenseCategory,
   saveExpenseCategory,
   VOUCHER_PERM,
+  listVouchers,
 } from "@/services/voucher.service";
 import {
   createExpense,
@@ -163,6 +166,7 @@ export async function linkPartiesAction(input) {
 export async function createOffsetAction(input) {
   return runAction(
     createOffsetSchema,
+  listVouchersSchema,
     input,
     (d, user) => createOffset(d, user),
     { permission: "offsets.create", refresh: true },
@@ -192,5 +196,28 @@ export async function deleteExpenseAction(id) {
   return runAction(idField, id, (d, user) => deleteExpense(d, user), {
     permission: "expenses.delete",
     refresh: true,
+  });
+}
+
+// كل سندات الفترة للتصدير (نفس فلاتر القائمة: الفترة لوحدها تكفي، والبحث اختياري)
+export async function exportVouchersAction(input) {
+  return runAction(listVouchersSchema, input, async (d, user) => {
+    if (!can(user, `${VOUCHER_PERM[d.type]}.view`)) {
+      throw new AppError("Forbidden");
+    }
+    const range = normalizeRange(d.from ?? null, d.to ?? null);
+    const data = await listVouchers({
+      type: d.type,
+      q: d.q,
+      page: 1,
+      pageSize: 5000,
+      user,
+      from: range.from,
+      to: range.to,
+    });
+    return {
+      ...data,
+      rows: data.rows.map((r) => ({ ...r, amount: Number(r.amount) })),
+    };
   });
 }

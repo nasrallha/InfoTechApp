@@ -2,7 +2,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getPageAccess } from "@/lib/auth";
-import { today } from "@/lib/dates";
+import { isDay, today } from "@/lib/dates";
+import { normalizeRange } from "@/lib/list-range";
 import { getExpenseOptions, listExpenses } from "@/services/expense.service";
 import ExpensesView from "@/components/accounts/ExpensesView";
 import NoAccess from "@/components/common/NoAccess";
@@ -14,9 +15,13 @@ async function Content({ searchParams }) {
   await connection();
   const sp = await searchParams;
   const now = today();
+  const period = normalizeRange(
+    isDay(sp?.from) ? sp.from : `${now.slice(0, 7)}-01`,
+    isDay(sp?.to) ? sp.to : now,
+  );
   const filters = {
-    from: sp?.from ?? `${now.slice(0, 7)}-01`,
-    to: sp?.to ?? now,
+    from: period.from,
+    to: period.to,
     categoryId: sp?.categoryId ?? "",
     methodId: sp?.methodId ?? "",
   };
