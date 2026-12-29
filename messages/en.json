@@ -2391,6 +2391,7 @@
     "TechnicalDetails": "Technical details (for the developer)",
     "GenericTitle": "Something went wrong",
     "GenericText": "Please try again. If it keeps happening, the database may be down: make sure the MySQL server is running.",
+    "Reference": "Error reference",
     "unreachable": {
       "title": "Can't connect to the database",
       "text": "The program can't reach the database server (MySQL). It's most likely stopped.",

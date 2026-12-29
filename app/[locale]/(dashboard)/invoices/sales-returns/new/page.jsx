@@ -43,6 +43,7 @@ export default function Page({ searchParams }) {
       <DbPageGuard
         content={Content}
         contentProps={{ searchParams: searchParams }}
+        label="invoices/sales-returns/new"
       />
     </Suspense>
   );

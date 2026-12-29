@@ -11,8 +11,8 @@ import DbErrorScreen from "@/components/common/DbErrorScreen";
 //   طريقها كما هي (withDb يعيد رمي أي خطأ غير معروف).
 // الاستخدام: <DbPageGuard content={Content} contentProps={{ params }} />
 // ============================================================
-export default async function DbPageGuard({ content: Content, contentProps = {} }) {
-  const { data, dbError } = await withDb(() => Content(contentProps));
+export default async function DbPageGuard({ content: Content, contentProps = {}, label = "page" }) {
+  const { data, dbError } = await withDb(() => Content(contentProps), label);
   if (dbError) return <DbErrorScreen {...dbError} />;
   return data;
 }

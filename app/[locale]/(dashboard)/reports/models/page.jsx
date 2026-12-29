@@ -12,6 +12,7 @@ import { modelsReport } from "@/services/variant.service";
 import ModelsReportView from "@/components/reports/ModelsReportView";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.sales");
@@ -41,7 +42,7 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard content={Content} contentProps={{ searchParams }} label="reports/models" />
     </Suspense>
   );
 }

@@ -39,7 +39,7 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <DbPageGuard content={Content} contentProps={{ searchParams }} />
+      <DbPageGuard content={Content} contentProps={{ searchParams }} label="reports/invoice-profit" />
     </Suspense>
   );
 }

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { listSalesReps } from "@/services/sales-rep.service";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 import SalesRepsReportView from "@/components/sales-reps/SalesRepsReportView";
 
 async function Content() {
@@ -35,7 +36,7 @@ async function Content() {
 export default function Page() {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content />
+      <DbPageGuard content={Content} label="reports/sales-reps" />
     </Suspense>
   );
 }

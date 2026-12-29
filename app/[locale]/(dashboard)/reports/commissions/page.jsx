@@ -5,6 +5,7 @@ import { getPageAccess } from "@/lib/auth";
 import { getTechnicians } from "@/services/technician.service";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 import CommissionsView from "@/components/technicians/CommissionsView";
 
 async function Content() {
@@ -18,7 +19,7 @@ async function Content() {
 export default function Page() {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content />
+      <DbPageGuard content={Content} label="reports/commissions" />
     </Suspense>
   );
 }

@@ -11,6 +11,7 @@ import SalesReportView from "@/components/reports/SalesReportView";
 import { listSalesReps } from "@/services/sales-rep.service";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.sales");
@@ -44,7 +45,7 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard content={Content} contentProps={{ searchParams }} label="reports/sales" />
     </Suspense>
   );
 }

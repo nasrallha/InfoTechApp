@@ -5,6 +5,7 @@ import { getPageAccess } from "@/lib/auth";
 import { warrantyCustomers } from "@/services/serial-query.service";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 import WarrantyReportView from "@/components/serials/WarrantyReportView";
 
 async function Content({ searchParams }) {
@@ -26,7 +27,7 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard content={Content} contentProps={{ searchParams }} label="reports/warranties" />
     </Suspense>
   );
 }

@@ -48,3 +48,12 @@ test("redirect, notFound and unrelated errors are not swallowed", () => {
   assert.equal(dbErrorKind(null), null);
   assert.equal(dbErrorKind(""), null);
 });
+
+test("schema: Prisma validation unknown field/argument (stale client or DB)", () => {
+  assert.equal(
+    dbErrorKind({ message: "Unknown field `shiftSettings` for select statement on model `Branch`." }),
+    "schema",
+  );
+  assert.equal(dbErrorKind({ message: "Unknown argument `showItemStock`." }), "schema");
+  assert.equal(dbErrorKind({ code: "TenantDbUnavailable", message: "x" }), "unreachable");
+});

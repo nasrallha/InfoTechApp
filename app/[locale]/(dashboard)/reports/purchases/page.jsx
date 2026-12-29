@@ -10,6 +10,7 @@ import { getReportOptions, purchasesReport } from "@/services/report.service";
 import PurchasesReportView from "@/components/reports/PurchasesReportView";
 import NoAccess from "@/components/common/NoAccess";
 import TableSkeleton from "@/components/common/TableSkeleton";
+import DbPageGuard from "@/components/common/DbPageGuard";
 
 async function Content({ searchParams }) {
   const { user, allowed } = await getPageAccess("reports.purchases");
@@ -41,7 +42,7 @@ async function Content({ searchParams }) {
 export default function Page({ searchParams }) {
   return (
     <Suspense fallback={<TableSkeleton />}>
-      <Content searchParams={searchParams} />
+      <DbPageGuard content={Content} contentProps={{ searchParams }} label="reports/purchases" />
     </Suspense>
   );
 }
