@@ -64,6 +64,7 @@ import LineBatches, { batchesComplete } from "@/components/batches/LineBatches";
 import { useCurrentUser, useModuleSettings } from "@/components/auth/AuthProvider";
 import { isRestaurantOnly } from "@/lib/restaurant-mode";
 import PurchaseSizeGrid from "./PurchaseSizeGrid";
+import { useScrollToLine } from "@/components/common/useScrollToLine";
 
 let lineSeq = 0;
 
@@ -230,6 +231,9 @@ export default function PurchaseForm({
     };
   };
 
+  // نزول جدول الأصناف لآخر صنف اتضاف (أو للصنف اللي كميته زادت)
+  const itemsScroll = useScrollToLine();
+
   // ---------- الأصناف ----------
   // المقاسات (وحدة variants): رقم الموديل اللي شبكة كمياته مفتوحة
   const [sizeGrid, setSizeGrid] = useState(null);
@@ -244,6 +248,9 @@ export default function PurchaseForm({
     // المقاسات (وحدة variants): الموديل ← شبكة الكميات
     if (product.sizePick) return setSizeGrid(product.sizePick);
     const addQty = options.qty > 0 ? options.qty : 1;
+    const existing =
+      !allowDuplicateLines &&
+      items.find((l) => l.productId === product.id && l.unitId === unitId);
     setItems((prev) => {
       // نفس الصنف بنفس الوحدة: نزيد الكمية (والسعر الجديد لو كُتب)
       // إلا لو الإعداد بيسمح بتكرار الصنف (كل سطر بوصفه)
@@ -287,10 +294,11 @@ export default function PurchaseForm({
         },
       ];
     });
+    itemsScroll.scrollToLine(existing ? existing.key : null);
   };
 
   // البند الحر: سطر جديد دايماً بوصف فاضي يتكتب (الوحدة والسعر من السطر)
-  const addFreeLine = (product) =>
+  const addFreeLine = (product) => {
     setItems((prev) => [
       ...prev,
       {
@@ -312,6 +320,8 @@ export default function PurchaseForm({
         batches: [],
       },
     ]);
+    itemsScroll.scrollToLine(null);
+  };
 
   const updateLine = (key, patch) =>
     setItems((prev) =>
@@ -791,7 +801,7 @@ export default function PurchaseForm({
       </Card>
 
       {/* ============ الأصناف ============ */}
-      <Card size="small" className="mb-3 pur-doc__items">
+      <Card size="small" className="mb-3 pur-doc__items" ref={itemsScroll.ref}>
         {/* إضافة صنف: بالكتابة أو الماسح، أو من نافذة تصفح الأصناف */}
         <div className="pur-add-bar">
           {!restaurantOnly && <div className="pur-add-bar__search">

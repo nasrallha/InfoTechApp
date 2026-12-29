@@ -977,6 +977,7 @@ export function useRestaurantPos({
     return (
       <div
         key={l.key}
+        data-line-key={l.key}
         className={`pos-line ${l.key === lastKey ? "is-last" : ""}`}
       >
         <div>

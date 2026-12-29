@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import InvoiceSearchButton from "@/components/invoices/InvoiceSearchButton";
+import { useScrollToLine } from "@/components/common/useScrollToLine";
 import {
   Alert,
   Button,
@@ -158,7 +159,11 @@ export default function SaleReturnForm({
   const items = useMemo(() => purchase?.items ?? [], [purchase]);
   const selectable = items.filter((l) => l.available > 0);
 
+  const itemsScroll = useScrollToLine();
   const select = (ids) => {
+    // الصنف اللي لسه متعلّم عليه جديد: ننزل لصفّه في الجدول
+    const added = ids.filter((id) => !(id in selected));
+    if (added.length) itemsScroll.scrollToLine(added[added.length - 1]);
     setSelected((prev) => {
       const next = {};
       for (const id of ids) {
@@ -170,8 +175,10 @@ export default function SaleReturnForm({
     });
   };
 
-  const selectAll = () =>
+  const selectAll = () => {
     setSelected(Object.fromEntries(selectable.map((l) => [l.id, l.available])));
+    itemsScroll.scrollToLine(null);
+  };
 
   // البحث داخل أصناف الفاتورة (اسم أو كود)، و Enter بالكود ← يعلّم عليه
   const q = filter.trim().toLowerCase();
@@ -193,6 +200,7 @@ export default function SaleReturnForm({
       [line.id]: prev[line.id] ?? line.available,
     }));
     setFilter("");
+    itemsScroll.scrollToLine(line.id);
   };
 
   // ---------- الأرقام التسلسلية ----------
@@ -590,7 +598,7 @@ export default function SaleReturnForm({
           </Card>
 
           {/* ============ الأصناف ============ */}
-          <Card size="small" className="mb-3 pur-doc__items">
+          <Card size="small" className="mb-3 pur-doc__items" ref={itemsScroll.ref}>
             {!selectable.length && (
               <Alert
                 type="warning"

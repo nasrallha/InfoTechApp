@@ -85,6 +85,7 @@ import {
 } from "@/components/sales/ShiftModals";
 import PayModal from "./PayModal";
 import { useCustomerDisplay } from "./useCustomerDisplay";
+import { useScrollToLine } from "@/components/common/useScrollToLine";
 import ScanPay from "./ScanPay";
 import PosFreeLine from "./PosFreeLine";
 import { cashierMethods } from "@/lib/pos-payments";
@@ -256,6 +257,15 @@ export default function PosScreen({
           : [],
   );
   const [lastKey, setLastKey] = useState(null);
+  // نزول سلة الكاشير لآخر صنف اتضاف (أو اللي كميته زادت) في كل الأنشطة
+  const cartScroll = useScrollToLine();
+  const markLastKey = useCallback(
+    (key) => {
+      setLastKey(key);
+      if (key) cartScroll.scrollToLine(key);
+    },
+    [cartScroll],
+  );
   const [customerId, setCustomerId] = useState(
     booking?.customerId ??
       laundryOrders[0]?.customerId ??
@@ -320,7 +330,7 @@ export default function PosScreen({
     items,
     setItems,
     setCustomerId,
-    setLastKey,
+    setLastKey: markLastKey,
     printSettings,
     methods,
     customers,
@@ -332,7 +342,7 @@ export default function PosScreen({
     restaurant,
     items,
     setItems,
-    setLastKey,
+    setLastKey: markLastKey,
     customerId,
     setCustomerId,
     customers,
@@ -509,7 +519,7 @@ export default function PosScreen({
           (l) => l.productId === product.id && l.unitId === unitId,
         );
         if (found) {
-          setLastKey(found.key);
+          markLastKey(found.key);
           if (tracked && !serial) setSerialKey(found.key);
           return prev.map((l) =>
             l === found
@@ -530,12 +540,12 @@ export default function PosScreen({
         if (serial) line.serials = [serial];
         if (batch) line.batchIds = addBatchPick([], batch, qty);
         if (staffOn && staffId) line.job = { technicianId: staffId };
-        setLastKey(line.key);
+        markLastKey(line.key);
         if (tracked && !serial) setSerialKey(line.key);
         return [...prev, line];
       });
     },
-    [serialsOn, items, tSerial, staffOn, staffId, stockElsewhere, warnExpiry],
+    [serialsOn, items, tSerial, staffOn, staffId, stockElsewhere, warnExpiry, markLastKey],
   );
 
   // من الماسح/البحث: الوحدة معروفة (باركودها) أو الأولى
@@ -577,7 +587,7 @@ export default function PosScreen({
       arName: name || product.arName,
       enName: name || product.enName,
     };
-    setLastKey(line.key);
+    markLastKey(line.key);
     setItems((prev) => [...prev, line]);
     focusSearch();
   };
@@ -661,6 +671,7 @@ export default function PosScreen({
     setHeld(next);
     writeHeld(user.id, next);
     setHeldOpen(false);
+    markLastKey(entry.items[entry.items.length - 1]?.key ?? null);
   };
   const dropHeld = (entry) => {
     const next = held.filter((h) => h.id !== entry.id);
@@ -1353,7 +1364,7 @@ export default function PosScreen({
           {/* الأكل الصحي: رصيد باقات العميل والممنوعات */}
           {pp.bar}
 
-          <div className="pos-cart__lines">
+          <div className="pos-cart__lines" ref={cartScroll.ref}>
             {!lines.length ? (
               <div className="pos-cart__empty">
                 <ShoppingCartOutlined style={{ fontSize: 48 }} />
@@ -1383,6 +1394,7 @@ export default function PosScreen({
                 return (
                   <div
                     key={l.key}
+                    data-line-key={l.key}
                     className={`pos-line ${l.key === lastKey ? "is-last" : ""}`}
                   >
                     <div>

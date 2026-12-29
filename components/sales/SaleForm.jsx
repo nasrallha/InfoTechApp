@@ -115,6 +115,7 @@ import LineSerials, {
 } from "@/components/serials/LineSerials";
 import { listSep } from "@/lib/list-sep";
 import { useStockElsewhere } from "@/components/common/useStockElsewhere";
+import { useScrollToLine } from "@/components/common/useScrollToLine";
 import OpenDrawerButton from "@/components/printing/OpenDrawerButton";
 
 let lineSeq = 0;
@@ -493,6 +494,9 @@ export default function SaleForm({
   const payDue = round(Math.max(0, totals.total - giftSum), decimals);
   const hasLinePromo = lines.some((l) => l.promo);
 
+  // نزول جدول الأصناف لآخر صنف اتضاف (أو للصنف اللي كميته زادت)
+  const itemsScroll = useScrollToLine();
+
   // ---------- الأصناف ----------
   // options.serial: الرقم التسلسلي اللي اتمسح (القطعة بتتضاف برقمها)
   const addProduct = (product, unitId, options = {}) => {
@@ -508,6 +512,9 @@ export default function SaleForm({
     // تتبع الصلاحية: تنبيه المنتهي / القريب من الانتهاء
     if (!isQuotation) warnExpiry(product, options.batch);
     const batch = !isQuotation ? (options.batch ?? null) : null;
+    const existing =
+      !allowDuplicateLines &&
+      items.find((l) => l.productId === product.id && l.unitId === uid);
     setItems((prev) => {
       const found =
         !allowDuplicateLines &&
@@ -529,10 +536,13 @@ export default function SaleForm({
       if (batch) line.batchIds = addBatchPick([], batch, addQty);
       return [...prev, line];
     });
+    itemsScroll.scrollToLine(existing ? existing.key : null);
   };
   // البند الحر: سطر جديد دايماً بوصف فاضي يتكتب (الوحدة والسعر من السطر)
-  const addFreeLine = (product) =>
+  const addFreeLine = (product) => {
     setItems((prev) => [...prev, { ...lineFromProduct(product, product.units[0].unit.id, 1, 0), arName: "", enName: "" }]);
+    itemsScroll.scrollToLine(null);
+  };
   const updateLine = (key, patch) =>
     setItems((prev) =>
       prev.map((l) => (l.key === key ? { ...l, ...patch } : l)),
@@ -1437,7 +1447,7 @@ export default function SaleForm({
         </Form>
       </Card>
 
-      <Card size="small" className="mb-3 pur-doc__items">
+      <Card size="small" className="mb-3 pur-doc__items" ref={itemsScroll.ref}>
         <div className="pur-add-bar">
           <div className="pur-add-bar__search">
             <ProductPicker
