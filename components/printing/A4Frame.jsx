@@ -106,7 +106,7 @@ export function BilingualHeader({ company, branch }) {
         )}
         {cr && (
           <div>
-            C.R: <span className="bi-head__num">{cr}</span>
+            CR No: <span className="bi-head__num">{cr}</span>
           </div>
         )}
         {en && <div>{en}</div>}

@@ -442,7 +442,7 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
               ["الاسم", "Name", partyAr || partyEn || (isSale ? "عميل نقدي" : "")],
               ["رقم الجوال", "Mobile No", <bdi key="p">{doc.customer?.phone ?? doc.supplier?.phone}</bdi>],
               ["الرقم الضريبي", "VAT No", partyTax && <bdi key="t">{partyTax}</bdi>],
-              ["السجل التجاري", "C.R", partyCr && <bdi key="c">{partyCr}</bdi>],
+              ["السجل التجاري", "CR No", partyCr && <bdi key="c">{partyCr}</bdi>],
               ["العنوان", "Address", partyAddress],
             ].filter(Boolean)}
           />
@@ -485,7 +485,7 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
             ],
             ["الجوال", "Phone", <bdi key="p">{doc.customer?.phone ?? doc.supplier?.phone ?? ""}</bdi>],
             ["الرقم الضريبي", "VAT No", <bdi key="t">{partyTax ?? ""}</bdi>],
-            ["السجل التجاري", "C.R", <bdi key="c">{partyCr ?? ""}</bdi>],
+            ["السجل التجاري", "CR No", <bdi key="c">{partyCr ?? ""}</bdi>],
             ["العنوان", "Address", partyAddress],
           ].map((row) => totalRow(row))}
           {/* طلب التفصيل (الخياط) */}
