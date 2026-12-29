@@ -320,10 +320,10 @@ const ProductTable = ({ products = [], total = 0, loading: pageLoading = false, 
     {
       title: (() => {
         const w = warehouses.find((x) => x.id === query.warehouseId);
-        if (w) return tTable("StockInWarehouse", { name: nameOf(w) });
+        if (w) return `${tTable("Stock")} — ${nameOf(w)}`;
         // موظف الفرع شايف مستودع فرعه بس ← «الرصيد» من غير «كل المستودعات»
         return warehouses.length
-          ? tTable("StockAllWarehouses")
+          ? `${tTable("Stock")} (${tForm("AllWarehouses")})`
           : tTable("Stock");
       })(),
       key: "stock",
