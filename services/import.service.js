@@ -17,6 +17,7 @@ import {
   cellNumber,
   cellBool,
   cellDate,
+  productImagePath,
 } from "@/lib/import-fields";
 import {
   createProductSchema,
@@ -442,6 +443,10 @@ async function prepareProducts(rows, ctx, options) {
       }
     }
 
+    // صورة الصنف: اسم ملف بس (الملف في uploads/<الشركة>/products/)، والفاضي = متتغيرش
+    const imagePath = productImagePath(v.image);
+    if (imagePath === null) errors.push({ field: "image", code: "AllowedImageTypes" });
+
     // نفس قواعد الفورم بالظبط
     const schema = ex ? updateProductSchema : createProductSchema;
     const parsed = schema.safeParse({
@@ -478,6 +483,7 @@ async function prepareProducts(rows, ctx, options) {
     const item = {
       row: x.row,
       ex,
+      imagePath: imagePath ?? null,
       data: parsed.data,
       expDate: ex ? null : (v.expDate ?? null),
     };
@@ -614,12 +620,12 @@ async function createProductsBulk(items, ctx) {
     const cleaned = await withoutDisabledFields(it.data);
     const { data: d, units } = await serviceDefaults(cleaned, cleaned.units);
     const data = omit(d, [
-      "image",
       "units",
       "stores",
       "allWarehouses",
       "removeImage",
     ]);
+    data.image = it.imagePath ?? null;
     list.push({
       row: it.row,
       data,
@@ -759,6 +765,11 @@ export async function runProducts(rows, user, options) {
   for (const it of updates) {
     try {
       await updateProduct(it.data, user);
+      if (it.imagePath)
+        await prisma.product.update({
+          where: { id: it.ex.id },
+          data: { image: it.imagePath },
+        });
       updated++;
     } catch (error) {
       if (!(error instanceof AppError)) throw error;
