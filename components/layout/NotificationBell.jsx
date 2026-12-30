@@ -16,6 +16,7 @@ import {
   ToolOutlined,
   FileDoneOutlined,
   BankOutlined,
+  SwapOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
@@ -51,6 +52,8 @@ const KINDS = {
   // المقاولات: الإفراج عن حجز الضمان / موعد تسليم المشروع
   retentionDue: { color: C.warningText, Icon: SafetyCertificateOutlined },
   projectEnd: { color: C.magenta, Icon: BankOutlined },
+  // تحويل مخزني وارد لسه ما استلمش
+  transferIn: { color: C.info, Icon: SwapOutlined },
 };
 const LEVEL_COLORS = { overdue: C.dangerText, today: C.warningText, soon: C.info };
 // الفلاتر جوه القايمة
@@ -67,6 +70,7 @@ const TABS = {
   expiry: (i) => i.kind === "expiry",
   rent: (i) => i.kind === "rentDue" || i.kind === "rentEnd",
   contracting: (i) => i.kind === "retentionDue" || i.kind === "projectEnd",
+  transfers: (i) => i.kind === "transferIn",
 };
 
 // اليوم والوقت الحالي بتوقيت السعودية
@@ -300,7 +304,10 @@ export default function NotificationBell() {
         ? t("EndsToday")
         : t("EndsIn", { days: i.days, date: formatDay(i.at) });
     const timed =
-      i.kind === "job" || i.kind === "booking" || i.kind === "restaurantOrder";
+      i.kind === "job" ||
+      i.kind === "booking" ||
+      i.kind === "restaurantOrder" ||
+      i.kind === "transferIn";
     const time = timed ? timeOf.format(new Date(i.at)) : null;
     const day = timed ? dayOfTime.format(new Date(i.at)) : (i.at ?? "");
     if (i.days < 0) return t("LateBy", { days: -i.days, date: formatDay(day) });
@@ -316,6 +323,8 @@ export default function NotificationBell() {
       ? formatDocNo("rentContract", i.ref.number, i.ref.docCode)
       : i.ref?.kind === "constructionContract"
       ? formatDocNo("constructionContract", i.ref.number, i.ref.docCode)
+      : i.ref?.kind === "transfer"
+      ? formatDocNo("transfer", i.ref.number, i.ref.docCode)
       : i.ref?.kind === "booking"
       ? formatDocNo("booking", i.ref.number, i.ref.docCode)
       : i.ref?.kind === "sale"

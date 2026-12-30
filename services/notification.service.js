@@ -19,6 +19,10 @@ import { hasFeature } from "@/lib/plan-features";
 import { listBatches } from "@/services/batch.service";
 import { getVisibleWarehouses } from "@/services/stock.service";
 import { autoDisposeExpired } from "@/services/stock-adjustment.service";
+import {
+  isIncomingTransfer,
+  transferNotification,
+} from "@/lib/transfer-notifications";
 
 // ============================================================
 // قايمة الإشعارات الموحدة (الجرس في الهيدر)
@@ -481,6 +485,40 @@ async function contractingAlerts(user, todayDay) {
   ];
 }
 
+// ------------------------------------------------------------
+// التحويلات المخزنية الواردة: تحويل «مرسل» لمستودع وجهة ضمن
+// مستودعات المستخدم (فرعه أو الكل للمدير) ولسه ما استلمش —
+// بيظهر للي عنده صلاحية الاستلام، ومش للي عمل التحويل نفسه
+// ------------------------------------------------------------
+async function incomingTransfers(user) {
+  const warehouseIds = (await getVisibleWarehouses(user)).map((w) => w.id);
+  if (!warehouseIds.length) return [];
+  const rows = await prisma.stockTransfer.findMany({
+    where: {
+      status: "sent",
+      toWarehouseId: { in: warehouseIds },
+      createdById: { not: user.id },
+    },
+    orderBy: { date: "desc" },
+    take: LIMIT,
+    select: {
+      id: true,
+      number: true,
+      docCode: true,
+      status: true,
+      date: true,
+      toWarehouseId: true,
+      createdById: true,
+      fromWarehouse: nameSel,
+      toWarehouse: nameSel,
+      createdBy: { select: { name: true } },
+    },
+  });
+  return rows
+    .filter((r) => isIncomingTransfer(r, { warehouseIds, userId: user.id }))
+    .map(transferNotification);
+}
+
 export async function getNotifications(user) {
   const todayDay = today();
   const [techOn, contractsOn, claimsOn, followUpsOn, vehiclesOn, bookingsOn, restaurantOn] =
@@ -538,6 +576,10 @@ export async function getNotifications(user) {
     // المقاولات: الإفراج عن الضمان + موعد التسليم
     contractingOn && can(user, "constructionContracts.view")
       ? contractingAlerts(user, todayDay)
+      : Promise.resolve([]),
+    // التحويلات المخزنية الواردة اللي لسه ما استلمتش
+    can(user, "transfers.receive")
+      ? incomingTransfers(user)
       : Promise.resolve([]),
   ]);
   // الأهم الأول: المتأخر ← النهارده ← الجاي، وجوه كل مستوى بالأقرب

@@ -4713,7 +4713,9 @@
     "AllVehicles": "All vehicles",
     "Kind_booking": "Booking",
     "Tab_bookings": "Bookings",
-    "AllBookings": "All bookings"
+    "AllBookings": "All bookings",
+    "Kind_transferIn": "Incoming transfer awaiting receipt",
+    "Tab_transfers": "Transfers"
   },
   "Adjustments": {
     "Title": "Damages & Surplus",
