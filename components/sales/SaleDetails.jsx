@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { qtyText } from "@/lib/unit-qty";
 import {
+  Alert,
   Button,
   Card,
   Col,
+  Modal,
   Popconfirm,
   Row,
+  Select,
   Space,
   Table,
   Tag,
@@ -18,6 +21,7 @@ import {
   EditOutlined,
   PlusOutlined,
   RollbackOutlined,
+  SwapOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useLocale, useTranslations } from "next-intl";
@@ -32,6 +36,7 @@ import {
 import {
   deleteSaleAction,
   deleteSaleReturnAction,
+  moveSaleToBranchAction,
 } from "@/actions/sale.actions";
 import { message } from "@/components/common/feedback";
 import { showActionError } from "@/components/common/actionError";
@@ -61,6 +66,8 @@ export default function SaleDetails({
   // إشعار دائن / مدين على الفاتورة
   canNote = false,
   canUpdate,
+  canMoveBranch = false,
+  branches = [],
   canDelete,
   productionLive = false,
   autoPrint,
@@ -71,6 +78,9 @@ export default function SaleDetails({
   canZatcaExport = false,
 }) {
   const [deleting, setDeleting] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [moveBranchId, setMoveBranchId] = useState(null);
+  const [moving, setMoving] = useState(false);
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("Sales");
@@ -95,14 +105,17 @@ export default function SaleDetails({
   const zdoc = sale.zatcaDocument;
   const zatcaLocked = Boolean(zdoc);
   const tZ = useTranslations("Zatca");
-  const locked = hasReturns || shiftClosed || zatcaLocked;
+  const hasSettlements = (sale.settledAmount ?? 0) > 0;
+  const locked = hasReturns || shiftClosed || zatcaLocked || hasSettlements;
   const lockReason = zatcaLocked
     ? tZ("LockedTitle")
     : hasReturns
       ? t("LockedHasReturns")
       : shiftClosed
         ? t("LockedShiftClosed")
-        : null;
+        : hasSettlements
+          ? tAlerts("InvoiceHasSettlements")
+          : null;
   // اتبعتت فواتير على الإنتاج: مفيش حذف لأي فاتورة خالص
   const deleteLocked =
     productionLive || (isReturn ? shiftClosed || zatcaLocked : locked);
@@ -137,6 +150,26 @@ export default function SaleDetails({
       isReturn && sale.returnOf
         ? `/invoices/sales/${sale.returnOf.id}`
         : listPath,
+    );
+    router.refresh();
+  };
+
+  const moveTargets = branches.filter((b) => b.id !== sale.branch?.id);
+  const moveTarget = moveTargets.find((b) => b.id === moveBranchId);
+  const moveBranch = async () => {
+    if (!moveBranchId) return;
+    setMoving(true);
+    const res = await moveSaleToBranchAction({
+      id: sale.id,
+      branchId: moveBranchId,
+    });
+    setMoving(false);
+    if (!res.success) return showActionError(res, tAlerts, locale);
+    setMoveOpen(false);
+    message.success(
+      t("MoveBranchDone", {
+        number: saleDocNo("sale", res.data.number, res.data.docCode),
+      }),
     );
     router.refresh();
   };
@@ -354,6 +387,17 @@ export default function SaleDetails({
               </Link>
             </Tooltip>
           )}
+          {!isReturn && canMoveBranch && moveTargets.length > 0 && (
+            <Tooltip title={lockReason}>
+              <Button
+                icon={<SwapOutlined />}
+                disabled={locked}
+                onClick={() => setMoveOpen(true)}
+              >
+                {t("MoveBranch")}
+              </Button>
+            </Tooltip>
+          )}
           {canDelete && (
             <Popconfirm
               title={isReturn ? t("DeleteReturnTitle") : t("DeleteSaleTitle")}
@@ -385,6 +429,42 @@ export default function SaleDetails({
           </Link>
         </Space>
       </div>
+
+      <Modal
+        open={moveOpen}
+        title={t("MoveBranchTitle")}
+        okText={t("MoveBranchConfirm")}
+        cancelText={tP("Cancel")}
+        okButtonProps={{ disabled: !moveBranchId, loading: moving }}
+        onOk={moveBranch}
+        onCancel={() => setMoveOpen(false)}
+        width={420}
+        centered
+      >
+        <Space direction="vertical" size={10} style={{ width: "100%" }}>
+          <div>
+            {t("MoveBranchFrom")}: <b>{nameOf(sale.branch)}</b> (
+            <bdi>{saleDocNo("sale", sale.number, sale.docCode)}</bdi>)
+          </div>
+          <Select
+            style={{ width: "100%" }}
+            placeholder={t("MoveBranchTo")}
+            value={moveBranchId}
+            onChange={setMoveBranchId}
+            options={moveTargets.map((b) => ({
+              value: b.id,
+              label: nameOf(b),
+            }))}
+          />
+          <Alert
+            type="warning"
+            showIcon
+            message={t("MoveBranchWarning", {
+              branch: moveTarget ? nameOf(moveTarget) : "…",
+            })}
+          />
+        </Space>
+      </Modal>
 
       {/* الزكاة: بتختفي لو ميزة الزكاة مقفولة للشركة (الباقة) */}
       {(zdoc || zatcaActive) && zatcaEnabled && (

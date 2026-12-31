@@ -16,6 +16,11 @@ import { assertUnitQty } from "./unit.service";
 import { isWholeQty } from "@/lib/unit-qty";
 import { can } from "@/lib/permissions";
 import {
+  canMoveSaleBranch,
+  pickTargetShift,
+  saleMoveBlockReason,
+} from "@/lib/sale-move";
+import {
   calcInvoice,
   calcReturnLine,
   qtyMinus,
@@ -27,6 +32,7 @@ import { formatDocNo, saleDocNo } from "@/lib/doc-number";
 import { contractingPrintInfo, CONTRACT_PRINT_SELECT, CERT_PRINT_SELECT } from "@/lib/contracting";
 import {
   applyMovements,
+  getMainWarehouseId,
   isNegativeStockAllowed,
   reverseMovements,
 } from "./stock.service";
@@ -1113,6 +1119,168 @@ export async function deleteSale(id, user) {
     await cancelRestaurantOrderForSale(tx, id);
     await tx.sale.delete({ where: { id } });
     return { deleted: 1 };
+  }, TX_OPTIONS);
+}
+
+// ============================================================
+// نقل فاتورة بيع لفرع آخر (اتعملت على الفرع الغلط)
+// - رقم جديد من مسلسل الفرع المستهدف (بنفس آلية الإنشاء والسنة المالية
+//   من تاريخ الفاتورة)، والرقم القديم يفضل فجوة في فرعه (لا يُعاد استخدامه)
+// - البضاعة ترجع لمستودع الفرع القديم وتخرج من مستودع الفرع الجديد
+//   (نفس المستودع للفرعين ← الحركات زي ما هي، يتحدث رقمها بس)
+// - السيريال: القطع مباعة بنفس سطور الفاتورة (مفيش مستودع على القطعة)
+// - الوردية: تتفصل عن وردية الفرع القديم، وتتعلق بوردية مفتوحة في
+//   الفرع الجديد لو موجودة (وردية الناقل، وإلا الوردية المفتوحة الوحيدة)
+// - التاريخ والعميل والأصناف والأسعار والإجماليات والمدفوعات زي ما هي
+//   (المدفوعات مالهاش فرع مستقل، بتتبع الفاتورة)
+// - نفس قيود التعديل: موقّعة زكاة / عليها مرتجعات أو سندات / وردية مقفولة
+// ============================================================
+export async function moveSaleToBranch({ id, branchId }, user) {
+  if (!canMoveSaleBranch(user)) throw new AppError("Forbidden");
+  const allowNegative = await isNegativeStockAllowed();
+  return runTx(async (tx) => {
+    const sale = await tx.sale.findFirst({
+      where: { id, type: SALE, ...branchScope(user) },
+      select: {
+        id: true,
+        number: true,
+        docCode: true,
+        branchId: true,
+        warehouseId: true,
+        shiftId: true,
+        customerId: true,
+        date: true,
+        branch: { select: { arName: true, enName: true } },
+        items: {
+          select: { productId: true, baseQty: true, cost: true },
+        },
+        quotation: { select: { id: true } },
+        warrantyClaim: { select: { id: true } },
+        restaurantOrder: { select: { id: true } },
+        tailorOrder: { select: { id: true } },
+        rentInstallment: { select: { id: true } },
+        constructionAdvance: { select: { id: true } },
+        constructionCertificate: { select: { id: true } },
+        _count: {
+          select: {
+            laundryOrders: true,
+            customerPlans: true,
+            planUsages: true,
+            carRentals: true,
+            bookings: true,
+          },
+        },
+      },
+    });
+    if (!sale) throw new AppError("SaleNotFound");
+    const target = await tx.branch.findFirst({
+      where: { id: branchId, isActive: true },
+      select: { id: true, arName: true, enName: true, warehouseId: true },
+    });
+    if (!target) throw new AppError("BranchNotFound");
+    // نفس الفرع، أو فاتورة مربوطة بمستند تاني على فرعها (طلب مطعم/مغسلة/
+    // عرض سعر/صيانة...) نقلها لوحدها يفصلها عن مستندها ← ممنوع
+    const blockReason = saleMoveBlockReason(sale, branchId);
+    if (blockReason) throw new AppError(blockReason);
+    await assertEditable(tx, sale);
+
+    const warehouseId = target.warehouseId ?? (await getMainWarehouseId(tx));
+    if (!warehouseId) throw new AppError("WarehouseNotFound");
+
+    // الوردية الجديدة: بس لو الفاتورة كانت على وردية أصلاً (فلوسها في درج)
+    let shiftId = null;
+    if (sale.shiftId) {
+      const open = await tx.shift.findMany({
+        where: { branchId: target.id, status: "open" },
+        select: { id: true, userId: true },
+        orderBy: { id: "desc" },
+      });
+      shiftId = pickTargetShift(open, user.id);
+    }
+
+    // الرقم الجديد من مسلسل الفرع المستهدف (بيتقفل لحد آخر الحفظ)
+    const { number, docCode } = await nextNumber(tx, SALE, target.id, sale.date);
+
+    if (warehouseId !== sale.warehouseId) {
+      // البضاعة ترجع لمستودع الفرع القديم، وتخرج من مستودع الفرع الجديد
+      await reverseMovements(tx, "sale", id, { allowNegative: true });
+      await applyMovements(
+        tx,
+        saleMovements({
+          type: SALE,
+          id,
+          number,
+          docCode,
+          date: sale.date,
+          warehouseId,
+          lines: sale.items.filter((l) => l.productId),
+        }),
+        { allowNegative },
+      );
+    } else {
+      // نفس المستودع: الحركات زي ما هي، رقم المستند عليها يتحدث بس
+      await tx.stockMovement.updateMany({
+        where: { refType: "sale", refId: id },
+        data: { refNo: saleDocNo(SALE, number, docCode) },
+      });
+    }
+
+    const moved = await tx.sale.update({
+      where: { id },
+      data: { branchId: target.id, warehouseId, shiftId, number, docCode },
+      select: { id: true, number: true, docCode: true, branchId: true },
+    });
+
+    // العميل يبقى متاح في الفرع الجديد (لو إتاحته بفروع معينة)
+    if (sale.customerId) {
+      const customer = await tx.customer.findUnique({
+        where: { id: sale.customerId },
+        select: { allBranches: true },
+      });
+      if (customer && !customer.allBranches)
+        await tx.customerBranch.upsert({
+          where: {
+            customerId_branchId: {
+              customerId: sale.customerId,
+              branchId: target.id,
+            },
+          },
+          create: { customerId: sale.customerId, branchId: target.id },
+          update: {},
+        });
+    }
+    // المتابعات والكاش باك المكتسب بالفاتورة: فرعهم يبقى الفرع الجديد
+    await tx.followUp.updateMany({
+      where: { originSaleId: id },
+      data: { branchId: target.id },
+    });
+    await tx.cashbackCredit.updateMany({
+      where: { saleId: id },
+      data: { branchId: target.id },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        branchId: target.id,
+        action: "moveBranch",
+        entity: "sale",
+        entityId: id,
+        details: {
+          fromBranchId: sale.branchId,
+          fromBranch: sale.branch?.arName ?? null,
+          fromNumber: saleDocNo(SALE, sale.number, sale.docCode),
+          toBranchId: target.id,
+          toBranch: target.arName,
+          toNumber: saleDocNo(SALE, number, docCode),
+          fromWarehouseId: sale.warehouseId,
+          toWarehouseId: warehouseId,
+          fromShiftId: sale.shiftId,
+          toShiftId: shiftId,
+        },
+      },
+    });
+    return moved;
   }, TX_OPTIONS);
 }
 

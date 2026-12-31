@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { getPageAccess } from "@/lib/auth";
 import { parseId } from "@/lib/purchase-pages";
 import { getSale } from "@/services/sale.service";
+import { getActiveBranches } from "@/services/branch.service";
 import { getCompany } from "@/services/company.service";
 import { getInvoicePrintSettings } from "@/services/invoice-print.service";
 import {
@@ -35,9 +36,12 @@ export async function SaleViewContent({ type, params, searchParams }) {
     getInvoicePrintSettings(),
   ]);
   if (!sale) notFound();
-  const [zatca, productionLive] = await Promise.all([
+  const canMoveBranch =
+    !isReturn && can(user, "sales.update") && can(user, "allBranches.view");
+  const [zatca, productionLive, branches] = await Promise.all([
     getBranchZatcaInfo(sale.branch.id),
     isProductionLive(),
+    canMoveBranch ? getActiveBranches() : null,
   ]);
 
   return (
@@ -49,6 +53,12 @@ export async function SaleViewContent({ type, params, searchParams }) {
       canReturn={can(user, "salesReturns.create")}
       canNote={!isReturn && can(user, "salesNotes.create")}
       canUpdate={!isReturn && can(user, "sales.update")}
+      canMoveBranch={canMoveBranch}
+      branches={(branches ?? []).map(({ id, arName, enName }) => ({
+        id,
+        arName,
+        enName,
+      }))}
       canDelete={can(user, isReturn ? "salesReturns.delete" : "sales.delete")}
       productionLive={productionLive}
       autoPrint={parsePrintParam(print)}

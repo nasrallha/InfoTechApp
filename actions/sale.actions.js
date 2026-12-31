@@ -19,6 +19,7 @@ import {
   createSale,
   updateSale,
   deleteSale,
+  moveSaleToBranch,
   createSaleReturn,
   deleteSaleReturn,
   findSalesForReturn,
@@ -71,6 +72,20 @@ export async function updateSaleAction(input) {
     updateSaleSchema,
     input,
     async (d, user) => withZatca(await updateSale(d, user), input),
+    { permission: "sales.update" },
+  );
+}
+
+// نقل فاتورة بيع لفرع آخر (رقم جديد من مسلسل الفرع المستهدف)
+// بعد النقل: لو الفرع الجديد مربوط بالزكاة، الفاتورة تتوقّع على وحدته
+export async function moveSaleToBranchAction(input) {
+  return runAction(
+    z.object({ id: idField, branchId: idField }),
+    input,
+    async (d, user) => {
+      if (!can(user, "allBranches.view")) throw new AppError("Forbidden");
+      return withZatca(await moveSaleToBranch(d, user), input);
+    },
     { permission: "sales.update" },
   );
 }
