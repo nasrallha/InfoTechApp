@@ -36,6 +36,8 @@ const buildTheme = () => ({
     colorBgLayout: C.bg,
     colorBgContainer: C.surface,
     borderRadius: 8,
+    // النوافذ والقوائم المنبثقة فوق القائمة الجانبية على الموبايل (z-index 1001)
+    zIndexPopupBase: 1200,
     // ارتفاع الحقول والأزرار: عادي / صغير (داخل الجداول) / كبير
     controlHeight: 38,
     controlHeightSM: 30,

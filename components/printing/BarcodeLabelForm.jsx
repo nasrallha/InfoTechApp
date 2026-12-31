@@ -112,9 +112,9 @@ export default function BarcodeLabelForm({
   const required = [{ required: true, message: tAlerts("RequiredField") }];
 
   return (
-    <Row gutter={[16, 8]} className="label-form" style={{ padding: "4px 8px 0" }}>
+    <Row gutter={[10, 4]} className="label-form">
       {/* الفورم */}
-      <Col xs={24} md={14}>
+      <Col xs={24} md={15}>
         <Form
           form={form}
           id={formId}
@@ -138,7 +138,7 @@ export default function BarcodeLabelForm({
 
             {/* مقاسات جاهزة شائعة */}
             <Col xs={24}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
                 {COMMON_SIZES.map(([w, h]) => (
                   <Tag
                     key={`${w}x${h}`}
@@ -237,26 +237,22 @@ export default function BarcodeLabelForm({
               </Form.Item>
             </Col>
 
-            <Col xs={12}>
+            <Col xs={12} sm={6}>
               <Form.Item name="nameFontSize" label={t("NameFontSize")} rules={required}>
                 <InputNumber min={4} max={40} precision={0} suffix="pt" style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={12}>
+            <Col xs={12} sm={6}>
               <Form.Item name="priceFontSize" label={t("PriceFontSize")} rules={required}>
                 <InputNumber min={4} max={48} precision={0} suffix="pt" style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-          </Row>
-
-          <Divider />
-          <Row gutter={[12, 0]}>
-            <Col xs={12}>
+            <Col xs={12} sm={6}>
               <Form.Item name="isActive" label={tForm("Active")} valuePropName="checked">
                 <Switch disabled={label?.isDefault} />
               </Form.Item>
             </Col>
-            <Col xs={12}>
+            <Col xs={12} sm={6}>
               <Form.Item
                 name="isDefault"
                 label={t("IsDefault")}
@@ -272,7 +268,7 @@ export default function BarcodeLabelForm({
       </Col>
 
       {/* المعاينة الحية */}
-      <Col xs={24} md={10}>
+      <Col xs={24} md={9}>
         <div className="label-form__stage">
           <span className="font-bold text-slate-600">{t("LivePreview")}</span>
           {sizeOk ? (
@@ -281,8 +277,8 @@ export default function BarcodeLabelForm({
               item={sampleItem(locale)}
               companyName={companyName}
               currency={currency}
-              maxWidth={320}
-              maxHeight={210}
+              maxWidth={260}
+              maxHeight={150}
               onInvalidFormat={() => setEanInvalid(true)}
             />
           ) : (

@@ -158,7 +158,7 @@ export default function BarcodeLabelsView({ labels = [], companyName }) {
       <FormModal
         open={modal.open}
         onCancel={closeForm}
-        width={1000}
+        width={860}
         title={
           <>
             <BarcodeOutlined style={{ fontSize: 22, marginInlineEnd: 6 }} />

@@ -323,7 +323,17 @@
   }
 }
 
-/* فورم قالب الملصق مضغوط: يظهر كله في المودال من غير سكرول لتحت */
-.label-form .ant-form-item { margin-bottom: 8px; }
-.label-form .ant-form-item-label { padding-bottom: 2px; }
-.label-form .ant-divider { margin: 6px 0 10px; }
+/* فورم قالب الملصق مضغوط فعلًا: عمودان (فورم + معاينة)، مسافات صغيرة،
+   يظهر كله على شاشات 14/15 بوصة من غير سكرول ومن غير فراغ فاضي */
+.label-form { padding: 2px 4px 0; }
+.label-form .ant-form-item { margin-bottom: 5px; }
+.label-form .ant-form-item-label { padding-bottom: 1px; }
+.label-form .ant-form-item-label > label { font-size: 12px; height: auto; }
+.label-form .ant-input, .label-form .ant-input-number,
+.label-form .ant-radio-button-wrapper { height: 30px; line-height: 28px; font-size: 13px; }
+.label-form .ant-divider { margin: 4px 0 6px; font-size: 13px; }
+.label-form .ant-tag { margin-inline-end: 0; padding: 0 6px; line-height: 20px; font-size: 12px; }
+.label-form__stage { top: 4px; gap: 5px; padding: 8px; }
+@media (max-width: 767px) {
+  .label-form__stage { position: static; }
+}
