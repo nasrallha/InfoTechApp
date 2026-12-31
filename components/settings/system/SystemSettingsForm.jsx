@@ -666,6 +666,15 @@ export default function SystemSettingsForm({
                       tooltip={t("ScaleFormatHint")}
                     >
                       <Select
+                        onChange={(f) => {
+                          // العلامة تتظبط على طول الشكل الجديد تلقائياً
+                          const len = Number(String(f).split("+")[0]);
+                          const flag = String(form.getFieldValue("scaleFlag") ?? "");
+                          form.setFieldValue(
+                            "scaleFlag",
+                            flag.slice(-len).padStart(len, "0"),
+                          );
+                        }}
                         options={SCALE_FORMATS.map((f) => ({
                           value: f,
                           label: `${f.split("+").length === 5 ? "EAN128:18" : "EAN13"} — ${f}`,

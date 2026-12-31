@@ -26,6 +26,19 @@ import { sampleItem } from "./sample";
 import { useCurrency } from "@/components/common/CurrencyProvider";
 import { actionErrorText } from "@/components/common/actionError";
 
+// مقاسات ملصقات شائعة (عرض×ارتفاع mm) للاختيار السريع
+const COMMON_SIZES = [
+  [50, 30],
+  [40, 30],
+  [58, 40],
+  [50, 25],
+  [40, 22],
+  [38, 28],
+  [60, 40],
+  [30, 20],
+  [100, 150],
+];
+
 // القيم الافتراضية لقالب جديد
 const NEW_LABEL = {
   width: 50,
@@ -121,6 +134,22 @@ export default function BarcodeLabelForm({
               <Form.Item name="enName" label={tForm("EnName")} rules={nameRules}>
                 <Input dir="ltr" placeholder={t("NamePlaceholderEn")} />
               </Form.Item>
+            </Col>
+
+            {/* مقاسات جاهزة شائعة */}
+            <Col xs={24}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+                {COMMON_SIZES.map(([w, h]) => (
+                  <Tag
+                    key={`${w}x${h}`}
+                    color={preview.width === w && preview.height === h ? "blue" : undefined}
+                    style={{ cursor: "pointer", direction: "ltr" }}
+                    onClick={() => form.setFieldsValue({ width: w, height: h })}
+                  >
+                    {w}×{h}
+                  </Tag>
+                ))}
+              </div>
             </Col>
 
             {/* المقاس */}

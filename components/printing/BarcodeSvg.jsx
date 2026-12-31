@@ -56,8 +56,9 @@ export default function BarcodeSvg({
     if (w && h) {
       const quiet = 10; // 5 وحدات × عرض الوحدة (2)
       svg.setAttribute("viewBox", `${-quiet} 0 ${w + quiet * 2} ${h}`);
-      svg.style.maxWidth = `${((w / 2 + 10) * 0.35).toFixed(1)}mm`;
+      svg.style.maxWidth = `${((w / 2 + 10) * 0.33).toFixed(1)}mm`;
     }
+    svg.setAttribute("shape-rendering", "crispEdges");
     svg.removeAttribute("width");
     svg.removeAttribute("height");
     svg.setAttribute("preserveAspectRatio", "none");

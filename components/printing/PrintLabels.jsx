@@ -55,7 +55,7 @@ export default function PrintLabels({ label, items, companyName, currency, onDon
       {/* مقاس الصفحة = مقاس الملصق، والملصق نفسه أصغر 0.4mm حتى لا
           يفيض على صفحة تانية فاضية بسبب تقريب المتصفح/الطابعة */}
       <style>{`@page { size: ${label.width}mm ${label.height}mm; margin: 0; }
-        .print-root .barcode-label { width: ${label.width - 0.4}mm !important; height: ${label.height - 0.4}mm !important; margin: 0 auto; }`}</style>
+        .print-root .barcode-label { width: ${label.width - 0.8}mm !important; height: ${label.height - 0.8}mm !important; margin: 0 !important; }`}</style>
       {items.map((item, i) => (
         <BarcodeLabelView
           key={i}

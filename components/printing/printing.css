@@ -271,6 +271,12 @@
   body {
     margin: 0 !important;
     padding: 0 !important;
+    /* لا طول شاشة ولا زوم كاشير في الطباعة: دول كانوا يزقوا الملصق
+       على صفحة تانية فاضية */
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    zoom: 1 !important;
     background: #fff !important;
   }
 
@@ -284,6 +290,14 @@
     left: auto !important;
     visibility: visible !important;
     z-index: auto !important;
+    /* إلغاء زوم الشاشة التعويضي وقت الطباعة الفعلية */
+    zoom: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-root > style {
+    display: none !important;
   }
 
   /* كل ملصق في صفحة مستقلة (بدون صفحة فاضية في الآخر) */
