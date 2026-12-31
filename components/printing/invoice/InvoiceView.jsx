@@ -29,6 +29,8 @@ export const SMALL_PAPER_SCALE = 0.82;
 const LOGO_HEIGHT = { small: 12, medium: 18, large: 26 };
 // الكاشير: الشعار أكبر (الطابعة الحرارية بتضيّع التفاصيل الصغيرة)
 const LOGO_THERMAL = { small: 12, medium: 18, large: 24 };
+// عرض الشعار في الكاشير كنسبة من عرض الورقة القابل للطباعة (80mm=72mm)
+const LOGO_THERMAL_WIDTH = { small: 55, medium: 75, large: 92 };
 
 // ============================================================
 // الفاتورة كما تُطبع (نفس المكون للمعاينة والطباعة الفعلية)
@@ -187,9 +189,15 @@ export default function InvoiceView({ settings, company, branch, invoice }) {
             className="inv__logo"
             src={imageUrl(branch?.logo || company.logo)}
             alt=""
-            style={{
-              height: `${isA4 ? LOGO_HEIGHT[settings.logoSize] * 1.3 : LOGO_THERMAL[settings.logoSize]}mm`,
-            }}
+            style={
+              isA4
+                ? { height: `${LOGO_HEIGHT[settings.logoSize] * 1.3}mm` }
+                : {
+                    width: `${LOGO_THERMAL_WIDTH[settings.logoSize] ?? 75}%`,
+                    height: "auto",
+                    maxHeight: `${LOGO_THERMAL[settings.logoSize]}mm`,
+                  }
+            }
           />
         )}
         <div className="inv__company">

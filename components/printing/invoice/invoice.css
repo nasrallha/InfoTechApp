@@ -56,6 +56,14 @@
   object-fit: contain;
 }
 
+/* الكاشير (80/58mm): الشعار ياخد عرض الورقة (مش مربوط بالارتفاع بس،
+   فالشعار العريض ما يطلعش صغير)، والارتفاع له سقف من إعداد الحجم
+   فما يطولش الإيصال. object-fit: contain بيمنع التمدد/التشويه. */
+.inv--thermal .inv__logo {
+  width: 75%;
+  height: auto;
+}
+
 .inv__company-name {
   font-weight: var(--w-head);
   font-size: 1.3em;

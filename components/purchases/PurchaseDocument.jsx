@@ -11,6 +11,8 @@ import { addressLine, documentInfo } from "@/lib/branch-info";
 import SerialPrintLines from "@/components/serials/SerialPrintLines";
 
 const LOGO_HEIGHT = { small: 12, medium: 18, large: 26 };
+// عرض الشعار في الكاشير كنسبة من عرض الورقة القابل للطباعة (80mm=72mm)
+const LOGO_THERMAL_WIDTH = { small: 55, medium: 75, large: 92 };
 
 const TAX_MODE_TEXT = {
   exclusive: ["الأسعار غير شاملة الضريبة", "Prices exclude VAT"],
@@ -126,9 +128,15 @@ export default function PurchaseDocument({ settings, company, purchase }) {
             className="inv__logo"
             src={imageUrl(info.logo)}
             alt=""
-            style={{
-              height: `${LOGO_HEIGHT[settings.logoSize] * (isA4 ? 1.3 : 1)}mm`,
-            }}
+            style={
+              isA4
+                ? { height: `${LOGO_HEIGHT[settings.logoSize] * 1.3}mm` }
+                : {
+                    width: `${LOGO_THERMAL_WIDTH[settings.logoSize] ?? 75}%`,
+                    height: "auto",
+                    maxHeight: `${LOGO_HEIGHT[settings.logoSize]}mm`,
+                  }
+            }
           />
         )}
         <div className="inv__company">
