@@ -688,6 +688,7 @@ export default function SystemSettingsForm({
                       ]}
                     >
                       <Input
+                        onPressEnter={(e) => e.preventDefault()}
                         maxLength={Number(
                           String(scaleFormat ?? "1").split("+")[0],
                         )}
@@ -744,6 +745,8 @@ export default function SystemSettingsForm({
                   <Input
                     value={testCode}
                     onChange={(e) => setTestCode(e.target.value)}
+                    // القارئ بيبعت Enter بعد المسح: تجربة بس، من غير حفظ الإعدادات
+                    onPressEnter={(e) => e.preventDefault()}
                     placeholder="1000123012552"
                     style={{ maxWidth: 260 }}
                     dir="ltr"

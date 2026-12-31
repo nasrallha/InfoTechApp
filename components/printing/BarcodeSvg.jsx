@@ -48,10 +48,16 @@ export default function BarcodeSvg({
     setFailed(!ok);
     if (!ok) return;
 
-    // نجعل الرسم يتمدد على عرض وارتفاع المساحة المتاحة
+    // الرسم يملأ الارتفاع، لكن العرض له حد أقصى حسب عدد وحدات الباركود
+    // (وحدة ≈ 0.35mm): كود قصير مايتمددش على عرض الملصق كله بخطوط
+    // تخينة مقصوصة، ويتوسط مع منطقة هادية (quiet zone) على الجانبين.
     const w = parseFloat(svg.getAttribute("width"));
     const h = parseFloat(svg.getAttribute("height"));
-    if (w && h) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    if (w && h) {
+      const quiet = 10; // 5 وحدات × عرض الوحدة (2)
+      svg.setAttribute("viewBox", `${-quiet} 0 ${w + quiet * 2} ${h}`);
+      svg.style.maxWidth = `${((w / 2 + 10) * 0.35).toFixed(1)}mm`;
+    }
     svg.removeAttribute("width");
     svg.removeAttribute("height");
     svg.setAttribute("preserveAspectRatio", "none");

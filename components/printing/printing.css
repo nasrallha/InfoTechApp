@@ -39,14 +39,25 @@
 .barcode-label__bars {
   width: 92%;
   flex: 1 1 auto;
-  min-height: 4mm;
+  /* يقدر ينكمش بدل ما يزق الرقم/السعر بره الملصق ويتقصوا */
+  min-height: 0;
   display: flex;
+  justify-content: center;
 }
 
 .barcode-svg {
   width: 100%;
   height: 100%;
   display: block;
+  margin: 0 auto;
+}
+
+/* الاسم والرقم والسعر ماينكمشوش؛ خطوط الباركود هي اللي بتاخد الباقي */
+.barcode-label__company,
+.barcode-label__name,
+.barcode-label__code,
+.barcode-label__price {
+  flex: none;
 }
 
 .barcode-svg--error {
