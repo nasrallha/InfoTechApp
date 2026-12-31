@@ -11,7 +11,7 @@ export default function BarcodeSvg({
   format = "CODE128",
   onInvalid,
   gs1 = false,
-  unitMm = 0.33, // عرض وحدة الباركود بالمللي (يكبر مع مقاس الملصق)
+  unitMm = 0.33, // عرض وحدة الباركود بالمللي (بسقف 0.5 مهما كبر الملصق)
 }) {
   const ref = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -49,15 +49,17 @@ export default function BarcodeSvg({
     setFailed(!ok);
     if (!ok) return;
 
-    // الرسم يملأ الارتفاع، لكن العرض له حد أقصى حسب عدد وحدات الباركود
-    // (وحدة ≈ 0.35mm): كود قصير مايتمددش على عرض الملصق كله بخطوط
-    // تخينة مقصوصة، ويتوسط مع منطقة هادية (quiet zone) على الجانبين.
+    // الرسم يملأ الارتفاع، لكن العرض له حد أقصى حسب عدد وحدات الباركود:
+    // وحدة الباركود بسقف 0.5mm والعرض الكلي بسقف 62mm، فالكود مايتمددش
+    // على عرض ملصق كبير (104mm) بخطوط تخينة، ويتوسط مع منطقة هادية
+    // (quiet zone) 5 وحدات على كل جانب.
     const w = parseFloat(svg.getAttribute("width"));
     const h = parseFloat(svg.getAttribute("height"));
     if (w && h) {
       const quiet = 10; // 5 وحدات × عرض الوحدة (2)
       svg.setAttribute("viewBox", `${-quiet} 0 ${w + quiet * 2} ${h}`);
-      svg.style.maxWidth = `${((w / 2 + 10) * unitMm).toFixed(1)}mm`;
+      const unit = Math.min(0.5, unitMm);
+      svg.style.maxWidth = `${Math.min(62, (w / 2 + 10) * unit).toFixed(1)}mm`;
     }
     svg.setAttribute("shape-rendering", "crispEdges");
     svg.removeAttribute("width");
