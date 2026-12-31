@@ -112,7 +112,7 @@ export default function BarcodeLabelForm({
   const required = [{ required: true, message: tAlerts("RequiredField") }];
 
   return (
-    <Row gutter={[24, 16]} style={{ padding: "12px 12px 0" }}>
+    <Row gutter={[16, 8]} className="label-form" style={{ padding: "4px 8px 0" }}>
       {/* الفورم */}
       <Col xs={24} md={14}>
         <Form
@@ -281,8 +281,8 @@ export default function BarcodeLabelForm({
               item={sampleItem(locale)}
               companyName={companyName}
               currency={currency}
-              maxWidth={300}
-              maxHeight={360}
+              maxWidth={320}
+              maxHeight={210}
               onInvalidFormat={() => setEanInvalid(true)}
             />
           ) : (

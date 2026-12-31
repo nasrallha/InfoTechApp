@@ -11,6 +11,7 @@ export default function BarcodeSvg({
   format = "CODE128",
   onInvalid,
   gs1 = false,
+  unitMm = 0.33, // عرض وحدة الباركود بالمللي (يكبر مع مقاس الملصق)
 }) {
   const ref = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -56,13 +57,13 @@ export default function BarcodeSvg({
     if (w && h) {
       const quiet = 10; // 5 وحدات × عرض الوحدة (2)
       svg.setAttribute("viewBox", `${-quiet} 0 ${w + quiet * 2} ${h}`);
-      svg.style.maxWidth = `${((w / 2 + 10) * 0.33).toFixed(1)}mm`;
+      svg.style.maxWidth = `${((w / 2 + 10) * unitMm).toFixed(1)}mm`;
     }
     svg.setAttribute("shape-rendering", "crispEdges");
     svg.removeAttribute("width");
     svg.removeAttribute("height");
     svg.setAttribute("preserveAspectRatio", "none");
-  }, [value, format, gs1]);
+  }, [value, format, gs1, unitMm]);
 
   if (failed) return <div className="barcode-svg barcode-svg--error">{value}</div>;
 

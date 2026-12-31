@@ -10,7 +10,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: center;
+  gap: 0.8mm;
   overflow: hidden;
   text-align: center;
   line-height: 1.15;
@@ -117,14 +118,14 @@
 .label-form__stage {
   position: sticky;
   top: 12px;
-  min-height: 300px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   border-radius: 12px;
-  padding: 16px;
+  padding: 10px;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
 }
@@ -322,3 +323,8 @@
     print-color-adjust: exact;
   }
 }
+
+/* فورم قالب الملصق مضغوط: يظهر كله في المودال من غير سكرول لتحت */
+.label-form .ant-form-item { margin-bottom: 8px; }
+.label-form .ant-form-item-label { padding-bottom: 2px; }
+.label-form .ant-divider { margin: 6px 0 10px; }
