@@ -139,7 +139,10 @@ export default function ConnectionStatus() {
         await runOfflineSyncExclusive(async () => {
           const entries = await outboxAll().catch(() => []);
           if (!entries.length) return;
-          const res = await syncOfflineAction({ entries });
+          const res = await Promise.race([
+            syncOfflineAction({ entries }),
+            new Promise((r) => setTimeout(() => r(null), 45_000)),
+          ]);
           if (!res?.success) return;
           const results = res.data?.results ?? [];
           for (const r of results) {
@@ -200,7 +203,8 @@ export default function ConnectionStatus() {
       window.isSecureContext
     ) {
       navigator.serviceWorker
-        .register("/sw.js")
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update().catch(() => {}).then(() => reg))
         .then((reg) => {
           const sw = reg.active || reg.waiting || reg.installing;
           if (sw) sw.postMessage({ type: "PRECACHE_OFFLINE" });

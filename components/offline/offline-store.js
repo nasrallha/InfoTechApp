@@ -65,7 +65,14 @@ export const outboxRemove = async (uuid) => {
 let syncChain = Promise.resolve();
 export function runOfflineSyncExclusive(run) {
   if (typeof navigator !== "undefined" && navigator.locks?.request) {
-    return navigator.locks.request("infotech-offline-sync", run);
+    // مهلة للقفل: لو تبويب تاني ماسكه ومزامنته علقت، ما نستناش للأبد
+    // (المزامنة آمنة ضد التكرار بمعرف UUID على السيرفر)
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    return navigator.locks
+      .request("infotech-offline-sync", { signal: ctrl.signal }, run)
+      .catch((e) => (e?.name === "AbortError" ? run() : Promise.reject(e)))
+      .finally(() => clearTimeout(timer));
   }
   const next = syncChain.then(run, run);
   syncChain = next.catch(() => {});

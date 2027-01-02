@@ -72,7 +72,16 @@ export default function OfflineHome({ user, branch, shift }) {
       } finally {
         clearTimeout(timer);
       }
-      if (!reachable || cancelled || returningRef.current) return;
+      if (cancelled || returningRef.current) return;
+      if (!reachable) {
+        // فحص الصحة فشل رغم إن المتصفح شايف نت: ما نحبسش المستخدم أوفلاين.
+        // محاولة رجوع واحدة كل دقيقة بالكتير (حارس ضد اللف لو السيرفر واقع فعلاً،
+        // ساعتها الـSW هيرجعه أوفلاين والمحاولة الجاية بعد دقيقة).
+        const KEY = "offline-return-attempt-at";
+        const last = Number(sessionStorage.getItem(KEY) || 0);
+        if (Date.now() - last < 60_000) return;
+        sessionStorage.setItem(KEY, String(Date.now()));
+      }
       returningRef.current = true;
       setReturning(true);
       message.info(t("BackOnlineReturning"));

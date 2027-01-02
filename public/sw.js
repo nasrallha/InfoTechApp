@@ -8,7 +8,7 @@
 // - أي صفحة تانية والنت قاطع: لو الكاشير متجهز، التوجيه ليه
 //   (من الرئيسية) أو صفحة offline.html فيها زرار يفتحه.
 // ============================================================
-const CACHE = "erp-offline-v4";
+const CACHE = "erp-offline-v5";
 const OFFLINE_URL = "/offline.html";
 const POS_PATHS = ["/ar/pos", "/en/pos"];
 const OFFLINE_PATHS = ["/ar/offline", "/en/offline"];
@@ -129,9 +129,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if ([502, 503, 504].includes(res.status)) {
-          return offlineNavigation(url).then((page) => page || res);
-        }
+        // أي رد HTTP من السيرفر (حتى خطأ) يعني السيرفر وصل: نعرضه زي ما هو
+        // وما نخفيهوش ورا الأوفلاين، وإلا البرنامج يفضل أوفلاين والنت شغال.
+        // الأوفلاين بس لو الطلب نفسه فشل (مفيش اتصال فعلاً).
         if (res.ok && (isPos(url) || isOfflineApp(url))) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(url.pathname, copy));
