@@ -119,15 +119,48 @@ export default function ConnectionStatus() {
     return () => clearInterval(timer);
   }, [state, check]);
 
-  // صفحة offline.html لو الموقع اتفتح والنت أو السيرفر واقع (https فقط، وفي الإنتاج)
+  // تجهيز الأوفلاين من أي صفحة بعد تسجيل الدخول (مش لازم يفتح الكاشير الأول):
+  // 1) Service Worker يخزن شاشة الكاشير وملفاتها في الخلفية
+  // 2) لقطة البيانات (أصناف/أسعار/مخزون) تتخزن IndexedDB، بتتجدد
+  //    كل ربع ساعة بالكتير عشان ما تتقلش على السيرفر
   useEffect(() => {
+    if (navigator.onLine === false) return;
+    if (/\/(ar|en)\/login(\/|$)/.test(window.location.pathname)) return;
     if (
       process.env.NODE_ENV === "production" &&
       "serviceWorker" in navigator &&
       window.isSecureContext
     ) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          const sw = reg.active || reg.waiting || reg.installing;
+          if (sw) sw.postMessage({ type: "PRECACHE_POS" });
+          navigator.serviceWorker.ready.then((r) => {
+            if (r.active) r.active.postMessage({ type: "PRECACHE_POS" });
+          });
+        })
+        .catch(() => {});
     }
+    const KEY = "offline-snapshot-at";
+    const last = Number(localStorage.getItem(KEY) || 0);
+    if (Date.now() - last < 15 * 60 * 1000) return;
+    localStorage.setItem(KEY, String(Date.now()));
+    (async () => {
+      try {
+        const [{ offlineSnapshotAction }, { saveSnapshot }] = await Promise.all([
+          import("@/actions/offline.actions"),
+          import("@/components/offline/offline-store"),
+        ]);
+        const res = await offlineSnapshotAction();
+        if (res?.success && res.data) {
+          await saveSnapshot(res.data.userId, res.data.branch.id, res.data);
+        }
+      } catch {
+        // مفيش صلاحية كاشير أو النت قطع: الكاشير نفسه هيجرب لما يفتح
+        localStorage.removeItem(KEY);
+      }
+    })();
   }, []);
 
   if (state === "ok") return null;
@@ -144,17 +177,28 @@ export default function ConnectionStatus() {
           icon={ICONS[state]}
           title={t(`${state}.title`)}
           subTitle={t(`${state}.text`)}
-          extra={
+          extra={[
             <Button
+              key="pos"
               type="primary"
+              size="large"
+              onClick={() => {
+                const locale = window.location.pathname.startsWith("/en") ? "en" : "ar";
+                window.location.href = `/${locale}/pos`;
+              }}
+            >
+              {t("OpenOfflinePos")}
+            </Button>,
+            <Button
+              key="retry"
               size="large"
               icon={<ReloadOutlined />}
               loading={checking}
               onClick={() => check(true)}
             >
               {checking ? t("Checking") : t("Retry")}
-            </Button>
-          }
+            </Button>,
+          ]}
         >
           <ul className="conn-overlay__tips">
             {t.raw(`${state}.tips`).map((tip, i) => (

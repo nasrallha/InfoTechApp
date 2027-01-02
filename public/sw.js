@@ -1,19 +1,61 @@
 // ============================================================
 // Service Worker:
-// - صفحة "مفيش اتصال" لو الموقع اتفتح والنت أو السيرفر واقع
-// - كاشير الأوفلاين: صفحة الكاشير (/ar/pos و /en/pos) وملفاتها
-//   الثابتة تتخزن بعد أول فتح أونلاين، فالكاشير يفتح ويكمل
-//   بيع من لقطة IndexedDB لو النت قطع أو الصفحة اتعملها تحديث.
-//   البيانات نفسها مش هنا: اللقطة والطابور في IndexedDB.
-// - أي صفحة تانية: شبكة الأول، ولو فشلت صفحة offline.html
+// - الكاشير الأوفلاين: شاشة الكاشير (/ar/pos و /en/pos) وملفاتها
+//   الثابتة تتجهز في الخلفية من أي صفحة بعد تسجيل الدخول
+//   (مش لازم المستخدم يفتح الكاشير بنفسه الأول)، فلو النت قطع
+//   وهو على الرئيسية أو أي صفحة، الكاشير يفتح من الكاش ويكمل
+//   بيع من لقطة IndexedDB. البيانات نفسها مش هنا.
+// - أي صفحة تانية والنت قاطع: لو الكاشير متجهز، التوجيه ليه
+//   (من الرئيسية) أو صفحة offline.html فيها زرار يفتحه.
 // ============================================================
-const CACHE = "erp-offline-v2";
+const CACHE = "erp-offline-v3";
 const OFFLINE_URL = "/offline.html";
 const POS_PATHS = ["/ar/pos", "/en/pos"];
 const isPos = (url) => POS_PATHS.some((p) => url.pathname === p);
+const isLogin = (url) => /\/(ar|en)\/login(\/|$)/.test(url.pathname);
 const isStatic = (url) =>
   url.pathname.startsWith("/_next/static/") ||
   /\.(?:js|css|woff2?|png|jpg|jpeg|svg|webp|ico)$/.test(url.pathname);
+const localeOf = (url) => (url.pathname.startsWith("/en") ? "en" : "ar");
+
+// تخزين شاشة الكاشير + كل ملفاتها الثابتة المذكورة في الـHTML
+// (chunks وخطوط وصور) عشان تفتح كاملة من غير نت.
+// لو الجلسة مش داخلة، الطلب بيتحول لصفحة الدخول: ما نخزنش حاجة.
+let precaching = null;
+function precachePos() {
+  if (precaching) return precaching;
+  precaching = (async () => {
+    const cache = await caches.open(CACHE);
+    for (const path of POS_PATHS) {
+      try {
+        const res = await fetch(path, { credentials: "same-origin" });
+        const finalPath = new URL(res.url).pathname;
+        if (!res.ok || finalPath !== path) continue; // اتحول للدخول أو خطأ
+        const html = await res.clone().text();
+        await cache.put(path, res);
+        const assets = new Set();
+        for (const m of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
+          assets.add(m[1]);
+        }
+        await Promise.allSettled(
+          [...assets].map(async (a) => {
+            if (await cache.match(a)) return;
+            const r = await fetch(a, { credentials: "same-origin" });
+            if (r.ok) await cache.put(a, r);
+          }),
+        );
+      } catch {
+        // النت قطع في النص: المحاولة الجاية تكمل
+      }
+    }
+  })().finally(() => {
+    // اسمح بإعادة التجهيز بعد فترة (نسخة جديدة من البرنامج مثلاً)
+    setTimeout(() => {
+      precaching = null;
+    }, 5 * 60 * 1000);
+  });
+  return precaching;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.add(OFFLINE_URL)));
@@ -33,23 +75,49 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// الصفحة بتطلب تجهيز الكاشير صراحة بعد تسجيل الدخول
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "PRECACHE_POS") {
+    event.waitUntil(precachePos());
+  }
+});
+
+async function offlineNavigation(url) {
+  const cache = await caches.open(CACHE);
+  // الكاشير نفسه: الشاشة المخزنة (تجاهل أي query)
+  if (isPos(url)) {
+    const page = await cache.match(url.pathname);
+    if (page) return page;
+  }
+  const posPath = `/${localeOf(url)}/pos`;
+  const pos = await cache.match(posPath);
+  // من الرئيسية أو الجذر: روح للكاشير على طول لو متجهز
+  const isHome = /^\/(ar|en)?\/?$/.test(url.pathname);
+  if (pos && isHome) return Response.redirect(posPath, 302);
+  // أي صفحة تانية: صفحة الانقطاع وفيها زرار «افتح الكاشير أوفلاين»
+  // (الصفحة نفسها بتتأكد من وجود الكاشير في الكاش قبل ما تعرضه)
+  return (await cache.match(OFFLINE_URL)) || Response.error();
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   if (event.request.method === "GET" && isStatic(url)) {
+    // كاش الأول، وتحديث في الخلفية لو النت موجود
     event.respondWith(
-      caches.match(event.request).then(
-        (hit) =>
-          hit ||
-          fetch(event.request).then((res) => {
+      caches.match(event.request).then((hit) => {
+        const network = fetch(event.request)
+          .then((res) => {
             if (res.ok) {
               const copy = res.clone();
               caches.open(CACHE).then((c) => c.put(event.request, copy));
             }
             return res;
-          }),
-      ),
+          })
+          .catch(() => hit);
+        return hit || network;
+      }),
     );
     return;
   }
@@ -59,22 +127,17 @@ self.addEventListener("fetch", (event) => {
     fetch(event.request)
       .then((res) => {
         if ([502, 503, 504].includes(res.status)) {
-          return caches
-            .match(event.request)
-            .then((page) => page || caches.match(OFFLINE_URL))
-            .then((page) => page || res);
+          return offlineNavigation(url).then((page) => page || res);
         }
         if (res.ok && isPos(url)) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
+          caches.open(CACHE).then((c) => c.put(url.pathname, copy));
+        } else if (res.ok && !isLogin(url)) {
+          // أي صفحة داخلية أونلاين: جهّز الكاشير في الخلفية
+          event.waitUntil(precachePos());
         }
         return res;
       })
-      .catch(() =>
-        caches
-          .match(event.request)
-          .then((page) => page || caches.match(OFFLINE_URL))
-          .then((page) => page || Response.error()),
-      ),
+      .catch(() => offlineNavigation(url)),
   );
 });

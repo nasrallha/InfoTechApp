@@ -4271,6 +4271,7 @@
     "Checking": "Checking...",
     "Back": "Connection restored, you can continue",
     "KeepData": "What is on the screen is kept, and you will continue where you left off once the connection is back.",
+    "OpenOfflinePos": "Open offline cashier",
     "offline": {
       "title": "No internet connection",
       "text": "This device is not connected to the internet right now, so nothing can be saved or loaded.",
