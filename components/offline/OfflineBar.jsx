@@ -113,6 +113,7 @@ export default function OfflineBar({ offline }) {
 
 export function ProductForm({ offline }) {
   const t = useTranslations("Offline");
+  const tAlerts = useTranslations("Alerts");
   const [form] = Form.useForm();
   const snap = offline.snapshot;
   const save = async (v) => {
@@ -140,7 +141,7 @@ export function ProductForm({ offline }) {
     <Card size="small">
       <Form form={form} layout="vertical" onFinish={save} initialValues={{ taxRate: 15, isPriceIncludeTax: true }}>
         <Row gutter={[12, 0]}>
-          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true, whitespace: true, message: tAlerts("RequiredField") }]}><Input /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item></Col>
           <Col xs={12} md={4}><Form.Item name="code" label={t("Code")}><Input /></Form.Item></Col>
           <Col xs={12} md={4}>
@@ -149,12 +150,12 @@ export function ProductForm({ offline }) {
             </Form.Item>
           </Col>
           <Col xs={12} md={4}>
-            <Form.Item name="baseUnitId" label={t("Unit")} rules={[{ required: true }]}>
+            <Form.Item name="baseUnitId" label={t("Unit")} rules={[{ required: true, message: tAlerts("RequiredField") }]}>
               <Select options={(snap?.units ?? []).map((u) => ({ value: u.id, label: u.arName }))} />
             </Form.Item>
           </Col>
-          <Col xs={12} md={4}><Form.Item name="cost" label={t("Cost")}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
-          <Col xs={12} md={4}><Form.Item name="price" label={t("Price")} rules={[{ required: true }]}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="cost" label={t("Cost")} rules={[{ required: true, message: tAlerts("RequiredField") }]}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="price" label={t("Price")} rules={[{ required: true, message: tAlerts("RequiredField") }]}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
           <Col xs={12} md={4}><Form.Item name="taxRate" label={t("TaxRate")}><InputNumber min={0} max={100} style={{ width: "100%" }} /></Form.Item></Col>
           <Col xs={12} md={4}><Form.Item name="startStock" label={t("OpeningStock")}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
           <Col xs={12} md={4}><Form.Item name="isPriceIncludeTax" label={t("PriceIncludesTax")} valuePropName="checked"><Switch /></Form.Item></Col>
@@ -167,6 +168,7 @@ export function ProductForm({ offline }) {
 
 export function PartyForm({ offline, kind }) {
   const t = useTranslations("Offline");
+  const tAlerts = useTranslations("Alerts");
   const [form] = Form.useForm();
   const save = async (v) => {
     const tempId = await offline.nextTempId();
@@ -182,7 +184,7 @@ export function PartyForm({ offline, kind }) {
     <Card size="small">
       <Form form={form} layout="vertical" onFinish={save}>
         <Row gutter={[12, 0]}>
-          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true, whitespace: true, message: tAlerts("RequiredField") }]}><Input /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item></Col>
           <Col xs={24} md={8}><Form.Item name="phone" label={t("Phone")}><Input /></Form.Item></Col>
         </Row>
@@ -256,8 +258,26 @@ export function DocForm({ offline, kind }) {
   );
 
   const save = async (v) => {
-    if (!lines.length) return message.warning(tP("NoItemsYet"));
-    if (payments === null && totals.total > 0) {
+    // نفس تحققات الشاشات الأونلاين قبل الحفظ في الطابور
+    if (!v.date) return message.error(tAlerts("RequiredField"));
+    if (!isSale) {
+      if (!v.supplierId) return message.error(tAlerts("RequiredField"));
+      if (!String(v.supplierInvoiceNo ?? "").trim())
+        return message.error(tAlerts("RequiredField"));
+      if (!v.supplierInvoiceDate) return message.error(tAlerts("RequiredField"));
+      if (v.date < v.supplierInvoiceDate)
+        return message.error(tAlerts("DateBeforeSupplierInvoice"));
+    }
+    if (!lines.length) return message.error(tAlerts("NoItems"));
+    if (lines.some((l) => !(Number(l.qty) > 0)))
+      return message.error(tP("QtyRequired"));
+    if (lines.some((l) => l.price == null || !(Number(l.price) >= 0)))
+      return message.error(tAlerts("RequiredField"));
+    // الشراء أونلاين: طريقة الدفع إلزامية دايماً، البيع لو فيه مبلغ مستحق
+    if (payments === null && (!isSale || totals.total > 0)) {
+      return message.error(tP("ChoosePaymentMethod"));
+    }
+    if ((payments ?? []).some((p) => !p.paymentMethodId)) {
       return message.error(tP("ChoosePaymentMethod"));
     }
     if ((payments ?? []).some((p) => !(Number(p.amount) > 0))) {
@@ -417,7 +437,7 @@ export function DocForm({ offline, kind }) {
           ) : (
             <>
               <Col xs={24} md={8}>
-                <Form.Item name="supplierId" label={t("Supplier")} rules={[{ required: true }]}>
+                <Form.Item name="supplierId" label={t("Supplier")} rules={[{ required: true, message: tAlerts("RequiredField") }]}>
                   <Select
                     showSearch
                     optionFilterProp="label"
@@ -426,20 +446,20 @@ export function DocForm({ offline, kind }) {
                 </Form.Item>
               </Col>
               <Col xs={12} md={4}>
-                <Form.Item name="supplierInvoiceNo" label={t("SupplierInvoiceNo")} rules={[{ required: true }]}>
-                  <Input />
+                <Form.Item name="supplierInvoiceNo" label={t("SupplierInvoiceNo")} rules={[{ required: true, whitespace: true, message: tAlerts("RequiredField") }, { max: 50, message: tAlerts("TextTooLong") }]}>
+                  <Input maxLength={50} />
                 </Form.Item>
               </Col>
               <Col xs={12} md={4}>
-                <Form.Item name="supplierInvoiceDate" label={t("SupplierInvoiceDate")}>
-                  <DayPicker allowClear />
+                <Form.Item name="supplierInvoiceDate" label={t("SupplierInvoiceDate")} rules={[{ required: true, message: tAlerts("RequiredField") }]}>
+                  <DayPicker />
                 </Form.Item>
               </Col>
             </>
           )}
           <Col xs={12} md={4}>
-            <Form.Item name="date" label={t("Date")}>
-              <DayPicker />
+            <Form.Item name="date" label={t("Date")} rules={[{ required: true, message: tAlerts("RequiredField") }]}>
+              <DayPicker max={today()} />
             </Form.Item>
           </Col>
           {isSale && offline.showDeliveryDate && (
@@ -519,6 +539,9 @@ export function DocForm({ offline, kind }) {
 export function ReturnForm({ offline, kind }) {
   const t = useTranslations("Offline");
   const tP = useTranslations("Purchases");
+  const tAlerts = useTranslations("Alerts");
+  const [payments, setPayments] = useState(null);
+  const [date, setDate] = useState(today());
   const isSale = kind === "saleReturn";
   const docs = useMemo(() => {
     const fromSnap = (isSale ? offline.snapshot?.recentSales : offline.snapshot?.recentPurchases) ?? [];
@@ -526,6 +549,8 @@ export function ReturnForm({ offline, kind }) {
       .filter((e) => e.kind === (isSale ? "sale" : "purchase"))
       .map((e) => ({
         id: e.tempId,
+        customerId: e.payload.customerId ?? null,
+        date: e.payload.date ?? null,
         number: e.tempNumber,
         docCode: null,
         items: (e.payload.items ?? []).map((l) => ({
@@ -553,17 +578,36 @@ export function ReturnForm({ offline, kind }) {
   );
 
   const save = async () => {
-    if (!doc) return message.warning(t("Required"));
-    const items = docItems
-      .filter((l) => Number(qtys[l._key]) > 0)
-      .map((l) => ({
-        itemId: l.id ?? null,
-        productId: l.productId,
-        unitId: l.unitId,
-        factor: l.factor,
-        qty: Number(qtys[l._key]),
-      }));
-    if (!items.length) return message.warning(t("Required"));
+    // نفس تحققات مرتجع الأونلاين قبل الحفظ في الطابور
+    if (!doc) return message.error(t("Required"));
+    if (!date) return message.error(tAlerts("RequiredField"));
+    if (doc.date && date < String(doc.date).slice(0, 10))
+      return message.error(tAlerts("DateBeforeOriginal"));
+    const chosen = docItems.filter((l) => Number(qtys[l._key]) > 0);
+    if (!chosen.length) return message.error(tP("ChooseItemsToReturn"));
+    if (chosen.some((l) => Number(qtys[l._key]) > Number(l.qty)))
+      return message.error(tAlerts("ReturnQtyExceeded"));
+    const items = chosen.map((l) => ({
+      itemId: l.id ?? null,
+      productId: l.productId,
+      unitId: l.unitId,
+      factor: l.factor,
+      qty: Number(qtys[l._key]),
+    }));
+    // طريقة الدفع إلزامية زي الأونلاين (مرتجع الشراء دايماً، البيع لو فيه رد)
+    if (payments === null && (!isSale || total > 0))
+      return message.error(tP("ChoosePaymentMethod"));
+    if ((payments ?? []).some((p) => !p.paymentMethodId))
+      return message.error(tP("ChoosePaymentMethod"));
+    if ((payments ?? []).some((p) => !(Number(p.amount) > 0)))
+      return message.error(tP("PaymentAmountRequired"));
+    const paid = (payments ?? []).reduce((s, p) => s + Number(p.amount || 0), 0);
+    if (paid > total + 0.005) return message.error(tP("PaidExceedsTotal"));
+    if (isSale && paid < total - 0.005 && !doc.customerId)
+      return message.error(tAlerts("CashCustomerFullRefund"));
+    const payRows = (payments ?? [])
+      .filter((p) => p.paymentMethodId && Number(p.amount) > 0)
+      .map((p) => ({ paymentMethodId: p.paymentMethodId, amount: Number(p.amount), reference: p.reference || undefined }));
     if (!isSale) {
       const violations = offlineStockViolations(offline.products, items);
       if (violations.length) {
@@ -575,13 +619,14 @@ export function ReturnForm({ offline, kind }) {
     const entry = await offline.queue(
       kind,
       isSale
-        ? { saleId: doc.id, date: today(), items, payments: [] }
-        : { purchaseId: doc.id, date: today(), items, payments: [] },
+        ? { saleId: doc.id, date, items, payments: payRows }
+        : { purchaseId: doc.id, date, items, payments: payRows },
       { tempId },
     );
     message.success(t("Queued", { number: entry.tempNumber }));
     setDocId(null);
     setQtys({});
+    setPayments(null);
   };
 
   return (
@@ -601,6 +646,11 @@ export function ReturnForm({ offline, kind }) {
                     label: d.docCode ? `${d.docCode}-${d.number}` : String(d.number),
                   }))}
                 />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={4}>
+              <Form.Item label={t("Date")} required>
+                <DayPicker value={date} onChange={setDate} max={today()} />
               </Form.Item>
             </Col>
           </Row>
@@ -647,6 +697,16 @@ export function ReturnForm({ offline, kind }) {
               ),
             },
           ]}
+        />
+      </Card>
+      <Card size="small" className="mb-3" title={tP("Payments")}>
+        <PaymentsEditor
+          methods={offline.snapshot?.methods ?? []}
+          creditMethod={offline.snapshot?.creditMethod ?? null}
+          allowCredit={isSale ? Boolean(doc?.customerId) : true}
+          total={total}
+          value={payments}
+          onChange={setPayments}
         />
       </Card>
       <Card size="small" className="pur-doc__actions">

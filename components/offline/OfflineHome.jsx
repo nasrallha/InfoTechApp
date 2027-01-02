@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, Input, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
 import {
   AppstoreOutlined,
@@ -45,7 +45,60 @@ export default function OfflineHome({ user, branch, shift }) {
   const [view, setView] = useState("home");
   const [q, setQ] = useState("");
   const [stats, setStats] = useState(null);
+  const [returning, setReturning] = useState(false);
+  const returningRef = useRef(false);
   const snap = offline.snapshot;
+
+  // النت رجع: مزامنة المعلّق وبعدين رجوع تلقائي للبرنامج الأونلاين
+  // (مش لازم المستخدم يرجع بإيده، ومش بيتحبس أوفلاين لو المزامنة فشلت:
+  // الطابور بيكمل محاولاته من أي شاشة في البرنامج)
+  // بنتأكد إن السيرفر بيرد فعلاً (/api/health) قبل الرجوع، عشان
+  // navigator.onLine لوحده ممكن يقول أونلاين والسيرفر واقع فنلف في دايرة
+  useEffect(() => {
+    let cancelled = false;
+    const tryReturn = async () => {
+      if (cancelled || returningRef.current || navigator.onLine === false) return;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      let reachable = false;
+      try {
+        const res = await fetch(`/api/health?t=${Date.now()}`, {
+          cache: "no-store",
+          signal: ctrl.signal,
+        });
+        reachable = res.ok;
+      } catch {
+        reachable = false;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!reachable || cancelled || returningRef.current) return;
+      returningRef.current = true;
+      setReturning(true);
+      message.info(t("BackOnlineReturning"));
+      // مزامنة سريعة قبل الرجوع، بس ما نعلّقش الرجوع عليها
+      await Promise.race([
+        offline.syncNow().catch(() => []),
+        new Promise((r) => setTimeout(r, 8000)),
+      ]);
+      if (!cancelled) window.location.href = `/${locale}`;
+    };
+    tryReturn();
+    const onOnline = () => tryReturn();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tryReturn();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(tryReturn, 10_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
   const name = (x) => (locale === "ar" ? x.arName : x.enName || x.arName);
 
   useEffect(() => {
@@ -397,6 +450,14 @@ export default function OfflineHome({ user, branch, shift }) {
         )}
       </div>
 
+      {returning && (
+        <Alert
+          type="success"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={t("BackOnlineReturning")}
+        />
+      )}
       {snap ? (
         <Alert
           type="info"

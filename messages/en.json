@@ -7154,6 +7154,7 @@
     "Conflicts": "Stock conflicts on sync: {n}",
     "Home": "Home",
     "OfflineApp": "Offline program",
+    "BackOnlineReturning": "Connection is back, syncing and returning to the program",
     "Products": "Items",
     "Customers": "Customers",
     "Suppliers": "Suppliers",
