@@ -30,6 +30,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   updateCostFromPurchases: true,
   showInvoiceProfit: false,
   showItemStock: true,
+  showDeliveryDate: false,
   // باركود الميزان
   ...DEFAULT_SCALE,
   // اللغة الافتراضية
@@ -66,6 +67,7 @@ const select = {
   updateCostFromPurchases: true,
   showInvoiceProfit: true,
   showItemStock: true,
+  showDeliveryDate: true,
   scaleEnabled: true,
   scaleFormat: true,
   scaleFlag: true,

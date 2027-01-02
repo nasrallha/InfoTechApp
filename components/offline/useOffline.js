@@ -26,6 +26,7 @@ import {
   clearSnapshot as clearSnapshotStore,
   clearAllOffline,
   offlineStorageStats,
+  pruneAfterSync,
   runOfflineSyncExclusive,
 } from "./offline-store";
 
@@ -100,7 +101,13 @@ export function useOffline({ user, branch, shift }) {
         await kvSet("lastSync", at).catch(() => {});
         setLastResults(results);
         await refreshEntries();
-        await fetchSnapshot();
+        // لقطة طازة بعد المزامنة، وبعدها تفريغ القديم والمؤقت تلقائياً
+        // (اللي فشل يفضل في الطابور، والمساحة تفضى على طول)
+        const fresh = await fetchSnapshot();
+        if (fresh) {
+          await pruneAfterSync(scope.current.userId, scope.current.branchId).catch(() => {});
+          await refreshEntries();
+        }
         return results;
       });
     } catch {
@@ -152,8 +159,24 @@ export function useOffline({ user, branch, shift }) {
   }, [fetchSnapshot, refreshEntries, syncNow]);
 
   // إضافة عملية للطابور (بيع/شراء/بيانات أساسية) برقم مؤقت واضح
+  // صلاحيات الأوفلاين من اللقطة (نفس صلاحيات المستخدم المسجل)
+  const permissions = snapshot?.permissions ?? null;
   const queue = useCallback(
     async (kind, payload, { tempId = null } = {}) => {
+      const KIND_FLAG = {
+        product: "productsCreate",
+        customer: "customersCreate",
+        supplier: "suppliersCreate",
+        purchase: "purchasesCreate",
+        saleReturn: "saleReturnCreate",
+        purchaseReturn: "purchaseReturnCreate",
+      };
+      const flag =
+        kind === "sale"
+          ? payload?.source === "pos" ? "salesPos" : "salesCreate"
+          : KIND_FLAG[kind];
+      const perms = (await loadSnapshot(scope.current.userId, scope.current.branchId).catch(() => null))?.permissions;
+      if (perms && flag && !perms[flag]) throw new Error("Forbidden");
       const [dev, seq] = await Promise.all([getDeviceId(), nextLocalSeq()]);
       const entry = {
         uuid: crypto.randomUUID(),
@@ -305,5 +328,7 @@ export function useOffline({ user, branch, shift }) {
     search,
     browse,
     allowNegativeStock: snapshot?.allowNegativeStock ?? false,
+    permissions,
+    showDeliveryDate: snapshot?.showDeliveryDate ?? false,
   };
 }

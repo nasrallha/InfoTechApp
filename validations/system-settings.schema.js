@@ -23,6 +23,8 @@ export const systemSettingsSchema = z
     showInvoiceProfit: z.boolean().default(false),
     // إظهار رصيد الصنف في شاشة البيع (الافتراضي: مفعّل)
     showItemStock: z.boolean().default(true),
+    // إظهار تاريخ التوريد في فواتير المبيعات (الافتراضي: مقفول)
+    showDeliveryDate: z.boolean().default(false),
     // السماح بالبيع/الإخراج بأكثر من الرصيد (الرصيد يصبح سالباً)
     allowNegativeStock: z.boolean(),
     // تنبيه نقص المخزون وحدّه (بالوحدة الأساسية)

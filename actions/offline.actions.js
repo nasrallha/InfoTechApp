@@ -10,8 +10,17 @@ import { AppError } from "@/lib/errors";
 import { can } from "@/lib/permissions";
 import { offlineSnapshot, syncOffline } from "@/services/offline.service";
 
+// أي صلاحية من شاشات الأوفلاين تكفي للقطة/المزامنة، وكل عملية
+// جوه المزامنة بتتفحص بصلاحية شاشتها الأصلية في الخدمة
+const OFFLINE_PERMISSIONS = [
+  "sales.pos", "sales.create", "purchases.create",
+  "salesReturns.create", "purchaseReturns.create",
+  "products.view", "products.create",
+  "customers.view", "customers.create",
+  "suppliers.view", "suppliers.create",
+];
 const assertSeller = (user) => {
-  if (!can(user, "sales.pos") && !can(user, "sales.create")) {
+  if (!OFFLINE_PERMISSIONS.some((p) => can(user, p))) {
     throw new AppError("Forbidden");
   }
 };

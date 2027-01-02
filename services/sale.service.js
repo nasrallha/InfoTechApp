@@ -717,7 +717,16 @@ async function prepareSale(data, user, existing = null, { preview = false, offli
     isExport,
     exportKind,
     date,
-    deliveryDate: data.deliveryDate ? dayToDbDate(data.deliveryDate) : null,
+    // تاريخ التوريد: بس لو مفعّل في الإعدادات العامة (أو محفوظ أصلاً على الفاتورة)
+    deliveryDate:
+      data.deliveryDate &&
+      (existing?.deliveryDate ||
+        (await prisma.systemSettings
+          .findUnique({ where: { id: 1 }, select: { showDeliveryDate: true } })
+          .then((s) => s?.showDeliveryDate)
+          .catch(() => false)))
+        ? dayToDbDate(data.deliveryDate)
+        : null,
     discountType: applied.discountType,
     discountValue: applied.discountValue,
     promotionId: applied.invoicePromotionId,
@@ -1006,6 +1015,7 @@ export async function updateSale({ id, ...data }, user) {
       customerId: true,
       shiftId: true,
       date: true,
+      deliveryDate: true,
       isExport: true,
       exportKind: true,
       docCode: true,

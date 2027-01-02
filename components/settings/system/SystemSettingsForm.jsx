@@ -182,6 +182,7 @@ export default function SystemSettingsForm({
           updateCostFromPurchases: settings.updateCostFromPurchases ?? true,
           showInvoiceProfit: settings.showInvoiceProfit ?? false,
           showItemStock: settings.showItemStock ?? true,
+          showDeliveryDate: settings.showDeliveryDate ?? false,
           dayStartHour: settings.dayStartHour ?? 0,
           scaleEnabled: settings.scaleEnabled,
           scaleFormat: settings.scaleFormat,
@@ -346,6 +347,15 @@ export default function SystemSettingsForm({
               name="showInvoiceProfit"
               label={t("ShowInvoiceProfit")}
               tooltip={t("ShowInvoiceProfitHint")}
+              valuePropName="checked"
+              className="mb-0 mt-3"
+            >
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              name="showDeliveryDate"
+              label={t("ShowDeliveryDate")}
+              tooltip={t("ShowDeliveryDateHint")}
               valuePropName="checked"
               className="mb-0 mt-3"
             >

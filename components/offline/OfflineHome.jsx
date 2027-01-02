@@ -53,14 +53,18 @@ export default function OfflineHome({ user, branch, shift }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, offline.pendingCount, snap?.takenAt]);
 
+  // الكروت بنفس صلاحيات المستخدم المسجل: من غير صلاحية الكارت مخفي
+  // (لقطة قديمة من غير صلاحيات: تظهر الكل لحد ما تتجدد أونلاين)
+  const perms = offline.permissions;
+  const canView = (flag) => !perms || Boolean(perms[flag]);
   const cards = [
-    { key: "products", icon: <ShoppingOutlined />, label: t("Products"), color: C.primary },
-    { key: "sale", icon: <FileDoneOutlined />, label: t("SaleInvoice"), color: C.successText },
-    { key: "purchase", icon: <ShoppingCartOutlined />, label: t("PurchaseInvoice"), color: C.infoText },
-    { key: "saleReturn", icon: <RollbackOutlined />, label: t("SaleReturn"), color: C.dangerText },
-    { key: "purchaseReturn", icon: <RollbackOutlined />, label: t("PurchaseReturn"), color: C.warningText },
-    { key: "customers", icon: <TeamOutlined />, label: t("Customers"), color: C.purple },
-    { key: "suppliers", icon: <TruckOutlined />, label: t("Suppliers"), color: C.accent },
+    ...(canView("productsView") ? [{ key: "products", icon: <ShoppingOutlined />, label: t("Products"), color: C.primary }] : []),
+    ...(canView("salesCreate") ? [{ key: "sale", icon: <FileDoneOutlined />, label: t("SaleInvoice"), color: C.successText }] : []),
+    ...(canView("purchasesCreate") ? [{ key: "purchase", icon: <ShoppingCartOutlined />, label: t("PurchaseInvoice"), color: C.infoText }] : []),
+    ...(canView("saleReturnCreate") ? [{ key: "saleReturn", icon: <RollbackOutlined />, label: t("SaleReturn"), color: C.dangerText }] : []),
+    ...(canView("purchaseReturnCreate") ? [{ key: "purchaseReturn", icon: <RollbackOutlined />, label: t("PurchaseReturn"), color: C.warningText }] : []),
+    ...(canView("customersView") ? [{ key: "customers", icon: <TeamOutlined />, label: t("Customers"), color: C.purple }] : []),
+    ...(canView("suppliersView") ? [{ key: "suppliers", icon: <TruckOutlined />, label: t("Suppliers"), color: C.accent }] : []),
     {
       key: "sync",
       icon: <CloudSyncOutlined />,
@@ -68,7 +72,7 @@ export default function OfflineHome({ user, branch, shift }) {
       color: C.navy,
       badge: offline.pendingCount || null,
     },
-    ...(snap?.cashierEnabled
+    ...(snap?.cashierEnabled && canView("salesPos")
       ? [{ key: "pos", icon: <DesktopOutlined />, label: t("Cashier"), color: C.header }]
       : []),
   ];
@@ -110,9 +114,11 @@ export default function OfflineHome({ user, branch, shift }) {
     const bad = results.length - ok;
     if (ok) message.success(t("Synced", { n: ok }));
     if (bad) message.warning(t("SyncFailed", { n: bad }));
+    // الحجم بعد التفريغ التلقائي يبان على طول
+    offline.storageStats().then(setStats).catch(() => {});
   };
 
-  const listView = (rows, columns, addView) => (
+  const listView = (rows, columns, addView, canAdd = true) => (
     <Space direction="vertical" style={{ width: "100%" }} size={10}>
       <Space wrap>
         <Input.Search
@@ -122,9 +128,11 @@ export default function OfflineHome({ user, branch, shift }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <Button type="primary" onClick={() => setView(addView)}>
-          {t("Add")}
-        </Button>
+        {canAdd && (
+          <Button type="primary" onClick={() => setView(addView)}>
+            {t("Add")}
+          </Button>
+        )}
       </Space>
       <Table
         size="small"
@@ -179,6 +187,7 @@ export default function OfflineHome({ user, branch, shift }) {
         { title: t("Price"), render: (_, r) => r.units?.[0]?.price ?? "" },
       ],
       "addProduct",
+      canView("productsCreate"),
     ),
     customers: listView(
       offline.customers,
@@ -188,6 +197,7 @@ export default function OfflineHome({ user, branch, shift }) {
         { title: t("Phone"), dataIndex: "phone" },
       ],
       "addCustomer",
+      canView("customersCreate"),
     ),
     suppliers: listView(
       offline.suppliers,
@@ -197,6 +207,7 @@ export default function OfflineHome({ user, branch, shift }) {
         { title: t("Phone"), dataIndex: "phone" },
       ],
       "addSupplier",
+      canView("suppliersCreate"),
     ),
     addProduct: <ProductForm offline={offline} />,
     addCustomer: <PartyForm offline={offline} kind="customer" />,
@@ -345,15 +356,24 @@ export default function OfflineHome({ user, branch, shift }) {
     ),
   };
 
+  // شاشة من غير صلاحية ما تفتحش حتى لو اتطلبت (ترجع للرئيسية)
+  const VIEW_FLAG = {
+    products: "productsView", sale: "salesCreate", purchase: "purchasesCreate",
+    saleReturn: "saleReturnCreate", purchaseReturn: "purchaseReturnCreate",
+    customers: "customersView", suppliers: "suppliersView",
+    addProduct: "productsCreate", addCustomer: "customersCreate", addSupplier: "suppliersCreate",
+  };
+  const activeView = VIEW_FLAG[view] && !canView(VIEW_FLAG[view]) ? "home" : view;
+
   const title =
-    view === "home"
+    activeView === "home"
       ? t("Home")
-      : (cards.find((c) => c.key === view)?.label ??
+      : (cards.find((c) => c.key === activeView)?.label ??
         {
           addProduct: t("AddProduct"),
           addCustomer: t("AddCustomer"),
           addSupplier: t("AddSupplier"),
-        }[view] ??
+        }[activeView] ??
         t("Home"));
 
   return (
@@ -370,7 +390,7 @@ export default function OfflineHome({ user, branch, shift }) {
             <Tag color="orange">{t("Pending", { n: offline.pendingCount })}</Tag>
           )}
         </Space>
-        {view !== "home" && (
+        {activeView !== "home" && (
           <Button icon={<HomeOutlined />} onClick={() => setView("home")}>
             {t("Home")}
           </Button>
@@ -389,7 +409,7 @@ export default function OfflineHome({ user, branch, shift }) {
       )}
 
       <h2 style={{ margin: "4px 0 12px" }}>{title}</h2>
-      {views[view] ?? views.home}
+      {views[activeView] ?? views.home}
     </div>
   );
 }

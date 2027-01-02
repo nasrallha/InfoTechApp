@@ -130,8 +130,8 @@ export default function ConnectionStatus() {
       busy = true;
       try {
         const [
-          { outboxAll, outboxRemove, outboxAdd, kvSet, runOfflineSyncExclusive },
-          { syncOfflineAction },
+          { outboxAll, outboxRemove, outboxAdd, kvSet, runOfflineSyncExclusive, pruneAfterSync, saveSnapshot },
+          { syncOfflineAction, offlineSnapshotAction },
         ] = await Promise.all([
           import("@/components/offline/offline-store"),
           import("@/actions/offline.actions"),
@@ -153,6 +153,16 @@ export default function ConnectionStatus() {
           if (ok) {
             await kvSet("lastSync", new Date().toISOString()).catch(() => {});
             message.success(t("OfflineSynced", { n: ok }));
+            // لقطة طازة وبعدها تفريغ القديم والمؤقت تلقائياً عشان
+            // المساحة تفضل فاضية (اللي فشل يفضل في الطابور)
+            try {
+              const snap = await offlineSnapshotAction();
+              if (snap?.success && snap.data) {
+                await saveSnapshot(snap.data.userId, snap.data.branch.id, snap.data);
+                await pruneAfterSync(snap.data.userId, snap.data.branch.id);
+                localStorage.setItem("offline-snapshot-at", String(Date.now()));
+              }
+            } catch {}
           }
         });
       } catch {

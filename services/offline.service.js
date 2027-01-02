@@ -99,7 +99,32 @@ export async function offlineSnapshot(user) {
     })),
   });
   const parentOf = new Map(categories.map((c) => [c.id, c.parentId]));
+  // صلاحيات المستخدم المسجل: شاشات الأوفلاين تفتح بنفس صلاحياته
+  // (الكارت/الشاشة من غير صلاحية ما يظهروش، والسيرفر بيفحص تاني وقت المزامنة)
+  const permissions = {
+    productsView: can(user, "products.view"),
+    productsCreate: can(user, "products.create"),
+    customersView: can(user, "customers.view"),
+    customersCreate: can(user, "customers.create"),
+    suppliersView: can(user, "suppliers.view"),
+    suppliersCreate: can(user, "suppliers.create"),
+    salesCreate: can(user, "sales.create"),
+    salesPos: can(user, "sales.pos"),
+    purchasesCreate: can(user, "purchases.create"),
+    saleReturnCreate: can(user, "salesReturns.create"),
+    purchaseReturnCreate: can(user, "purchaseReturns.create"),
+  };
+  const needProducts =
+    permissions.productsView || permissions.salesCreate || permissions.salesPos ||
+    permissions.purchasesCreate || permissions.saleReturnCreate || permissions.purchaseReturnCreate;
+  const needCustomers =
+    permissions.customersView || permissions.salesCreate || permissions.salesPos || permissions.saleReturnCreate;
+  const needSuppliers =
+    permissions.suppliersView || permissions.purchasesCreate || permissions.purchaseReturnCreate;
   return {
+    permissions,
+    // تاريخ التوريد أوفلاين: حسب إعداد الإعدادات العامة
+    showDeliveryDate: settings.showDeliveryDate ?? false,
     takenAt: new Date().toISOString(),
     userId: user.id,
     branch: { id: user.branch.id, arName: user.branch.arName, enName: user.branch.enName },
@@ -113,18 +138,20 @@ export async function offlineSnapshot(user) {
         modules.includes(m),
       ),
     purchaseTaxMode: settings.purchaseTaxMode,
-    products: products.map((p) => ({
-      ...toSaleProduct(p),
-      parentCategoryId: parentOf.get(p.categoryId) ?? null,
-    })),
-    categories,
-    customers,
-    suppliers,
+    products: needProducts
+      ? products.map((p) => ({
+          ...toSaleProduct(p),
+          parentCategoryId: parentOf.get(p.categoryId) ?? null,
+        }))
+      : [],
+    categories: needProducts ? categories : [],
+    customers: needCustomers ? customers : [],
+    suppliers: needSuppliers ? suppliers : [],
     units,
     methods: methods.filter((m) => m.type !== "credit"),
     creditMethod: methods.find((m) => m.type === "credit") ?? null,
-    recentSales: recentSales.map(plainDoc),
-    recentPurchases: recentPurchases.map(plainDoc),
+    recentSales: permissions.saleReturnCreate ? recentSales.map(plainDoc) : [],
+    recentPurchases: permissions.purchaseReturnCreate ? recentPurchases.map(plainDoc) : [],
   };
 }
 

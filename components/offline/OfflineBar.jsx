@@ -95,13 +95,14 @@ export default function OfflineBar({ offline }) {
           {lastSync && <div>{t("LastSync", { time: new Date(lastSync).toLocaleString() })}</div>}
           <Tabs
             items={[
-              { key: "product", label: t("AddProduct"), children: <ProductForm offline={offline} /> },
-              { key: "customer", label: t("AddCustomer"), children: <PartyForm offline={offline} kind="customer" /> },
-              { key: "supplier", label: t("AddSupplier"), children: <PartyForm offline={offline} kind="supplier" /> },
-              { key: "sale", label: t("SaleInvoice"), children: <DocForm offline={offline} kind="sale" /> },
-              { key: "purchase", label: t("PurchaseInvoice"), children: <DocForm offline={offline} kind="purchase" /> },
-              { key: "saleReturn", label: t("SaleReturn"), children: <ReturnForm offline={offline} kind="saleReturn" /> },
-              { key: "purchaseReturn", label: t("PurchaseReturn"), children: <ReturnForm offline={offline} kind="purchaseReturn" /> },
+              // التبويبات بنفس صلاحيات المستخدم المسجل
+              ...(offline.permissions?.productsCreate !== false ? [{ key: "product", label: t("AddProduct"), children: <ProductForm offline={offline} /> }] : []),
+              ...(offline.permissions?.customersCreate !== false ? [{ key: "customer", label: t("AddCustomer"), children: <PartyForm offline={offline} kind="customer" /> }] : []),
+              ...(offline.permissions?.suppliersCreate !== false ? [{ key: "supplier", label: t("AddSupplier"), children: <PartyForm offline={offline} kind="supplier" /> }] : []),
+              ...(offline.permissions?.salesCreate !== false ? [{ key: "sale", label: t("SaleInvoice"), children: <DocForm offline={offline} kind="sale" /> }] : []),
+              ...(offline.permissions?.purchasesCreate !== false ? [{ key: "purchase", label: t("PurchaseInvoice"), children: <DocForm offline={offline} kind="purchase" /> }] : []),
+              ...(offline.permissions?.saleReturnCreate !== false ? [{ key: "saleReturn", label: t("SaleReturn"), children: <ReturnForm offline={offline} kind="saleReturn" /> }] : []),
+              ...(offline.permissions?.purchaseReturnCreate !== false ? [{ key: "purchaseReturn", label: t("PurchaseReturn"), children: <ReturnForm offline={offline} kind="purchaseReturn" /> }] : []),
             ]}
           />
         </Space>
@@ -288,7 +289,7 @@ export function DocForm({ offline, kind }) {
           source: "invoice",
           customerId: v.customerId ?? null,
           date: v.date ?? today(),
-          deliveryDate: v.deliveryDate ?? null,
+          deliveryDate: offline.showDeliveryDate ? (v.deliveryDate ?? null) : null,
           notes: v.notes || undefined,
           discountType: discount.type,
           discountValue: Number(discount.value) || 0,
@@ -441,7 +442,7 @@ export function DocForm({ offline, kind }) {
               <DayPicker />
             </Form.Item>
           </Col>
-          {isSale && (
+          {isSale && offline.showDeliveryDate && (
             <Col xs={12} md={4}>
               <Form.Item name="deliveryDate" label={t("DeliveryDate")}>
                 <DayPicker allowClear />

@@ -136,6 +136,31 @@ export async function clearAllOffline() {
   }
 }
 
+// تفريغ تلقائي بعد مزامنة ناجحة: العمليات المتزامنة بتتمسح أصلاً من
+// الطابور، وهنا بنمسح اللقطات القديمة (مستخدم/فرع تاني أو نسخ قديمة)
+// وأي بيانات مؤقتة فاضلة، ونسيب بس اللقطة الطازة اللي لسه نازلة
+// والعدادات الداخلية وآخر مزامنة. اللي لسه معلّق (فشل/جزئي) يفضل
+// هو ولقطة صاحبه، عشان ما يضيعش شغل ما اتزامنش.
+export async function pruneAfterSync(keepUserId, keepBranchId) {
+  const entries = await outboxAll().catch(() => []);
+  const keep = new Set([
+    "deviceId", "localSeq", "tempId", "lastSync",
+    snapshotKey(keepUserId, keepBranchId),
+    // لقطات أصحاب عمليات لسه معلّقة على نفس الجهاز
+    ...entries.map((e) => snapshotKey(e.userId, e.branchId)),
+  ]);
+  const pairs = await kvAll().catch(() => []);
+  let removed = 0;
+  for (const [k] of pairs) {
+    if (!keep.has(String(k))) {
+      await kvDelete(k).catch(() => {});
+      removed += 1;
+    }
+  }
+  notifyOutboxChanged();
+  return removed;
+}
+
 // حجم وعدد بيانات الأوفلاين على الجهاز (للعرض في شاشة المزامنة)
 export async function offlineStorageStats() {
   const [pairs, entries] = await Promise.all([

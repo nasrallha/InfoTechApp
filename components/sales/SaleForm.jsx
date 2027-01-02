@@ -329,6 +329,7 @@ export default function SaleForm({
     allowDuplicateLines = false,
     showInvoiceProfit = false,
     showItemStock = true,
+    showDeliveryDate = false,
   } = useModuleSettings();
   const { amount: money, decimals } = useCurrency();
   // بصمة الحفظ: الضغط على حفظ مرتين (أو بعد ما الرد يضيع) مايكررش المستند
@@ -1378,7 +1379,7 @@ export default function SaleForm({
                 </Form.Item>
               </Col>
             )}
-            {!isQuotation && (
+            {!isQuotation && (showDeliveryDate || sale?.deliveryDate) && (
               <Col xs={12} md={4}>
                 <Form.Item name="deliveryDate" label={t("DeliveryDate")}>
                   <DayPicker allowClear />
