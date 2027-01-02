@@ -11,7 +11,8 @@ import { docSign, formatDocNo } from "@/lib/doc-number";
 import { dailyReport, reportBranch, topProducts } from "./report.service";
 import { activeDrawer, ensureAutoShiftTransition, shiftSummary } from "./shift.service";
 import { getZatcaAlerts } from "./zatca-invoice.service";
-import { LOW_STOCK, NO_STOCK_MODULES } from "@/lib/stock-levels";
+import { NO_STOCK_MODULES } from "@/lib/stock-levels";
+import { getSystemSettings } from "./system-settings.service";
 
 // ============================================================
 // الصفحة الرئيسية (لوحة المتابعة)
@@ -179,6 +180,9 @@ async function currentShifts(user, branch) {
 
 // الأصناف النشطة اللي رصيدها خلص أو قرّب يخلص (5 أو أقل بالوحدة الأساسية)
 async function lowStockItems(branch) {
+  const settings = await getSystemSettings();
+  if (!settings.lowStockAlertEnabled) return null;
+  const threshold = settings.lowStockThreshold ?? 5;
   const [balances, active] = await Promise.all([
     prisma.stockBalance.groupBy({
       by: ["productId"],
@@ -196,12 +200,12 @@ async function lowStockItems(branch) {
   const balanceOf = new Map(balances.map((b) => [b.productId, n(b._sum.qty)]));
   const low = active
     .map((p) => ({ ...p, qty: round(balanceOf.get(p.id) ?? 0, 3) }))
-    .filter((p) => p.qty <= LOW_STOCK)
+    .filter((p) => p.qty <= threshold)
     .sort((a, b) => a.qty - b.qty);
   return {
     count: low.length,
     outOfStock: low.filter((p) => p.qty <= 0).length,
-    threshold: LOW_STOCK,
+    threshold,
   };
 }
 

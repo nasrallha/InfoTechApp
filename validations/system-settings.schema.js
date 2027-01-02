@@ -25,6 +25,9 @@ export const systemSettingsSchema = z
     showItemStock: z.boolean().default(true),
     // السماح بالبيع/الإخراج بأكثر من الرصيد (الرصيد يصبح سالباً)
     allowNegativeStock: z.boolean(),
+    // تنبيه نقص المخزون وحدّه (بالوحدة الأساسية)
+    lowStockAlertEnabled: z.boolean().default(true),
+    lowStockThreshold: z.number().int().min(0).max(100000).default(5),
     // إلزام الرقم التسلسلي عند البيع (يظهر لو وحدة serials مفعّلة بس)
     serialRequired: z.boolean().optional(),
     // نفس الصنف يتكرر في أكتر من سطر في الفاتورة (كل سطر بوصفه)

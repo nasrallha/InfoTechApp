@@ -245,7 +245,7 @@ async function resolveShift(user, required) {
 // تجهيز فاتورة بيع (إضافة وتعديل): التحقق من كل شيء وحساب المبالغ
 // existing: الفاتورة الحالية في التعديل
 // ============================================================
-async function prepareSale(data, user, existing = null, { preview = false } = {}) {
+async function prepareSale(data, user, existing = null, { preview = false, offline = null } = {}) {
   // باركود اتكتب مكان الكمية/السعر (رقم من 7 أرقام أو أكتر) ← مفيش حفظ
   assertNoCodesInNumbers(data.items);
   const [currency, ctx] = await Promise.all([
@@ -344,7 +344,11 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
   // ---------- التاريخ ----------
   const now = today();
   let date;
-  if (data.date && data.date !== now && can(user, "sales.changeDate")) {
+  // فاتورة أوفلاين اتباعت فعلاً على الجهاز: تاريخها وقت البيع مش وقت المزامنة
+  const offlineAt = offline?.at ? new Date(offline.at) : null;
+  if (offlineAt && !Number.isNaN(offlineAt.getTime()) && offlineAt <= new Date(Date.now() + 5 * 60_000)) {
+    date = offlineAt;
+  } else if (data.date && data.date !== now && can(user, "sales.changeDate")) {
     if (data.date > now) {
       throw new AppError("FutureDate", null, { date: "FutureDate" });
     }
@@ -424,7 +428,9 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
     ]),
   );
 
+  // أوفلاين: السعر من لقطة الجهاز وقت البيع حتى لو اتغير على السيرفر بعدها
   const canChangePrice =
+    Boolean(offline) ||
     can(user, "sales.changePrice") || can(user, "sales.editLineTotal");
   const items = data.items.map((it, i) => {
     const product = productById.get(it.productId);
@@ -550,7 +556,7 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
   const hasDiscount =
     (!applied.invoicePromo && n(data.discountValue) > 0) ||
     applied.items.some((l) => !l.promotionId && n(l.discountValue) > 0);
-  if (hasDiscount && !can(user, "sales.discount") && !quotation && !existing) {
+  if (hasDiscount && !offline && !can(user, "sales.discount") && !quotation && !existing) {
     throw new AppError("DiscountNotAllowed");
   }
 
@@ -583,7 +589,7 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
   // ---------- البيع بأقل من التكلفة ----------
   // (خصم الكوبون والكاش باك متحدد من الإدارة / مكتسب: مالوش دعوة بالصلاحية)
   const rewardDiscount = Boolean(rewards.coupon) || rewards.cashbackUse > 0;
-  if (!can(user, "sales.belowCost") && !rewardDiscount) {
+  if (!offline && !can(user, "sales.belowCost") && !rewardDiscount) {
     // بنقارن سعر الوحدة اللي اتباعت (بعد الخصم ومن غير ضريبة) بتكلفة نفس الوحدة
     const below = lines.filter((l) => {
       const cost = lineUnitCost(l);
@@ -630,7 +636,7 @@ async function prepareSale(data, user, existing = null, { preview = false } = {}
   // المعاينة (previewSaleTotals): لسه مفيش دفع، فالآجل ما يتفحصش
   if (remaining > EPS && !preview) {
     if (!customer) throw new AppError("CustomerRequiredForCredit");
-    if (!can(user, "sales.credit")) throw new AppError("CreditNotAllowed");
+    if (!offline && !can(user, "sales.credit")) throw new AppError("CreditNotAllowed");
   }
   // الكاشير: المستلم نقداً والباقي للعميل
   const tendered = data.tenderedAmount
@@ -783,7 +789,7 @@ export async function previewSaleTotals(data, user) {
   };
 }
 
-export function createSale(data, user) {
+export function createSale(data, user, options = {}) {
   return saveOnce(
     "sale",
     data.requestId,
@@ -796,17 +802,30 @@ export function createSale(data, user) {
       changeAmount: true,
       cashbackEarned: true,
     },
-    () => createSaleNow(data, user),
+    () => createSaleNow(data, user, options),
   );
 }
 
-async function createSaleNow(data, user) {
+async function createSaleNow(data, user, { offline = null } = {}) {
   // حد عدد الفواتير (الباقة)
   await assertPlanLimit("invoicesMonth", user);
   const source = data.source ?? "invoice";
   if (source === "pos" && !can(user, "sales.pos"))
     throw new AppError("Forbidden");
-  const shiftId = await resolveShift(user, source === "pos");
+  // أوفلاين: وردية وقت البيع لو لسه مفتوحة، وإلا الدرج المفتوح دلوقتي،
+  // وإلا من غير وردية (البيع حصل فعلاً ومايضيعش عشان الوردية قفلت)
+  let shiftId;
+  if (offline) {
+    const wanted = offline.shiftId
+      ? await prisma.shift.findFirst({
+          where: { id: offline.shiftId, status: "open", branchId: user.branch.id },
+          select: { id: true },
+        })
+      : null;
+    shiftId = wanted?.id ?? (await resolveShift(user, false));
+  } else {
+    shiftId = await resolveShift(user, source === "pos");
+  }
   const {
     header,
     itemRows,
@@ -821,13 +840,16 @@ async function createSaleNow(data, user) {
     rentals,
     planSales,
     rewards,
-  } = await prepareSale(data, user);
+  } = await prepareSale(data, user, null, { offline });
   // الأكل الصحي: سطور مصروفة من باقة العميل (برّه الفاتورة) ← إيصال استهلاك معاها
   // (planUse من كاشير المطعم، planLines من الكاشير العادي)
   const planLines = data.planUse?.lines ?? data.planLines ?? [];
   if (planLines.length) await assertPlanLines(header.customerId, planLines);
   // المطعم: البيع مايقفش على الرصيد (الأكل بيتعمل وقت الطلب، والمخزون بالوصفات بعدين)
+  // أوفلاين: البيع تم والعميل مشي، فالمزامنة تقبله حتى لو الرصيد بقى سالب
+  // (التعارض بيترجع في نتيجة المزامنة) بدل ما تضيع الفاتورة
   const allowNegative =
+    Boolean(offline) ||
     Boolean(data.restaurantPrices?.length) || (await isNegativeStockAllowed());
 
   return runTx(async (tx) => {

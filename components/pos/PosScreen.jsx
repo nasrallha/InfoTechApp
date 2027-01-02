@@ -117,7 +117,10 @@ import "@/components/purchases/purchases.css";
 import "./pos.css";
 import QuickAddParty from "@/components/parties/QuickAddParty";
 import PreviewBeforeSave from "@/components/printing/PreviewBeforeSave";
-import { previewItems, previewTotals } from "@/lib/preview-doc";
+import { previewItems, previewPayments, previewTotals } from "@/lib/preview-doc";
+import { useOffline } from "@/components/offline/useOffline";
+import OfflineBar from "@/components/offline/OfflineBar";
+import { offlineStockViolations } from "@/lib/offline-queue";
 import CustomerB2BAlert from "@/components/zatca/CustomerB2BAlert";
 import ScanSafeNumber from "@/components/common/ScanSafeNumber";
 import { lineQtyProblem, qtyProblemKey } from "@/lib/unit-qty";
@@ -220,6 +223,7 @@ export default function PosScreen({
   const tSerial = useTranslations("Serials");
   const warnExpiry = useExpiryWarning();
   const tButtons = useTranslations("Buttons");
+  const tOff = useTranslations("Offline");
   const tL = useTranslations("Laundry");
   const tR = useTranslations("RestaurantPos");
   const tMp = useTranslations("MealPlans");
@@ -232,6 +236,8 @@ export default function PosScreen({
   // الكاشير (كل الأنشطة): التحويل البنكي مش بيظهر خالص، لا أزرار ولا دفع متعدد
   const methods = cashierMethods(allMethods);
   const [shift, setShift] = useState(initialShift);
+  // الأوفلاين: لقطة آخر اتصال + طابور عمليات الجهاز (بيع ما يقفش)
+  const offline = useOffline({ user, branch, shift });
   const [closingShift, setClosingShift] = useState(false);
   // الخروج من الدرج المنضم له ← نافذة الدرج تظهر تاني
   const leaveDrawer = async () => {
@@ -286,8 +292,9 @@ export default function PosScreen({
   const [addedParties, setAddedParties] = useState([]);
   const customers = useMemo(() => {
     const ids = new Set(customersProp.map((x) => x.id));
-    return [...customersProp, ...addedParties.filter((x) => !ids.has(x.id))];
-  }, [customersProp, addedParties]);
+    const temp = offline.customers.filter((x) => x.offlineTemp && !ids.has(x.id));
+    return [...customersProp, ...addedParties.filter((x) => !ids.has(x.id)), ...temp];
+  }, [customersProp, addedParties, offline.customers]);
   const [discount, setDiscount] = useState({ type: "amount", value: 0 });
   const [discountOpen, setDiscountOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -601,6 +608,15 @@ export default function PosScreen({
 
   const factorOfLine = (l) =>
     l.units.find((u) => u.unit.id === l.unitId)?.factor ?? 1;
+  // بحث الأصناف: أونلاين من السيرفر، أوفلاين من لقطة الجهاز برصيدها المحلي
+  const searchProducts = async (q) => {
+    if (!offline.online) return { success: true, data: offline.search(q) };
+    try {
+      return await searchSaleProductsAction(q);
+    } catch {
+      return { success: true, data: offline.search(q) };
+    }
+  };
   const updateLine = (key, patch) =>
     setItems((prev) =>
       prev.map((l) => (l.key === key ? { ...l, ...patch } : l)),
@@ -816,8 +832,75 @@ export default function PosScreen({
     });
   };
 
+  // بيع أوفلاين (الكاشير العادي): حد صلب على الرصيد المحلي،
+  // حفظ في طابور الجهاز برقم مؤقت، وطباعة إيصال بالرقم المؤقت.
+  // الرقم الرسمي والزكاة بعد المزامنة.
+  const queueOfflineSale = async ({ payments, tendered }) => {
+    const saleLines = items.filter((l) => !l.plan).map((l) => ({
+      productId: l.productId,
+      unitId: l.unitId,
+      factor: factorOfLine(l),
+      qty: Number(l.qty),
+      price: Number(l.price) || 0,
+      discountType: l.discountType,
+      discountValue: Number(l.discountValue) || 0,
+      serials: l.serials ?? [],
+    }));
+    const violations = offlineStockViolations(offline.products, saleLines);
+    if (violations.length) {
+      const x = violations[0];
+      message.error(tOff("StockCap", { name: x.arName, available: x.available, wanted: x.wanted }));
+      return false;
+    }
+    const tempId = await offline.nextTempId();
+    const entry = await offline.queue("sale", {
+      source: "pos",
+      customerId,
+      discountType: discount.type,
+      discountValue: Number(discount.value) || 0,
+      items: saleLines,
+      payments,
+      tenderedAmount: tendered || undefined,
+    }, { tempId });
+    message.success(tOff("Queued", { number: entry.tempNumber }));
+    setPayOpen(false);
+    if (printSettings) {
+      const cust = customers.find((c) => c.id === customerId);
+      printSale({
+        preview: true,
+        type: "sale",
+        number: entry.tempNumber,
+        docCode: null,
+        date: new Date().toISOString(),
+        branch,
+        createdBy: user,
+        customer: cust ? { phone: cust.phone } : null,
+        customerArName: cust?.arName ?? null,
+        customerEnName: cust?.enName ?? null,
+        customerTaxNo: cust?.taxNo ?? null,
+        items: previewItems(lines),
+        ...previewTotals(totals),
+        ...previewPayments(payments, methods, totals.total),
+        changeAmount: Math.max(0, (tendered || 0) - payments.reduce((a, x) => a + Number(x.amount || 0), 0)),
+        tenderedAmount: tendered || 0,
+        zatcaDocument: null,
+        notes: `${tOff("OfflineSale")} - ${tOff("TempNumber")}: ${entry.tempNumber} - ${tOff("OfficialAfterSync")}`,
+      }, payPaper, { newSale: true });
+    }
+    clearCart();
+    focusSearch();
+    return true;
+  };
+
   // giftCards: الدفع بكروت الهدايا من نافذة الدفع [{ code, amount }]
   const pay = async ({ payments, tendered, useWallet, giftCards = [] }) => {
+    // النت فاصل والكاشير عادي (مش مطعم/مغسلة/باقة): بيع أوفلاين من اللقطة
+    if (!offline.online && !lp.on && !rp.on && items.some((l) => !l.plan)) {
+      setPaying(true);
+      try { await queueOfflineSale({ payments, tendered }); }
+      finally { setPaying(false); }
+      return;
+    }
     setPaying(true);
     // الكوبون والكاش باك وكروت الهدايا (المطعم والكاشير العادي)
     const rewardPayload = { ...rewards.payload(totals, rewardBase), giftCards };
@@ -1143,6 +1226,7 @@ export default function PosScreen({
           <Tag color="red">{t("NoShift")}</Tag>
         )}
         <NextDocNo type="sale" dark size="small" refreshKey={lastSale?.id} branch={false} />
+        <OfflineBar offline={offline} />
         <span className="pos-top__spacer" />
         {lastSale && (
           <Link href={`/invoices/sales/${lastSale.id}`}>
@@ -1296,7 +1380,7 @@ export default function PosScreen({
               <ProductPicker
                 autoFocus
                 onAdd={addFromPicker}
-                searchAction={searchSaleProductsAction}
+                searchAction={searchProducts}
                 onUnknownCode={giftCodeCheck}
               />
             </div>
@@ -1666,6 +1750,7 @@ export default function PosScreen({
             categories={categories}
             hiddenIds={quick.map((x) => x.id)}
             onPick={addFromTile}
+            offline={offline}
           />
         )}
 
@@ -1953,7 +2038,7 @@ export default function PosScreen({
 // الأقسام والأصناف: الرئيسي ← الفرعي ← الأصناف (بالصور والأسعار)
 // ============================================================
 // hiddenIds: الأصناف السريعة (ظاهرة في الشريط تحت) ← متتكررش هنا
-function Catalog({ categories, hiddenIds = [], onPick }) {
+function Catalog({ categories, hiddenIds = [], onPick, offline }) {
   const locale = useLocale();
   const t = useTranslations("Pos");
   const tAlerts = useTranslations("Alerts");
@@ -1978,12 +2063,23 @@ function Catalog({ categories, hiddenIds = [], onPick }) {
     async (p) => {
       const id = ++req.current;
       setLoading(true);
-      const res = await browseSaleProductsAction({
+      const input = {
         categoryId,
         page: p,
         pageSize: PAGE_SIZE,
         excludeIds: hiddenKey ? hiddenKey.split(",").map(Number) : [],
-      });
+      };
+      // أوفلاين: الشبكة من لقطة الجهاز برصيدها المحلي
+      let res;
+      if (offline && !offline.online) {
+        res = { success: true, data: offline.browse(input) };
+      } else {
+        try {
+          res = await browseSaleProductsAction(input);
+        } catch {
+          res = { success: true, data: offline.browse(input) };
+        }
+      }
       if (id !== req.current) return;
       setLoading(false);
       if (!res.success) return message.error(actionErrorText(res, tAlerts));
@@ -1993,7 +2089,7 @@ function Catalog({ categories, hiddenIds = [], onPick }) {
         p === 1 ? res.data.rows : [...prev, ...res.data.rows],
       );
     },
-    [categoryId, hiddenKey, tAlerts],
+    [categoryId, hiddenKey, tAlerts, offline],
   );
 
   useEffect(() => {

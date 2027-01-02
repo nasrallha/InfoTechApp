@@ -131,6 +131,11 @@ export default function ConnectionStatus() {
   }, []);
 
   if (state === "ok") return null;
+  // الكاشير بيشتغل أوفلاين من لقطة الجهاز: الشاشة دي ما تغطيهوش
+  // (شريط حالة الأوفلاين جوه الكاشير بيبين الحالة وعدد المعلّق)
+  if (typeof window !== "undefined" && /\/pos(\/|$|\?)/.test(window.location.pathname)) {
+    return null;
+  }
 
   return (
     <div className="conn-overlay" role="alertdialog" aria-live="assertive">

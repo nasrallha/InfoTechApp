@@ -202,7 +202,7 @@ async function preparePayments(db, payments, total, decimals) {
 // تجهيز فاتورة شراء (للإضافة والتعديل): التحقق من كل شيء وحساب المبالغ
 // existing: الفاتورة الحالية في التعديل (null في الإضافة)
 // ============================================================
-async function preparePurchase(data, user, existing = null) {
+async function preparePurchase(data, user, existing = null, { offline = null } = {}) {
   // باركود اتكتب مكان الكمية/السعر (رقم من 7 أرقام أو أكتر) ← مفيش حفظ
   assertNoCodesInNumbers(data.items);
   const [settings, currency, warehouseId] = await Promise.all([
@@ -250,7 +250,8 @@ async function preparePurchase(data, user, existing = null) {
     });
   }
   // بدون صلاحية تغيير التاريخ: اليوم (إضافة) أو تاريخ الفاتورة كما هو (تعديل)
-  const canChangeDate = can(user, "purchases.changeDate");
+  // أوفلاين: تاريخ التسجيل هو يوم إنشاء الفاتورة على الجهاز
+  const canChangeDate = Boolean(offline) || can(user, "purchases.changeDate");
   const originalDay = existing ? dayOf(existing.date) : now;
   const day = canChangeDate ? (data.date ?? originalDay) : originalDay;
   if (day > now) throw new AppError("FutureDate", null, { date: "FutureDate" });
@@ -436,19 +437,19 @@ function handleDuplicateSupplierInvoice(error) {
 // فاتورة شراء جديدة
 // ============================================================
 // بصمة الحفظ: نفس requestId مرتين ← نفس المستند (lib/idempotency)
-export function createPurchase(data, user) {
+export function createPurchase(data, user, options = {}) {
   return saveOnce(
     "purchase",
     data.requestId,
     user,
     { id: true, number: true, docCode: true },
-    () => createPurchaseNow(data, user),
+    () => createPurchaseNow(data, user, options),
   );
 }
 
-async function createPurchaseNow(data, user) {
+async function createPurchaseNow(data, user, { offline = null } = {}) {
   const { header, itemRows, payments, productIds, serialLines, lineBatches } =
-    await preparePurchase(data, user);
+    await preparePurchase(data, user, null, { offline });
 
   try {
     return await runTx(async (tx) => {

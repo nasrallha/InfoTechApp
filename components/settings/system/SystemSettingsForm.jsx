@@ -166,6 +166,8 @@ export default function SystemSettingsForm({
           taxRate: settings.taxRate,
           productPriceIncludesTax: settings.productPriceIncludesTax,
           allowNegativeStock: settings.allowNegativeStock,
+          lowStockAlertEnabled: settings.lowStockAlertEnabled ?? true,
+          lowStockThreshold: settings.lowStockThreshold ?? 5,
           serialRequired: settings.serialRequired ?? true,
           allowDuplicateLines: settings.allowDuplicateLines ?? false,
           staffTitle: settings.staffTitle ?? "technician",
@@ -306,6 +308,22 @@ export default function SystemSettingsForm({
               valuePropName="checked"
             >
               <Switch />
+            </Form.Item>
+            <Form.Item
+              name="lowStockAlertEnabled"
+              label={t("LowStockAlert")}
+              tooltip={t("LowStockAlertHint")}
+              valuePropName="checked"
+            >
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              name="lowStockThreshold"
+              label={t("LowStockThreshold")}
+              tooltip={t("LowStockThresholdHint")}
+              className="mb-0"
+            >
+              <InputNumber min={0} max={100000} style={{ width: 160 }} />
             </Form.Item>
           </Card>
 

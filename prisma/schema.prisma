@@ -1082,6 +1082,11 @@ model SystemSettings {
   // الرصيد يصبح سالباً، وأي بضاعة تدخل بعدها تُخصم منه تلقائياً
   allowNegativeStock Boolean @default(false)
 
+  // تنبيه نقص المخزون: الصنف اللي رصيده الحد ده أو أقل يظهر في قائمة
+  // «محتاج شراء» (الرئيسية والكاشير، أونلاين وأوفلاين من اللقطة)
+  lowStockAlertEnabled Boolean @default(true)
+  lowStockThreshold Int @default(5)
+
   // الأرقام التسلسلية (وحدة serials): إلزام إدخالها لكل قطعة متتبعة عند البيع
   serialRequired Boolean @default(true)
 
@@ -5129,4 +5134,22 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([branchId, createdAt])
   @@map("audit_logs")
+}
+
+// مزامنة الأوفلاين: بصمة كل عملية اتعملت على جهاز من غير نت
+// uuid فريد ← إعادة إرسال نفس العملية (الرد ضاع) ترجع نفس النتيجة
+// من غير ما يتكرر الصنف/العميل/المورد/الفاتورة
+model OfflineSync {
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @db.VarChar(36)
+  kind      String   @db.VarChar(20) // product | customer | supplier | sale | purchase
+  entityId  Int // المعرف الرسمي اللي اتعمل
+  tempId    Int? // المعرف المؤقت على الجهاز (للبيانات الأساسية)
+  deviceId  String?  @db.VarChar(64)
+  branchId  Int?
+  userId    Int
+  createdAt DateTime @default(now())
+
+  @@index([kind, entityId])
+  @@map("offline_sync")
 }
