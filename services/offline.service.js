@@ -34,6 +34,7 @@ import {
 import { createSaleSchema, createSaleReturnSchema } from "@/validations/sale.schema";
 import { createPurchaseSchema, createPurchaseReturnSchema } from "@/validations/purchase.schema";
 import { isAnyZatcaActive } from "./zatca.service";
+import { enabledModules } from "@/lib/modules";
 
 // ============================================================
 // الأوفلاين (مرحلة 1): لقطة آخر اتصال + مزامنة طابور الجهاز
@@ -48,7 +49,7 @@ const MAX_PRODUCTS = 20_000;
 
 export async function offlineSnapshot(user) {
   const ctx = await getBranchSaleContext(user.branch.id);
-  const [products, categories, customers, suppliers, units, methods, settings, allowNegative, shift] =
+  const [products, categories, customers, suppliers, units, methods, settings, allowNegative, shift, modules] =
     await Promise.all([
       prisma.product.findMany({
         where: inBranch(ctx, { isActive: true }),
@@ -68,6 +69,7 @@ export async function offlineSnapshot(user) {
       getSystemSettings(),
       isNegativeStockAllowed(),
       getOpenShift(user),
+      enabledModules().catch(() => []),
     ]);
   // آخر فواتير الفرع (للمرتجع أوفلاين مربوطاً بفاتورته الأصلية)
   const docItems = {
@@ -104,6 +106,12 @@ export async function offlineSnapshot(user) {
     warehouseId: ctx.warehouseId,
     shift: shift ? { id: shift.id, number: shift.number } : null,
     allowNegativeStock: allowNegative,
+    // الكاشير يظهر أوفلاين بس لو النشاط بيستخدمه (نفس قاعدة القائمة الجانبية)
+    cashierEnabled:
+      can(user, "sales.pos") &&
+      !["laundry", "realEstate", "tailoring", "contracting", "carRental"].some((m) =>
+        modules.includes(m),
+      ),
     purchaseTaxMode: settings.purchaseTaxMode,
     products: products.map((p) => ({
       ...toSaleProduct(p),

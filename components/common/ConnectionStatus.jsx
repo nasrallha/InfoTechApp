@@ -135,9 +135,9 @@ export default function ConnectionStatus() {
         .register("/sw.js")
         .then((reg) => {
           const sw = reg.active || reg.waiting || reg.installing;
-          if (sw) sw.postMessage({ type: "PRECACHE_POS" });
+          if (sw) sw.postMessage({ type: "PRECACHE_OFFLINE" });
           navigator.serviceWorker.ready.then((r) => {
-            if (r.active) r.active.postMessage({ type: "PRECACHE_POS" });
+            if (r.active) r.active.postMessage({ type: "PRECACHE_OFFLINE" });
           });
         })
         .catch(() => {});
@@ -164,9 +164,9 @@ export default function ConnectionStatus() {
   }, []);
 
   if (state === "ok") return null;
-  // الكاشير بيشتغل أوفلاين من لقطة الجهاز: الشاشة دي ما تغطيهوش
+  // الكاشير والبرنامج الأوفلاين بيشتغلوا من لقطة الجهاز: الشاشة دي ما تغطيهمش
   // (شريط حالة الأوفلاين جوه الكاشير بيبين الحالة وعدد المعلّق)
-  if (typeof window !== "undefined" && /\/pos(\/|$|\?)/.test(window.location.pathname)) {
+  if (typeof window !== "undefined" && /\/(pos|offline)(\/|$|\?)/.test(window.location.pathname)) {
     return null;
   }
 
@@ -184,10 +184,10 @@ export default function ConnectionStatus() {
               size="large"
               onClick={() => {
                 const locale = window.location.pathname.startsWith("/en") ? "en" : "ar";
-                window.location.href = `/${locale}/pos`;
+                window.location.href = `/${locale}/offline`;
               }}
             >
-              {t("OpenOfflinePos")}
+              {t("OpenOfflineApp")}
             </Button>,
             <Button
               key="retry"

@@ -96,7 +96,7 @@ export default function OfflineBar({ offline }) {
   );
 }
 
-function ProductForm({ offline }) {
+export function ProductForm({ offline }) {
   const t = useTranslations("Offline");
   const [form] = Form.useForm();
   const snap = offline.snapshot;
@@ -144,7 +144,7 @@ function ProductForm({ offline }) {
   );
 }
 
-function PartyForm({ offline, kind }) {
+export function PartyForm({ offline, kind }) {
   const t = useTranslations("Offline");
   const [form] = Form.useForm();
   const save = async (v) => {
@@ -232,7 +232,7 @@ function LineEditor({ offline, state, priceOf }) {
   );
 }
 
-function DocForm({ offline, kind }) {
+export function DocForm({ offline, kind }) {
   const t = useTranslations("Offline");
   const [form] = Form.useForm();
   const state = useLines(offline);
@@ -309,7 +309,7 @@ function DocForm({ offline, kind }) {
   );
 }
 
-function ReturnForm({ offline, kind }) {
+export function ReturnForm({ offline, kind }) {
   const t = useTranslations("Offline");
   const isSale = kind === "saleReturn";
   // الفواتير الأصلية: من اللقطة + اللي اتعملت أوفلاين ولسه في الطابور

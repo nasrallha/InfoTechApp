@@ -4296,7 +4296,8 @@
         "Wait a minute and try again.",
         "If the problem continues, contact support (MySQL must be running on the server)."
       ]
-    }
+    },
+    "OpenOfflineApp": "Open offline program"
   },
   "Support": {
     "PoweredBy": "Powered by",
@@ -7144,6 +7145,20 @@
     "ReturnQty": "Return qty",
     "Available": "Locally available",
     "Required": "Missing fields",
-    "Conflicts": "Stock conflicts on sync: {n}"
+    "Conflicts": "Stock conflicts on sync: {n}",
+    "Home": "Home",
+    "OfflineApp": "Offline program",
+    "Products": "Items",
+    "Customers": "Customers",
+    "Suppliers": "Suppliers",
+    "InvoicesSync": "Invoices & sync",
+    "Cashier": "Cashier",
+    "Search": "Search",
+    "Add": "Add",
+    "TempRecord": "Temporary - pending sync",
+    "Operation": "Operation",
+    "Time": "Time",
+    "Status": "Status",
+    "WaitingSync": "Waiting for sync"
   }
 }

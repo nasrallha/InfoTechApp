@@ -38,9 +38,9 @@
       <li>جرّب تفتح أي موقع تاني عشان تتأكد إن النت شغال.</li>
       <li>لو بتستخدم راوتر، اعمله إعادة تشغيل.</li>
     </ul>
-    <button id="pos" type="button" style="display:none;background:#1d4ed8;margin-bottom:10px">افتح الكاشير أوفلاين</button>
-    <div id="pos-note" style="display:none;color:#4b5563;line-height:1.8;margin-bottom:16px">الكاشير متجهز على الجهاز ده: تقدر تبيع وتطبع، والفواتير هتتزامن لوحدها أول ما النت يرجع.</div>
-    <div id="no-pos" style="display:none;color:#92400e;line-height:1.8;margin-bottom:16px">الكاشير لسه ما اتجهزش على الجهاز ده. أول ما النت يرجع، افتح البرنامج وسجّل دخولك مرة واحدة وسيبه دقيقة، وبعدها الكاشير هيشتغل أوفلاين.</div>
+    <button id="pos" type="button" style="display:none;background:#1d4ed8;margin-bottom:10px">افتح البرنامج أوفلاين</button>
+    <div id="pos-note" style="display:none;color:#4b5563;line-height:1.8;margin-bottom:16px">البرنامج متجهز على الجهاز ده: هتفتح الرئيسية الأوفلاين وتختار الشاشة، والعمليات هتتزامن لوحدها أول ما النت يرجع.</div>
+    <div id="no-pos" style="display:none;color:#92400e;line-height:1.8;margin-bottom:16px">البرنامج لسه ما اتجهزش على الجهاز ده. أول ما النت يرجع، افتح البرنامج وسجّل دخولك مرة واحدة وسيبه دقيقة، وبعدها هيشتغل أوفلاين.</div>
     <button id="retry" type="button">إعادة المحاولة</button>
     <div class="auto">البرنامج هيفتح لوحده أول ما الاتصال يرجع.</div>
     <div class="en" id="en">No internet connection. Please check your network and try again.</div>
@@ -84,9 +84,9 @@
       if (manual) { btn.disabled = false; btn.textContent = "إعادة المحاولة"; }
     }
     btn.addEventListener("click", function () { check(true); });
-    // الكاشير متجهز في الكاش؟ اعرض زرار يفتحه أوفلاين
+    // البرنامج متجهز في الكاش؟ اعرض زرار يفتحه أوفلاين
     if ("caches" in window) {
-      caches.match("/ar/pos").then(function (hit) {
+      caches.match("/ar/offline").then(function (hit) {
         if (hit) {
           document.getElementById("pos").style.display = "inline-block";
           document.getElementById("pos-note").style.display = "block";
@@ -96,7 +96,7 @@
       }).catch(function () {});
     }
     document.getElementById("pos").addEventListener("click", function () {
-      location.href = "/ar/pos";
+      location.href = "/ar/offline";
     });
     window.addEventListener("online", function () { check(false); });
     show();
