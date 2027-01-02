@@ -65,14 +65,11 @@ export const outboxRemove = async (uuid) => {
 let syncChain = Promise.resolve();
 export function runOfflineSyncExclusive(run) {
   if (typeof navigator !== "undefined" && navigator.locks?.request) {
-    // مهلة للقفل: لو تبويب تاني ماسكه ومزامنته علقت، ما نستناش للأبد
-    // (المزامنة آمنة ضد التكرار بمعرف UUID على السيرفر)
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20_000);
-    return navigator.locks
-      .request("infotech-offline-sync", { signal: ctrl.signal }, run)
-      .catch((e) => (e?.name === "AbortError" ? run() : Promise.reject(e)))
-      .finally(() => clearTimeout(timer));
+    // ممنوع نشغّل المزامنة من غير القفل مهما طالت مزامنة تبويب تاني:
+    // التشغيل المتوازي لنفس العملية هو باب التكرار. القفل بيتحرر لوحده
+    // لو التبويب التاني اتقفل، والمزامنة البطيئة تخلص وبعدين دي تبدأ
+    // وتلاقي الطابور فاضي. (والسيرفر كمان بيحجز كل UUID قبل التنفيذ)
+    return navigator.locks.request("infotech-offline-sync", run);
   }
   const next = syncChain.then(run, run);
   syncChain = next.catch(() => {});

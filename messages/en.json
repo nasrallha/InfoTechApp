@@ -7155,6 +7155,8 @@
     "Home": "Home",
     "OfflineApp": "Offline program",
     "BackOnlineReturning": "Connection is back, syncing and returning to the program",
+    "BackOnlineStay": "Connection is back and syncing in the background - finish and save what you are entering, then return to the program",
+    "ReturnNow": "Return to program",
     "Products": "Items",
     "Customers": "Customers",
     "Suppliers": "Suppliers",

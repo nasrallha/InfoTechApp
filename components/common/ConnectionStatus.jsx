@@ -139,10 +139,10 @@ export default function ConnectionStatus() {
         await runOfflineSyncExclusive(async () => {
           const entries = await outboxAll().catch(() => []);
           if (!entries.length) return;
-          const res = await Promise.race([
-            syncOfflineAction({ entries }),
-            new Promise((r) => setTimeout(() => r(null), 45_000)),
-          ]);
+          // من غير مهلة تتخلى عن الطلب: لو المزامنة بطيئة، الطلب الأول
+          // لسه شغال على السيرفر وإعادة الإرسال جنبه تعمل تكرار.
+          // busy والقفل بيمنعوا أي محاولة تانية لحد ما دي تخلص فعلاً.
+          const res = await syncOfflineAction({ entries });
           if (!res?.success) return;
           const results = res.data?.results ?? [];
           for (const r of results) {

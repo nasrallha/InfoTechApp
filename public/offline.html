@@ -98,6 +98,22 @@
     document.getElementById("pos").addEventListener("click", function () {
       location.href = "/ar/offline";
     });
+    // تحديث الـService Worker من هنا كمان: الصفحة دي ممكن تفضل معروضة
+    // بـSW قديم ومفيش صفحة تانية تطلب التحديث، فتفضل نسخة قديمة محبوسة
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg) return reg.update();
+        return navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+      }).catch(function () {});
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        // SW جديد مسك: إعادة تحميل واحدة بس عشان الصفحة تتحدث معاه
+        if (reloaded || sessionStorage.getItem("offline-sw-reloaded")) return;
+        reloaded = true;
+        sessionStorage.setItem("offline-sw-reloaded", "1");
+        check(false);
+      });
+    }
     window.addEventListener("online", function () { check(false); });
     show();
     setInterval(function () { check(false); }, 10000);

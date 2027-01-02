@@ -83,7 +83,7 @@ export function useOffline({ user, branch, shift }) {
     setSyncing(true);
     try {
       return await runOfflineSyncExclusive(async () => {
-        const mine = await refreshEntries();
+        const mine = [...new Map((await refreshEntries()).map((e) => [e.uuid, e])).values()];
         if (!mine.length) return [];
         const res = await syncOfflineAction({ entries: mine });
         if (!res?.success) return [];

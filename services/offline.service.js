@@ -167,20 +167,53 @@ const KIND_PERMISSION = {
   sale: null,
 };
 
-async function recordSync(entry, user, entityId) {
-  await prisma.offlineSync.upsert({
+// حجز العملية قبل تنفيذها: صف offline_sync بـentityId=0 معناه "بتتنفذ دلوقتي".
+// مزامنتين متوازيتين لنفس UUID: واحدة بس تحجز (unique) والتانية تترفض
+// مؤقتاً وتفضل في الطابور، فمفيش مستند يتكرر حتى لو الرد ضاع أو المزامنة بطيئة.
+// الحجز القديم (أكتر من 10 دقايق، عملية ماتت في النص) يتحرر ويتعاد تنفيذه،
+// والمستندات محمية أصلاً بـrequestId = نفس UUID.
+const CLAIM_STALE_MS = 10 * 60 * 1000;
+async function claimSync(entry, user) {
+  try {
+    await prisma.offlineSync.create({
+      data: {
+        uuid: entry.uuid,
+        kind: entry.kind,
+        entityId: 0,
+        tempId: entry.tempId ?? null,
+        deviceId: entry.deviceId ?? null,
+        branchId: user.branch.id,
+        userId: user.id,
+      },
+    });
+    return true;
+  } catch (e) {
+    if (e?.code !== "P2002") throw e;
+  }
+  const existing = await prisma.offlineSync.findUnique({
     where: { uuid: entry.uuid },
-    create: {
-      uuid: entry.uuid,
-      kind: entry.kind,
-      entityId,
-      tempId: entry.tempId ?? null,
-      deviceId: entry.deviceId ?? null,
-      branchId: user.branch.id,
-      userId: user.id,
-    },
-    update: {},
+    select: { entityId: true, createdAt: true },
   });
+  if (!existing || existing.entityId > 0) return false;
+  if (Date.now() - new Date(existing.createdAt).getTime() < CLAIM_STALE_MS) return false;
+  // حجز ميت: تحرير ذري بشرط إنه لسه نفس الحجز القديم
+  const freed = await prisma.offlineSync.deleteMany({
+    where: { uuid: entry.uuid, entityId: 0, createdAt: existing.createdAt },
+  });
+  return freed.count === 1 ? claimSync(entry, user) : false;
+}
+
+async function recordSync(entry, user, entityId) {
+  await prisma.offlineSync.updateMany({
+    where: { uuid: entry.uuid, entityId: 0 },
+    data: { entityId },
+  });
+}
+
+async function releaseClaim(entry) {
+  await prisma.offlineSync
+    .deleteMany({ where: { uuid: entry.uuid, entityId: 0 } })
+    .catch(() => {});
 }
 
 // تعارضات المخزون قبل قبول فاتورة بيع أوفلاين (للعرض في نتيجة المزامنة)
@@ -214,7 +247,7 @@ async function syncOne(entry, user, mapping) {
     where: { uuid: entry.uuid },
     select: { entityId: true, kind: true },
   });
-  if (previous) {
+  if (previous && previous.entityId > 0) {
     return { uuid: entry.uuid, ok: true, replayed: true, id: previous.entityId, tempId: entry.tempId ?? null };
   }
 
@@ -362,7 +395,30 @@ export async function syncOffline(entries, user) {
   const results = [];
   for (const entry of sortForSync(entries)) {
     try {
-      const r = await syncOne(entry, user, mapping);
+      // حجز UUID قبل التنفيذ: نفس العملية ما تتنفذش مرتين بالتوازي أبداً
+      const claimed = await claimSync(entry, user);
+      if (!claimed) {
+        const done = await prisma.offlineSync.findUnique({
+          where: { uuid: entry.uuid },
+          select: { entityId: true },
+        });
+        if (done && done.entityId > 0) {
+          if (entry.tempId != null) mapping[entry.tempId] = done.entityId;
+          results.push({ uuid: entry.uuid, ok: true, replayed: true, id: done.entityId, tempId: entry.tempId ?? null });
+        } else {
+          // لسه بتتنفذ في مزامنة تانية: تفضل في الطابور والمحاولة الجاية
+          // تلاقيها متزامنة (replayed) من غير ما تتعمل مرتين
+          results.push({ uuid: entry.uuid, ok: false, error: "OfflineSyncInProgress" });
+        }
+        continue;
+      }
+      let r;
+      try {
+        r = await syncOne(entry, user, mapping);
+      } catch (error) {
+        await releaseClaim(entry);
+        throw error;
+      }
       if (r.tempId != null && r.id) mapping[r.tempId] = r.id;
       results.push(r);
     } catch (error) {

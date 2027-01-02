@@ -46,7 +46,26 @@ export default function OfflineHome({ user, branch, shift }) {
   const [q, setQ] = useState("");
   const [stats, setStats] = useState(null);
   const [returning, setReturning] = useState(false);
+  const [backOnline, setBackOnline] = useState(false);
   const returningRef = useRef(false);
+  // حماية الإدخال: أي كتابة/اختيار في نموذج أوفلاين = شغل غير محفوظ،
+  // والرجوع التلقائي ممنوع لحد ما يحفظ أو يرجع بنفسه للرئيسية/المزامنة
+  const viewRef = useRef("home");
+  const dirtyRef = useRef(false);
+  const prevPendingRef = useRef(0);
+  const FORM_VIEWS = ["sale", "purchase", "saleReturn", "purchaseReturn", "addProduct", "addCustomer", "addSupplier"];
+  useEffect(() => { viewRef.current = view; dirtyRef.current = false; }, [view]);
+  useEffect(() => {
+    // عملية دخلت الطابور = حفظ تم، النموذج اتصفّر فمفيش شغل معلّق
+    if (offline.pendingCount > prevPendingRef.current) dirtyRef.current = false;
+    prevPendingRef.current = offline.pendingCount;
+  }, [offline.pendingCount]);
+  const markDirty = () => {
+    if (FORM_VIEWS.includes(viewRef.current)) dirtyRef.current = true;
+  };
+  // مشغول = كتب/اختار حاجة ولسه ما حفظش. نموذج فاضي لسه ما لمسوش،
+  // أو حفظ خلاص (dirty اتصفّرت)، أو على الرئيسية/المزامنة: الرجوع مسموح
+  const busyEntering = () => dirtyRef.current;
   const snap = offline.snapshot;
 
   // النت رجع: مزامنة المعلّق وبعدين رجوع تلقائي للبرنامج الأونلاين
@@ -73,6 +92,15 @@ export default function OfflineHome({ user, branch, shift }) {
         clearTimeout(timer);
       }
       if (cancelled || returningRef.current) return;
+      if (busyEntering()) {
+        // النت رجع (أو السيرفر مش بيرد) وهو في نص إدخال: بانر بس،
+        // ممنوع أي رجوع تلقائي يضيّع اللي بيكتبه. المزامنة تكمل في الخلفية.
+        if (reachable) {
+          setBackOnline(true);
+          offline.syncNow().catch(() => []);
+        }
+        return;
+      }
       if (!reachable) {
         // فحص الصحة فشل رغم إن المتصفح شايف نت: ما نحبسش المستخدم أوفلاين.
         // محاولة رجوع واحدة كل دقيقة بالكتير (حارس ضد اللف لو السيرفر واقع فعلاً،
@@ -467,6 +495,23 @@ export default function OfflineHome({ user, branch, shift }) {
           message={t("BackOnlineReturning")}
         />
       )}
+      {backOnline && !returning && (
+        <Alert
+          type="success"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={t("BackOnlineStay")}
+          action={
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => { window.location.href = `/${locale}`; }}
+            >
+              {t("ReturnNow")}
+            </Button>
+          }
+        />
+      )}
       {snap ? (
         <Alert
           type="info"
@@ -479,7 +524,9 @@ export default function OfflineHome({ user, branch, shift }) {
       )}
 
       <h2 style={{ margin: "4px 0 12px" }}>{title}</h2>
-      {views[activeView] ?? views.home}
+      <div onInput={markDirty} onChange={markDirty} onClick={markDirty}>
+        {views[activeView] ?? views.home}
+      </div>
     </div>
   );
 }
