@@ -23,6 +23,10 @@ import {
   outboxAll,
   outboxRemove,
   saveSnapshot,
+  clearSnapshot as clearSnapshotStore,
+  clearAllOffline,
+  offlineStorageStats,
+  runOfflineSyncExclusive,
 } from "./offline-store";
 
 // ============================================================
@@ -74,29 +78,31 @@ export function useOffline({ user, branch, shift }) {
 
   const syncNow = useCallback(async () => {
     if (syncingRef.current || navigator.onLine === false) return [];
-    const mine = await refreshEntries();
-    if (!mine.length) return [];
     syncingRef.current = true;
     setSyncing(true);
     try {
-      const res = await syncOfflineAction({ entries: mine });
-      if (!res?.success) return [];
-      const results = res.data?.results ?? [];
-      for (const r of results) {
-        if (r.ok) await outboxRemove(r.uuid).catch(() => {});
-      }
-      // اللي فشل يفضل في الطابور مع سبب فشله
-      for (const r of results.filter((x) => !x.ok)) {
-        const entry = mine.find((e) => e.uuid === r.uuid);
-        if (entry) await outboxAdd({ ...entry, lastError: r.error }).catch(() => {});
-      }
-      const at = new Date().toISOString();
-      setLastSync(at);
-      await kvSet("lastSync", at).catch(() => {});
-      setLastResults(results);
-      await refreshEntries();
-      await fetchSnapshot();
-      return results;
+      return await runOfflineSyncExclusive(async () => {
+        const mine = await refreshEntries();
+        if (!mine.length) return [];
+        const res = await syncOfflineAction({ entries: mine });
+        if (!res?.success) return [];
+        const results = res.data?.results ?? [];
+        for (const r of results) {
+          if (r.ok) await outboxRemove(r.uuid).catch(() => {});
+        }
+        // اللي فشل يفضل في الطابور مع سبب فشله
+        for (const r of results.filter((x) => !x.ok)) {
+          const entry = mine.find((e) => e.uuid === r.uuid);
+          if (entry) await outboxAdd({ ...entry, lastError: r.error }).catch(() => {});
+        }
+        const at = new Date().toISOString();
+        setLastSync(at);
+        await kvSet("lastSync", at).catch(() => {});
+        setLastResults(results);
+        await refreshEntries();
+        await fetchSnapshot();
+        return results;
+      });
     } catch {
       return [];
     } finally {
@@ -127,17 +133,23 @@ export function useOffline({ user, branch, shift }) {
       syncNow();
     };
     const onOffline = () => setOnline(false);
+    const onOutboxChanged = () => {
+      refreshEntries();
+      kvGet("lastSync").then((v) => v && setLastSync(v)).catch(() => {});
+    };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("infotech-offline-outbox-changed", onOutboxChanged);
     const timer = setInterval(() => {
       if (navigator.onLine !== false) syncNow();
     }, 30_000);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("infotech-offline-outbox-changed", onOutboxChanged);
       clearInterval(timer);
     };
-  }, [fetchSnapshot, syncNow]);
+  }, [fetchSnapshot, refreshEntries, syncNow]);
 
   // إضافة عملية للطابور (بيع/شراء/بيانات أساسية) برقم مؤقت واضح
   const queue = useCallback(
@@ -165,6 +177,33 @@ export function useOffline({ user, branch, shift }) {
     },
     [refreshEntries, shift?.id],
   );
+
+  // حذف عملية عالقة (بتأكيد في الواجهة) / تعديل حمولتها وإعادة المحاولة
+  const discardEntry = useCallback(async (uuid) => {
+    await outboxRemove(uuid).catch(() => {});
+    await refreshEntries();
+  }, [refreshEntries]);
+  const updateEntry = useCallback(async (uuid, patch) => {
+    const all = await outboxAll().catch(() => []);
+    const entry = all.find((e) => e.uuid === uuid);
+    if (!entry) return;
+    await outboxAdd({
+      ...entry,
+      payload: { ...entry.payload, ...patch },
+      lastError: null,
+    }).catch(() => {});
+    await refreshEntries();
+  }, [refreshEntries]);
+  const clearSnapshot = useCallback(async () => {
+    await clearSnapshotStore(scope.current.userId, scope.current.branchId).catch(() => {});
+    setSnapshot(null);
+  }, []);
+  const clearAll = useCallback(async () => {
+    await clearAllOffline().catch(() => {});
+    setSnapshot(null);
+    setEntries([]);
+    setLastSync(null);
+  }, []);
 
   const delta = useMemo(() => pendingStockDelta(entries), [entries]);
 
@@ -253,6 +292,11 @@ export function useOffline({ user, branch, shift }) {
     lastResults,
     syncNow,
     fetchSnapshot,
+    discardEntry,
+    updateEntry,
+    clearSnapshot,
+    clearAll,
+    storageStats: offlineStorageStats,
     queue,
     nextTempId,
     products,

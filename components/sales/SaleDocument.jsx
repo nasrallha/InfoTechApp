@@ -275,6 +275,12 @@ export default function SaleDocument({ settings, company, doc, kind }) {
           <span>{L("التاريخ", "Date")}</span>
           <bdi>{formatDateTime(doc.date)}</bdi>
         </div>
+        {doc.deliveryDate && (
+          <div>
+            <span>{L("تاريخ التوريد", "Delivery date")}</span>
+            <bdi>{formatDay(dbDateToDay(doc.deliveryDate))}</bdi>
+          </div>
+        )}
         {/* المطعم: رقم الطلب ونوعه والطاولة / التطبيق / التوصيل */}
         {rest && (
           <>

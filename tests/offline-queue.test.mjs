@@ -102,3 +102,30 @@ test("returns move local stock: sale return in, purchase return out", () => {
   ]);
   assert.equal(localStock(10, 1, delta), 12);
 });
+
+import { offlinePayments, repairOfflineSalePayload } from "../lib/offline-queue.js";
+
+test("cash chosen with no amount entered pays the full total (Mohamed case)", () => {
+  const methods = [{ id: 1, type: "cash" }, { id: 2, type: "card" }];
+  assert.deepEqual(
+    offlinePayments({ methods, total: 115, methodId: 1, paid: 0 }),
+    [{ paymentMethodId: 1, amount: 115 }],
+  );
+  assert.deepEqual(
+    offlinePayments({ methods, total: 115, methodId: 1, paid: 50 }),
+    [{ paymentMethodId: 1, amount: 50 }],
+  );
+  assert.deepEqual(offlinePayments({ methods, total: 115 }), []);
+});
+
+test("stuck old cash sale without payments is repaired to paid cash", () => {
+  const methods = [{ id: 1, type: "cash" }];
+  const fixed = repairOfflineSalePayload(
+    { customerId: null, payments: [], items: [{ qty: 1, price: 100 }] },
+    { methods, total: 115 },
+  );
+  assert.deepEqual(fixed.payments, [{ paymentMethodId: 1, amount: 115 }]);
+  // آجل حقيقي بعميل ما يتلمسش
+  const credit = { customerId: 5, payments: [] };
+  assert.equal(repairOfflineSalePayload(credit, { methods, total: 115 }), credit);
+});

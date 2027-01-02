@@ -6,7 +6,7 @@ import { qtyText, savedLineConversion } from "@/lib/unit-qty";
 import { qrDataUrl } from "@/lib/qr";
 import { imageUrl } from "@/lib/image";
 import { zatcaAccepted, zatcaQrValue } from "@/lib/zatca";
-import { formatDateTime, formatDay } from "@/lib/dates";
+import { formatDateTime, formatDay, dbDateToDay } from "@/lib/dates";
 import { formatDocNo, purchaseDocNo, saleDocNo } from "@/lib/doc-number";
 import { addressLine, documentInfo } from "@/lib/branch-info";
 import { useCurrency } from "@/components/common/CurrencyProvider";
@@ -226,6 +226,10 @@ export default function InvoiceA4({ kind, doc, company, settings }) {
       <bdi key="n">{number}</bdi>,
     ],
     [P("التاريخ", "Date"), <bdi key="d">{formatDateTime(doc.date)}</bdi>],
+    doc.deliveryDate && [
+      P("تاريخ التوريد", "Delivery date"),
+      <bdi key="dd">{formatDay(dbDateToDay(doc.deliveryDate))}</bdi>,
+    ],
     isQuotation &&
       doc.validUntil && [
         P("صالح حتى", "Valid until"),

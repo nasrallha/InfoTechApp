@@ -41,10 +41,36 @@ const tx = async (store, mode, run) => {
 export const kvGet = (key) => tx("kv", "readonly", (s) => s.get(key));
 export const kvSet = (key, value) => tx("kv", "readwrite", (s) => s.put(value, key));
 
-export const outboxAdd = (entry) => tx("outbox", "readwrite", (s) => s.put(entry));
+const notifyOutboxChanged = () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("infotech-offline-outbox-changed"));
+  }
+};
+
+export const outboxAdd = async (entry) => {
+  const result = await tx("outbox", "readwrite", (s) => s.put(entry));
+  notifyOutboxChanged();
+  return result;
+};
 export const outboxAll = async () =>
   (await tx("outbox", "readonly", (s) => s.getAll())) ?? [];
-export const outboxRemove = (uuid) => tx("outbox", "readwrite", (s) => s.delete(uuid));
+export const outboxRemove = async (uuid) => {
+  const result = await tx("outbox", "readwrite", (s) => s.delete(uuid));
+  notifyOutboxChanged();
+  return result;
+};
+
+// قفل مزامنة واحد لكل تبويبات/شاشات البرنامج على الجهاز، عشان
+// المزامنة العامة وشاشة الأوفلاين ما يبعتوش نفس العملية مع بعض.
+let syncChain = Promise.resolve();
+export function runOfflineSyncExclusive(run) {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request("infotech-offline-sync", run);
+  }
+  const next = syncChain.then(run, run);
+  syncChain = next.catch(() => {});
+  return next;
+}
 
 // معرف الجهاز ثابت (بيظهر في الرقم المؤقت OFF-xxxxxx-12)
 export async function deviceId() {
@@ -75,3 +101,62 @@ export const saveSnapshot = (userId, branchId, snapshot) =>
   kvSet(snapshotKey(userId, branchId), snapshot);
 export const loadSnapshot = (userId, branchId) =>
   kvGet(snapshotKey(userId, branchId)).catch(() => null);
+
+// ---------- تحكم من داخل البرنامج (من غير DevTools) ----------
+export const kvDelete = (key) => tx("kv", "readwrite", (s) => s.delete(key));
+export const kvAll = async () => {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("kv", "readonly");
+    const store = t.objectStore("kv");
+    const keysReq = store.getAllKeys();
+    const valsReq = store.getAll();
+    t.oncomplete = () =>
+      resolve((keysReq.result ?? []).map((k, i) => [k, valsReq.result?.[i]]));
+    t.onerror = () => reject(t.error);
+  });
+};
+export const clearSnapshot = (userId, branchId) =>
+  kvDelete(snapshotKey(userId, branchId));
+export const outboxClear = async () => {
+  const result = await tx("outbox", "readwrite", (s) => s.clear());
+  notifyOutboxChanged();
+  return result;
+};
+
+// مسح كل بيانات الأوفلاين من الجهاز (لقطات + طابور).
+// العدادات الداخلية تفضل: لو اتصفّرت، معرف مؤقت جديد ممكن يتصادم
+// مع عملية قديمة اتزامنت والسيرفر يربطه بسجل غلط.
+export async function clearAllOffline() {
+  await outboxClear().catch(() => {});
+  const keep = new Set(["deviceId", "localSeq", "tempId"]);
+  const pairs = await kvAll().catch(() => []);
+  for (const [k] of pairs) {
+    if (!keep.has(String(k))) await kvDelete(k).catch(() => {});
+  }
+}
+
+// حجم وعدد بيانات الأوفلاين على الجهاز (للعرض في شاشة المزامنة)
+export async function offlineStorageStats() {
+  const [pairs, entries] = await Promise.all([
+    kvAll().catch(() => []),
+    outboxAll().catch(() => []),
+  ]);
+  const sizeOf = (v) => {
+    try { return new Blob([JSON.stringify(v ?? null)]).size; } catch { return 0; }
+  };
+  let snapshotBytes = 0;
+  let snapshots = 0;
+  for (const [k, v] of pairs) {
+    if (String(k).startsWith("snapshot:")) { snapshots += 1; snapshotBytes += sizeOf(v); }
+  }
+  const estimate = await navigator.storage?.estimate?.().catch(() => null);
+  return {
+    snapshots,
+    snapshotBytes,
+    pending: entries.length,
+    outboxBytes: sizeOf(entries),
+    usage: estimate?.usage ?? null,
+    quota: estimate?.quota ?? null,
+  };
+}

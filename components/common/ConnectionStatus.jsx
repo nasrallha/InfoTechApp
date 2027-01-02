@@ -119,6 +119,64 @@ export default function ConnectionStatus() {
     return () => clearInterval(timer);
   }, [state, check]);
 
+  // مزامنة تلقائية من أي صفحة: أول ما البرنامج يفتح أونلاين، ولما النت
+  // يرجع، ودورياً والشاشة مفتوحة - من غير ما يدخل شاشة المزامنة يدوياً.
+  // (قبل كده المزامنة كانت بتشتغل بس لو شاشة الكاشير/الأوفلاين مفتوحة)
+  useEffect(() => {
+    if (/\/(ar|en)\/login(\/|$)/.test(window.location.pathname)) return;
+    let busy = false;
+    const trySync = async () => {
+      if (busy || navigator.onLine === false) return;
+      busy = true;
+      try {
+        const [
+          { outboxAll, outboxRemove, outboxAdd, kvSet, runOfflineSyncExclusive },
+          { syncOfflineAction },
+        ] = await Promise.all([
+          import("@/components/offline/offline-store"),
+          import("@/actions/offline.actions"),
+        ]);
+        await runOfflineSyncExclusive(async () => {
+          const entries = await outboxAll().catch(() => []);
+          if (!entries.length) return;
+          const res = await syncOfflineAction({ entries });
+          if (!res?.success) return;
+          const results = res.data?.results ?? [];
+          for (const r of results) {
+            if (r.ok) await outboxRemove(r.uuid).catch(() => {});
+            else if (r.error !== "OfflineOtherUser") {
+              const entry = entries.find((e) => e.uuid === r.uuid);
+              if (entry) await outboxAdd({ ...entry, lastError: r.error }).catch(() => {});
+            }
+          }
+          const ok = results.filter((r) => r.ok).length;
+          if (ok) {
+            await kvSet("lastSync", new Date().toISOString()).catch(() => {});
+            message.success(t("OfflineSynced", { n: ok }));
+          }
+        });
+      } catch {
+        // النت قطع في النص: المحاولة الجاية تكمل
+      } finally {
+        busy = false;
+      }
+    };
+    trySync();
+    const onOnline = () => trySync();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") trySync();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(trySync, 30_000);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // تجهيز الأوفلاين من أي صفحة بعد تسجيل الدخول (مش لازم يفتح الكاشير الأول):
   // 1) Service Worker يخزن شاشة الكاشير وملفاتها في الخلفية
   // 2) لقطة البيانات (أصناف/أسعار/مخزون) تتخزن IndexedDB، بتتجدد

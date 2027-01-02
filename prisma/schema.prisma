@@ -1813,6 +1813,8 @@ model Sale {
   odometer     Int?
 
   date DateTime
+  // تاريخ التوريد (اختياري - شركات الاستيراد/التصدير؛ يروح للزكاة ActualDeliveryDate)
+  deliveryDate DateTime? @db.Date
 
   // خصم الفاتورة: percent = نسبة / amount = مبلغ
   discountType  String  @default("amount") @db.VarChar(10)

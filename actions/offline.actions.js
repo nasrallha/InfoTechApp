@@ -31,6 +31,8 @@ const entrySchema = z.object({
   deviceId: z.string().max(64).nullish(),
   localSeq: z.number().int().min(0).default(0),
   shiftId: z.number().int().positive().nullish(),
+  userId: z.number().int().positive().nullish(),
+  branchId: z.number().int().positive().nullish(),
   createdAt: z.string().max(40),
   payload: z.record(z.string(), z.unknown()),
 });

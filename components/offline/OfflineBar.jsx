@@ -4,38 +4,52 @@ import { useMemo, useState } from "react";
 import {
   Alert,
   Button,
-  DatePicker,
+  Card,
+  Col,
   Form,
   Input,
   InputNumber,
   Modal,
+  Row,
   Select,
   Space,
   Switch,
+  Table,
   Tabs,
   Tag,
 } from "antd";
-import { CloudSyncOutlined, DisconnectOutlined, WifiOutlined } from "@ant-design/icons";
-import { useTranslations } from "next-intl";
-import dayjs from "dayjs";
+import {
+  CloudSyncOutlined,
+  DeleteOutlined,
+  DisconnectOutlined,
+  SaveOutlined,
+  WifiOutlined,
+} from "@ant-design/icons";
+import { useTranslations, useLocale } from "next-intl";
 import { message } from "@/components/common/feedback";
 import { offlineStockViolations } from "@/lib/offline-queue";
+import { calcInvoice } from "@/lib/invoice-calc";
+import { today } from "@/lib/dates";
+import DayPicker from "@/components/common/DayPicker";
+import ProductPicker from "@/components/purchases/ProductPicker";
+import PaymentsEditor from "@/components/purchases/PaymentsEditor";
+import TotalsSummary from "@/components/purchases/TotalsSummary";
+import DiscountInput from "@/components/purchases/DiscountInput";
+import "@/components/purchases/purchases.css";
+import "./offline.css";
 
 // ============================================================
-// شريط حالة الأوفلاين في الكاشير + نماذج العمليات الأوفلاين:
-// إضافة صنف/عميل/مورد، فاتورة بيع/شراء، مرتجع بيع/شراء.
-// كلها تدخل طابور الجهاز وتتزامن بترتيب الاعتماديات،
-// والرصيد المحلي حد صلب للبيع ومرتجع الشراء.
+// شريط حالة الأوفلاين + شاشات العمليات الأوفلاين بنفس تصميم
+// ومكونات شاشات البرنامج الأونلاين (بحث الصنف، جدول الأصناف،
+// المدفوعات، الإجماليات) عشان العميل ما يتلخبطش: فاتورة البيع
+// هي فاتورة البيع، والمرتجع هو المرتجع، والإضافة هي الإضافة.
+// الفرق الوحيد: البيانات من لقطة الجهاز والحفظ في الطابور.
 // ============================================================
-
-const today = () => dayjs().format("YYYY-MM-DD");
 
 export default function OfflineBar({ offline }) {
   const t = useTranslations("Offline");
   const [open, setOpen] = useState(false);
-  const {
-    online, pendingCount, syncing, syncNow, snapshot, lastSync,
-  } = offline;
+  const { online, pendingCount, syncing, syncNow, snapshot, lastSync } = offline;
 
   const onSync = async () => {
     const results = await syncNow();
@@ -67,7 +81,7 @@ export default function OfflineBar({ offline }) {
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={760}
+        width={1100}
         title={t("OfflineForms")}
         destroyOnHidden
       >
@@ -122,25 +136,31 @@ export function ProductForm({ offline }) {
     form.resetFields();
   };
   return (
-    <Form form={form} layout="vertical" onFinish={save} initialValues={{ taxRate: 15, isPriceIncludeTax: true }}>
-      <Space wrap>
-        <Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item>
-        <Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item>
-        <Form.Item name="code" label={t("Code")}><Input /></Form.Item>
-        <Form.Item name="categoryId" label={t("Category")}>
-          <Select allowClear style={{ width: 180 }} options={(snap?.categories ?? []).map((c) => ({ value: c.id, label: c.arName }))} />
-        </Form.Item>
-        <Form.Item name="baseUnitId" label={t("Unit")} rules={[{ required: true }]}>
-          <Select style={{ width: 140 }} options={(snap?.units ?? []).map((u) => ({ value: u.id, label: u.arName }))} />
-        </Form.Item>
-        <Form.Item name="cost" label={t("Cost")}><InputNumber min={0} /></Form.Item>
-        <Form.Item name="price" label={t("Price")} rules={[{ required: true }]}><InputNumber min={0} /></Form.Item>
-        <Form.Item name="taxRate" label={t("TaxRate")}><InputNumber min={0} max={100} /></Form.Item>
-        <Form.Item name="startStock" label={t("OpeningStock")}><InputNumber min={0} /></Form.Item>
-        <Form.Item name="isPriceIncludeTax" label={t("PriceIncludesTax")} valuePropName="checked"><Switch /></Form.Item>
-      </Space>
-      <Button type="primary" htmlType="submit">{t("SaveOffline")}</Button>
-    </Form>
+    <Card size="small">
+      <Form form={form} layout="vertical" onFinish={save} initialValues={{ taxRate: 15, isPriceIncludeTax: true }}>
+        <Row gutter={[12, 0]}>
+          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="code" label={t("Code")}><Input /></Form.Item></Col>
+          <Col xs={12} md={4}>
+            <Form.Item name="categoryId" label={t("Category")}>
+              <Select allowClear options={(snap?.categories ?? []).map((c) => ({ value: c.id, label: c.arName }))} />
+            </Form.Item>
+          </Col>
+          <Col xs={12} md={4}>
+            <Form.Item name="baseUnitId" label={t("Unit")} rules={[{ required: true }]}>
+              <Select options={(snap?.units ?? []).map((u) => ({ value: u.id, label: u.arName }))} />
+            </Form.Item>
+          </Col>
+          <Col xs={12} md={4}><Form.Item name="cost" label={t("Cost")}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="price" label={t("Price")} rules={[{ required: true }]}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="taxRate" label={t("TaxRate")}><InputNumber min={0} max={100} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="startStock" label={t("OpeningStock")}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item></Col>
+          <Col xs={12} md={4}><Form.Item name="isPriceIncludeTax" label={t("PriceIncludesTax")} valuePropName="checked"><Switch /></Form.Item></Col>
+        </Row>
+        <Button type="primary" size="large" icon={<SaveOutlined />} htmlType="submit">{t("SaveOffline")}</Button>
+      </Form>
+    </Card>
   );
 }
 
@@ -158,161 +178,347 @@ export function PartyForm({ offline, kind }) {
     form.resetFields();
   };
   return (
-    <Form form={form} layout="vertical" onFinish={save}>
-      <Space wrap>
-        <Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item>
-        <Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item>
-        <Form.Item name="phone" label={t("Phone")}><Input /></Form.Item>
-      </Space>
-      <Button type="primary" htmlType="submit">{t("SaveOffline")}</Button>
-    </Form>
+    <Card size="small">
+      <Form form={form} layout="vertical" onFinish={save}>
+        <Row gutter={[12, 0]}>
+          <Col xs={24} md={8}><Form.Item name="arName" label={t("NameAr")} rules={[{ required: true }]}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="enName" label={t("NameEn")}><Input /></Form.Item></Col>
+          <Col xs={24} md={8}><Form.Item name="phone" label={t("Phone")}><Input /></Form.Item></Col>
+        </Row>
+        <Button type="primary" size="large" icon={<SaveOutlined />} htmlType="submit">{t("SaveOffline")}</Button>
+      </Form>
+    </Card>
   );
 }
 
-// سطور مستند (بيع/شراء): صنف من اللقطة + كمية + سعر
-function useLines(offline) {
-  const [lines, setLines] = useState([]);
-  const [productId, setProductId] = useState(null);
-  const [qty, setQty] = useState(1);
-  const [price, setPrice] = useState(0);
-  const product = offline.products.find((p) => p.id === productId);
-  const add = () => {
-    if (!product || !(qty > 0)) return;
-    setLines((prev) => [
-      ...prev,
-      {
-        productId: product.id,
-        unitId: product.units[0].unit.id,
-        factor: product.units[0].factor,
-        arName: product.arName,
-        qty: Number(qty),
-        price: Number(price),
-      },
-    ]);
-    setProductId(null);
-    setQty(1);
-  };
-  const total = lines.reduce((s, l) => s + l.qty * l.price, 0);
-  return { lines, setLines, productId, setProductId, qty, setQty, price, setPrice, product, add, total };
-}
+// بحث الصنف من لقطة الجهاز بنفس خانة البحث بتاعة شاشة البيع/الشراء
+const snapshotSearch = (offline) => async (q) => ({
+  success: true,
+  data: offline.search(q),
+});
 
-function LineEditor({ offline, state, priceOf }) {
-  const t = useTranslations("Offline");
-  return (
-    <Space direction="vertical" style={{ width: "100%" }}>
-      <Space wrap>
-        <Select
-          showSearch
-          optionFilterProp="label"
-          style={{ width: 280 }}
-          placeholder={t("Product")}
-          value={state.productId}
-          onChange={(id) => {
-            state.setProductId(id);
-            const p = offline.products.find((x) => x.id === id);
-            if (p) state.setPrice(priceOf(p));
-          }}
-          options={offline.products.map((p) => ({
-            value: p.id,
-            label: `${p.arName} (${t("Available")}: ${p.stock})`,
-          }))}
-        />
-        <InputNumber min={0.001} value={state.qty} onChange={(v) => state.setQty(v ?? 1)} addonBefore={t("Qty")} />
-        <InputNumber min={0} value={state.price} onChange={(v) => state.setPrice(v ?? 0)} addonBefore={t("Price")} />
-        <Button onClick={state.add}>{t("AddLine")}</Button>
-      </Space>
-      {state.lines.map((l, i) => (
-        <div key={i}>
-          {l.arName} × {l.qty} = {(l.qty * l.price).toFixed(2)}{" "}
-          <Button size="small" danger type="link" onClick={() => state.setLines(state.lines.filter((_, x) => x !== i))}>×</Button>
-        </div>
-      ))}
-      <strong>{t("Total")}: {state.total.toFixed(2)}</strong>
-    </Space>
-  );
-}
+let lineSeq = 0;
 
 export function DocForm({ offline, kind }) {
   const t = useTranslations("Offline");
+  const tP = useTranslations("Purchases");
+  const tAlerts = useTranslations("Alerts");
+  const locale = useLocale();
   const [form] = Form.useForm();
-  const state = useLines(offline);
+  const [lines, setLines] = useState([]);
+  const [payments, setPayments] = useState(null);
+  const [discount, setDiscount] = useState({ type: "amount", value: 0 });
   const isSale = kind === "sale";
+  const customerId = Form.useWatch("customerId", form);
+  const nameOf = (x) => (locale === "ar" ? x.arName : x.enName || x.arName);
+
+  const addProduct = (product, unitId, options = {}) => {
+    const unit = product.units.find((u) => u.unit.id === unitId) ?? product.units[0];
+    const addQty = Number(options?.qty) > 0 ? Number(options.qty) : 1;
+    setLines((prev) => {
+      const found = prev.find((l) => l.productId === product.id && l.unitId === unit.unit.id);
+      if (found) {
+        return prev.map((l) => (l === found ? { ...l, qty: l.qty + addQty } : l));
+      }
+      return [
+        ...prev,
+        {
+          key: `o${++lineSeq}`,
+          productId: product.id,
+          unitId: unit.unit.id,
+          factor: unit.factor,
+          arName: product.arName,
+          enName: product.enName,
+          code: product.code,
+          stock: product.stock,
+          units: product.units,
+          qty: addQty,
+          price: isSale ? Number(unit.price || 0) : Number(product.cost || 0),
+          taxRate: Number(product.taxRate || 0),
+          taxMode: product.priceIncludesTax ? "inclusive" : "exclusive",
+          discountType: "amount",
+          discountValue: 0,
+        },
+      ];
+    });
+  };
+
+  const { lines: calcLines, totals } = useMemo(
+    () =>
+      calcInvoice({
+        items: lines,
+        taxMode: isSale ? "exclusive" : (offline.snapshot?.purchaseTaxMode ?? "exclusive"),
+        discountType: discount.type,
+        discountValue: discount.value,
+      }),
+    [lines, discount, isSale, offline.snapshot],
+  );
+
   const save = async (v) => {
-    if (!state.lines.length) return message.warning(t("Required"));
+    if (!lines.length) return message.warning(tP("NoItemsYet"));
+    if (payments === null && totals.total > 0) {
+      return message.error(tP("ChoosePaymentMethod"));
+    }
+    if ((payments ?? []).some((p) => !(Number(p.amount) > 0))) {
+      return message.error(tP("PaymentAmountRequired"));
+    }
+    const paid = (payments ?? []).reduce((s, p) => s + Number(p.amount || 0), 0);
+    if (paid > totals.total + 0.005) {
+      return message.error(tP("PaidExceedsTotal"));
+    }
+    if (isSale && paid < totals.total - 0.005 && !v.customerId) {
+      return message.error(tAlerts("CustomerRequiredForCredit"));
+    }
     if (isSale) {
-      // حد صلب: ما يتباعش أكتر من الرصيد المحلي
-      const violations = offlineStockViolations(offline.products, state.lines);
+      const violations = offlineStockViolations(offline.products, lines);
       if (violations.length) {
         const x = violations[0];
         return message.error(t("StockCap", { name: x.arName, available: x.available, wanted: x.wanted }));
       }
     }
-    const payments =
-      v.paymentMethodId && Number(v.paid) > 0
-        ? [{ paymentMethodId: v.paymentMethodId, amount: Number(v.paid) }]
-        : [];
-    const items = state.lines.map(({ productId, unitId, factor, qty, price }) => ({
+    const items = lines.map(({ productId, unitId, factor, qty, price }) => ({
       productId, unitId, factor, qty, price,
     }));
+    const payRows = (payments ?? [])
+      .filter((p) => p.paymentMethodId && Number(p.amount) > 0)
+      .map((p) => ({ paymentMethodId: p.paymentMethodId, amount: Number(p.amount), reference: p.reference || undefined }));
     const tempId = await offline.nextTempId();
     const entry = isSale
       ? await offline.queue("sale", {
           source: "invoice",
           customerId: v.customerId ?? null,
-          date: today(),
-          discountType: "amount",
-          discountValue: 0,
+          date: v.date ?? today(),
+          deliveryDate: v.deliveryDate ?? null,
+          notes: v.notes || undefined,
+          discountType: discount.type,
+          discountValue: Number(discount.value) || 0,
           items,
-          payments,
+          payments: payRows,
         }, { tempId })
       : await offline.queue("purchase", {
           supplierId: v.supplierId,
           supplierInvoiceNo: v.supplierInvoiceNo,
-          supplierInvoiceDate: v.supplierInvoiceDate?.format("YYYY-MM-DD") ?? today(),
-          date: today(),
+          supplierInvoiceDate: v.supplierInvoiceDate ?? today(),
+          date: v.date ?? today(),
+          notes: v.notes || undefined,
           taxMode: offline.snapshot?.purchaseTaxMode ?? "exclusive",
-          discountType: "amount",
-          discountValue: 0,
+          discountType: discount.type,
+          discountValue: Number(discount.value) || 0,
           items,
-          payments,
+          payments: payRows,
         }, { tempId });
     message.success(t("Queued", { number: entry.tempNumber }));
-    state.setLines([]);
+    setLines([]);
+    setPayments(null);
+    setDiscount({ type: "amount", value: 0 });
     form.resetFields();
   };
+
+  const columns = [
+    {
+      title: t("Product"),
+      render: (_, l) => (
+        <>
+          <div className="pur-line__name">{nameOf(l)}</div>
+          <div className="pur-line__code">
+            {l.code} · {t("Available")}: {l.stock}
+          </div>
+        </>
+      ),
+    },
+    {
+      title: t("Unit"),
+      width: 130,
+      render: (_, l) => (
+        <Select
+          value={l.unitId}
+          style={{ width: "100%" }}
+          options={l.units.map((u) => ({ value: u.unit.id, label: nameOf(u.unit) }))}
+          onChange={(unitId) => {
+            const unit = l.units.find((u) => u.unit.id === unitId);
+            setLines((prev) =>
+              prev.map((x) =>
+                x.key === l.key
+                  ? { ...x, unitId, factor: unit.factor, price: isSale ? Number(unit.price || 0) : x.price }
+                  : x,
+              ),
+            );
+          }}
+        />
+      ),
+    },
+    {
+      title: t("Qty"),
+      width: 120,
+      render: (_, l) => (
+        <InputNumber
+          min={0.001}
+          value={l.qty}
+          style={{ width: "100%" }}
+          onChange={(qty) =>
+            setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, qty: qty ?? 1 } : x)))
+          }
+        />
+      ),
+    },
+    {
+      title: t("Price"),
+      width: 130,
+      render: (_, l) => (
+        <InputNumber
+          min={0}
+          value={l.price}
+          style={{ width: "100%" }}
+          onChange={(price) =>
+            setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, price: price ?? 0 } : x)))
+          }
+        />
+      ),
+    },
+    {
+      title: t("Total"),
+      width: 120,
+      render: (_, l) => {
+        const c = calcLines.find((x) => x.key === l.key);
+        return <bdi>{(c?.total ?? 0).toFixed(2)}</bdi>;
+      },
+    },
+    {
+      title: "",
+      width: 48,
+      render: (_, l) => (
+        <Button
+          danger
+          type="text"
+          icon={<DeleteOutlined />}
+          onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Form form={form} layout="vertical" onFinish={save} initialValues={{ paid: 0 }}>
-      <Space wrap>
-        {isSale ? (
-          <Form.Item name="customerId" label={t("Customer")}>
-            <Select allowClear style={{ width: 220 }} placeholder={t("CashCustomer")}
-              options={offline.customers.map((c) => ({ value: c.id, label: c.arName }))} />
-          </Form.Item>
-        ) : (
-          <>
-            <Form.Item name="supplierId" label={t("Supplier")} rules={[{ required: true }]}>
-              <Select style={{ width: 220 }} options={offline.suppliers.map((c) => ({ value: c.id, label: c.arName }))} />
+    <Form form={form} layout="vertical" requiredMark={false} onFinish={save} initialValues={{ date: today() }}>
+      <Card size="small" className="mb-3">
+        <Row gutter={[12, 0]}>
+          {isSale ? (
+            <Col xs={24} md={8}>
+              <Form.Item name="customerId" label={t("Customer")}>
+                <Select
+                  showSearch
+                  allowClear
+                  optionFilterProp="label"
+                  placeholder={t("CashCustomer")}
+                  options={offline.customers.map((c) => ({ value: c.id, label: nameOf(c) }))}
+                />
+              </Form.Item>
+            </Col>
+          ) : (
+            <>
+              <Col xs={24} md={8}>
+                <Form.Item name="supplierId" label={t("Supplier")} rules={[{ required: true }]}>
+                  <Select
+                    showSearch
+                    optionFilterProp="label"
+                    options={offline.suppliers.map((c) => ({ value: c.id, label: nameOf(c) }))}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={12} md={4}>
+                <Form.Item name="supplierInvoiceNo" label={t("SupplierInvoiceNo")} rules={[{ required: true }]}>
+                  <Input />
+                </Form.Item>
+              </Col>
+              <Col xs={12} md={4}>
+                <Form.Item name="supplierInvoiceDate" label={t("SupplierInvoiceDate")}>
+                  <DayPicker allowClear />
+                </Form.Item>
+              </Col>
+            </>
+          )}
+          <Col xs={12} md={4}>
+            <Form.Item name="date" label={t("Date")}>
+              <DayPicker />
             </Form.Item>
-            <Form.Item name="supplierInvoiceNo" label={t("SupplierInvoiceNo")} rules={[{ required: true }]}><Input /></Form.Item>
-            <Form.Item name="supplierInvoiceDate" label={t("SupplierInvoiceDate")}><DatePicker /></Form.Item>
-          </>
-        )}
-        <Form.Item name="paymentMethodId" label={t("PaymentMethod")}>
-          <Select allowClear style={{ width: 180 }}
-            options={(offline.snapshot?.methods ?? []).map((m) => ({ value: m.id, label: m.arName ?? m.name }))} />
-        </Form.Item>
-        <Form.Item name="paid" label={t("Paid")}><InputNumber min={0} /></Form.Item>
-      </Space>
-      <LineEditor offline={offline} state={state} priceOf={(p) => (isSale ? p.units[0].price : p.cost)} />
-      <Button type="primary" htmlType="submit" style={{ marginTop: 8 }}>{t("SaveOffline")}</Button>
+          </Col>
+          {isSale && (
+            <Col xs={12} md={4}>
+              <Form.Item name="deliveryDate" label={t("DeliveryDate")}>
+                <DayPicker allowClear />
+              </Form.Item>
+            </Col>
+          )}
+          <Col xs={24} md={isSale ? 8 : 4}>
+            <Form.Item name="notes" label={t("Notes")} className="mb-2">
+              <Input.TextArea rows={1} autoSize={{ minRows: 1, maxRows: 3 }} maxLength={500} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Card>
+
+      <Card size="small" className="mb-3 pur-doc__items">
+        <div className="pur-add-bar">
+          <div className="pur-add-bar__search">
+            <ProductPicker autoFocus onAdd={addProduct} searchAction={snapshotSearch(offline)} />
+          </div>
+        </div>
+        <Table
+          className="mt-2 pur-doc__table"
+          size="small"
+          bordered
+          rowKey="key"
+          columns={columns}
+          dataSource={lines}
+          pagination={false}
+          scroll={{ x: 760 }}
+          locale={{ emptyText: tP("NoItemsYet") }}
+        />
+      </Card>
+
+      <Row gutter={[12, 12]} className="pur-doc__bottom">
+        <Col xs={24} lg={14}>
+          <Card size="small" title={tP("Payments")} className="h-full">
+            <PaymentsEditor
+              methods={offline.snapshot?.methods ?? []}
+              creditMethod={offline.snapshot?.creditMethod ?? null}
+              allowCredit={isSale ? Boolean(customerId) : true}
+              total={totals.total}
+              value={payments}
+              onChange={setPayments}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} lg={10}>
+          <Card size="small" title={tP("Totals")} className="h-full">
+            <div className="pur-invoice-discount">
+              <span>{tP("InvoiceDiscount")}</span>
+              <DiscountInput
+                type={discount.type}
+                value={discount.value}
+                onChange={(type, value) => setDiscount({ type, value })}
+              />
+            </div>
+            <TotalsSummary
+              totals={totals}
+              taxMode={isSale ? "exclusive" : (offline.snapshot?.purchaseTaxMode ?? "exclusive")}
+            />
+          </Card>
+        </Col>
+      </Row>
+
+      <Card size="small" className="mt-3 pur-doc__actions">
+        <Button type="primary" size="large" icon={<SaveOutlined />} htmlType="submit">
+          {t("SaveOffline")}
+        </Button>
+      </Card>
     </Form>
   );
 }
 
 export function ReturnForm({ offline, kind }) {
   const t = useTranslations("Offline");
+  const tP = useTranslations("Purchases");
   const isSale = kind === "saleReturn";
-  // الفواتير الأصلية: من اللقطة + اللي اتعملت أوفلاين ولسه في الطابور
   const docs = useMemo(() => {
     const fromSnap = (isSale ? offline.snapshot?.recentSales : offline.snapshot?.recentPurchases) ?? [];
     const fromQueue = offline.entries
@@ -336,21 +542,28 @@ export function ReturnForm({ offline, kind }) {
   const [docId, setDocId] = useState(null);
   const [qtys, setQtys] = useState({});
   const doc = docs.find((d) => d.id === docId);
+  const docItems = (doc?.items ?? []).map((l, i) => ({
+    ...l,
+    _key: `${l.id ?? "temp"}:${l.productId}:${l.unitId}:${i}`,
+  }));
+  const total = docItems.reduce(
+    (s, l) => s + Number(qtys[l._key] || 0) * Number(l.price || 0),
+    0,
+  );
 
   const save = async () => {
     if (!doc) return message.warning(t("Required"));
-    const items = doc.items
-      .filter((l) => Number(qtys[l.productId]) > 0)
+    const items = docItems
+      .filter((l) => Number(qtys[l._key]) > 0)
       .map((l) => ({
         itemId: l.id ?? null,
         productId: l.productId,
         unitId: l.unitId,
         factor: l.factor,
-        qty: Number(qtys[l.productId]),
+        qty: Number(qtys[l._key]),
       }));
     if (!items.length) return message.warning(t("Required"));
     if (!isSale) {
-      // مرتجع الشراء خروج من المخزون: نفس الحد الصلب
       const violations = offlineStockViolations(offline.products, items);
       if (violations.length) {
         const x = violations[0];
@@ -371,30 +584,80 @@ export function ReturnForm({ offline, kind }) {
   };
 
   return (
-    <Space direction="vertical" style={{ width: "100%" }}>
-      <Select
-        style={{ width: 320 }}
-        placeholder={t("OriginalInvoice")}
-        value={docId}
-        onChange={setDocId}
-        options={docs.map((d) => ({
-          value: d.id,
-          label: d.docCode ? `${d.docCode}-${d.number}` : String(d.number),
-        }))}
-      />
-      {(doc?.items ?? []).map((l) => (
-        <Space key={l.productId} wrap>
-          <span>{l.arName} ({t("Qty")}: {l.qty})</span>
-          <InputNumber
-            min={0}
-            max={l.qty}
-            value={qtys[l.productId] ?? 0}
-            onChange={(v) => setQtys((prev) => ({ ...prev, [l.productId]: v ?? 0 }))}
-            addonBefore={t("ReturnQty")}
-          />
+    <>
+      <Card size="small" className="mb-3">
+        <Form layout="vertical" requiredMark={false}>
+          <Row gutter={[12, 0]}>
+            <Col xs={24} md={10}>
+              <Form.Item label={t("OriginalInvoice")}>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  value={docId}
+                  onChange={setDocId}
+                  options={docs.map((d) => ({
+                    value: d.id,
+                    label: d.docCode ? `${d.docCode}-${d.number}` : String(d.number),
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Card>
+      <Card size="small" className="mb-3 pur-doc__items">
+        <Table
+          size="small"
+          bordered
+          rowKey="_key"
+          pagination={false}
+          scroll={{ x: 640 }}
+          locale={{ emptyText: tP("NoItemsYet") }}
+          dataSource={docItems}
+          columns={[
+            {
+              title: t("Product"),
+              render: (_, l) => <div className="pur-line__name">{l.arName}</div>,
+            },
+            { title: t("Qty"), width: 110, render: (_, l) => l.qty },
+            {
+              title: t("Price"),
+              width: 120,
+              render: (_, l) => <bdi>{Number(l.price || 0).toFixed(2)}</bdi>,
+            },
+            {
+              title: t("ReturnQty"),
+              width: 150,
+              render: (_, l) => (
+                <InputNumber
+                  min={0}
+                  max={l.qty}
+                  value={qtys[l._key] ?? 0}
+                  style={{ width: "100%" }}
+                  onChange={(v) => setQtys((prev) => ({ ...prev, [l._key]: v ?? 0 }))}
+                />
+              ),
+            },
+            {
+              title: t("Total"),
+              width: 120,
+              render: (_, l) => (
+                <bdi>{(Number(qtys[l._key] || 0) * Number(l.price || 0)).toFixed(2)}</bdi>
+              ),
+            },
+          ]}
+        />
+      </Card>
+      <Card size="small" className="pur-doc__actions">
+        <Space wrap>
+          <Button type="primary" size="large" icon={<SaveOutlined />} onClick={save}>
+            {t("SaveOffline")}
+          </Button>
+          <strong>
+            {t("Total")}: <bdi>{total.toFixed(2)}</bdi>
+          </strong>
         </Space>
-      ))}
-      <Button type="primary" onClick={save}>{t("SaveOffline")}</Button>
-    </Space>
+      </Card>
+    </>
   );
 }

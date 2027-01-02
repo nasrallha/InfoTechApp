@@ -154,6 +154,8 @@ const saleFields = {
     .nullish(),
   // تاريخ سابق: لمن يملك الصلاحية (وإلا الآن)
   date: dayField.optional(),
+  // تاريخ التوريد (اختياري، مفتوح - استيراد/تصدير)
+  deliveryDate: dayField.nullish(),
   ...discountFields,
   notes: optionalText(500),
   items: z.array(saleLineSchema).min(1, "NoItems").max(500),

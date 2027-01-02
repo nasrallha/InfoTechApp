@@ -1594,7 +1594,9 @@
     "RestaurantFreeLineOnly": "Restaurant purchases use free lines only",
     "ShiftPeriodsOverlap": "Shift periods overlap on this branch",
     "ShiftPeriodsRequired": "Add at least one shift period to enable auto transition",
-    "ShiftNotPendingReconciliation": "This shift is not pending count/approval"
+    "ShiftNotPendingReconciliation": "This shift is not pending count/approval",
+    "OfflineOtherUser": "This operation was created by another user/branch on this device - sign in as that user/branch to sync",
+    "OfflineDependencyMissing": "A linked operation has not synced yet"
   },
   "Headings": {
     "UserPermissionsHeading": "User permissions",
@@ -2852,7 +2854,8 @@
     "LockedProductionLive": "Deleting is not allowed: invoices were sent to ZATCA production. Use a return instead",
     "FromClaim": "from repair order",
     "SalesRep": "Sales rep",
-    "NoSalesRep": "No sales rep"
+    "NoSalesRep": "No sales rep",
+    "DeliveryDate": "Delivery date"
   },
   "Shifts": {
     "DrawerOwner": "Session owner",
@@ -4297,7 +4300,8 @@
         "If the problem continues, contact support (MySQL must be running on the server)."
       ]
     },
-    "OpenOfflineApp": "Open offline program"
+    "OpenOfflineApp": "Open offline program",
+    "OfflineSynced": "Synced {n} offline operations"
   },
   "Support": {
     "PoweredBy": "Powered by",
@@ -7159,6 +7163,29 @@
     "Operation": "Operation",
     "Time": "Time",
     "Status": "Status",
-    "WaitingSync": "Waiting for sync"
+    "WaitingSync": "Waiting for sync",
+    "DeliveryDate": "Delivery date",
+    "Date": "Date",
+    "Notes": "Notes",
+    "Actions": "Actions",
+    "AutoSyncNote": "Sync is automatic when internet returns, from any screen - no need to open this page",
+    "SyncErrorGeneric": "Not synced yet - will retry automatically",
+    "FixAsCash": "Fix: paid cash",
+    "PickCustomerCredit": "Or pick a customer for credit",
+    "Discard": "Discard operation",
+    "DiscardConfirm": "Permanently discard this pending operation from the device?",
+    "DeviceData": "Offline data on this device",
+    "StorageInfo": "Snapshot items: {products} · Pending operations: {pending} · Offline data size: {size}",
+    "BrowserUsage": "Total browser usage: {size}",
+    "RefreshSnapshot": "Refresh snapshot now",
+    "SnapshotRefreshed": "Snapshot refreshed",
+    "ClearSnapshot": "Clear snapshot",
+    "ClearSnapshotConfirm": "Clear the data snapshot from this device? Pending operations stay",
+    "ClearAll": "Clear all offline data",
+    "ClearAllTitle": "Clear all offline data from this device?",
+    "ClearAllConfirm": "Everything will be deleted: snapshot and pending operations",
+    "ClearAllPendingWarning": "Warning: {n} operations are not synced yet and will be lost permanently",
+    "Cleared": "Cleared",
+    "Cancel": "Cancel"
   }
 }

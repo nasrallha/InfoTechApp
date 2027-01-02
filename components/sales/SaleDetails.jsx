@@ -524,6 +524,12 @@ export default function SaleDetails({
             <span>{t("Date")}</span>
             <bdi>{formatDateTime(sale.date)}</bdi>
           </div>
+          {sale.deliveryDate && (
+            <div>
+              <span>{t("DeliveryDate")}</span>
+              <bdi>{formatDay(dbDateToDay(sale.deliveryDate))}</bdi>
+            </div>
+          )}
           <div>
             <span>{tP("Branch")}</span>
             <span>{nameOf(sale.branch)}</span>

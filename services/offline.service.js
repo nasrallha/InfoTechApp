@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/permissions";
 import { AppError } from "@/lib/errors";
-import { sortForSync, resolveTempIds } from "@/lib/offline-queue";
+import { sortForSync, resolveTempIds, repairOfflineSalePayload } from "@/lib/offline-queue";
 import { formatDocNo } from "@/lib/doc-number";
 import {
   getBranchSaleContext,
@@ -20,7 +20,7 @@ import { getOpenShift } from "./shift.service";
 import { createProduct } from "./product.service";
 import { createCustomer } from "./customer.service";
 import { createSupplier } from "./supplier.service";
-import { createSale, createSaleReturn } from "./sale.service";
+import { createSale, createSaleReturn, previewSaleTotals } from "./sale.service";
 import { createPurchase, createPurchaseReturn } from "./purchase.service";
 import { afterSaleSaved } from "./zatca-invoice.service";
 import { partyInBranch } from "@/lib/party-scope";
@@ -191,6 +191,13 @@ async function syncOne(entry, user, mapping) {
     return { uuid: entry.uuid, ok: true, replayed: true, id: previous.entityId, tempId: entry.tempId ?? null };
   }
 
+  // عملية من مستخدم/فرع تاني على نفس الجهاز ما تتزامنش بحساب غير صاحبها
+  if (
+    (entry.userId != null && entry.userId !== user.id) ||
+    (entry.branchId != null && entry.branchId !== user.branch.id)
+  ) {
+    throw new AppError("OfflineOtherUser");
+  }
   const perm = KIND_PERMISSION[entry.kind];
   if (perm && !can(user, perm)) throw new AppError("Forbidden");
 
@@ -228,7 +235,22 @@ async function syncOne(entry, user, mapping) {
       throw new AppError("Forbidden");
     }
     const conflicts = await stockConflicts(user, payload.items ?? []);
-    const data = createSaleSchema.parse({ ...payload, requestId: entry.uuid });
+    // إصلاح بيع نقدي عالق من النسخة القديمة (طريقة دفع مختارة والمدفوعات
+    // فاضية فاترفض آجل من غير عميل): المقصود نقدي مدفوع بالإجمالي
+    let salePayload = payload;
+    const paidSoFar = (payload.payments ?? []).reduce((s, x) => s + Number(x.amount || 0), 0);
+    if (!payload.customerId && paidSoFar <= 0) {
+      const methods = await getActivePaymentMethods();
+      const { total } = await previewSaleTotals(
+        createSaleSchema.parse({ ...payload, requestId: entry.uuid }),
+        user,
+      ).catch(() => ({ total: 0 }));
+      salePayload = repairOfflineSalePayload(payload, {
+        methods: methods.filter((m) => m.type !== "credit"),
+        total,
+      });
+    }
+    const data = createSaleSchema.parse({ ...salePayload, requestId: entry.uuid });
     const created = await createSale(data, user, {
       offline: { at: entry.createdAt, shiftId: entry.shiftId ?? null },
     });

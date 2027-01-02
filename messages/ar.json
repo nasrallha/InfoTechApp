@@ -1594,7 +1594,9 @@
     "RestaurantFreeLineOnly": "مشتريات المطعم بالبند الحر فقط",
     "ShiftPeriodsOverlap": "فترات الورديات متداخلة على هذا الفرع",
     "ShiftPeriodsRequired": "أضف فترة وردية واحدة على الأقل لتفعيل الانتقال التلقائي",
-    "ShiftNotPendingReconciliation": "هذه الوردية ليست بانتظار العدّ والاعتماد"
+    "ShiftNotPendingReconciliation": "هذه الوردية ليست بانتظار العدّ والاعتماد",
+    "OfflineOtherUser": "العملية دي اتعملت بمستخدم أو فرع تاني على الجهاز - سجل دخولك بنفس المستخدم والفرع للمزامنة",
+    "OfflineDependencyMissing": "عملية مرتبطة لسه ما اتزامنتش"
   },
   "Headings": {
     "UserPermissionsHeading": "صلاحيات المستخدم",
@@ -2852,7 +2854,8 @@
     "LockedProductionLive": "الحذف ممنوع: أرسل البرنامج فواتير للزكاة على الإنتاج، ويكون التصحيح بمرتجع",
     "FromClaim": "من طلب صيانة",
     "SalesRep": "المندوب",
-    "NoSalesRep": "بدون مندوب"
+    "NoSalesRep": "بدون مندوب",
+    "DeliveryDate": "تاريخ التوريد"
   },
   "Shifts": {
     "DrawerOwner": "صاحب العهدة",
@@ -4297,7 +4300,8 @@
         "لو المشكلة استمرت، كلّم الدعم الفني (لازم MySQL يتشغّل على السيرفر)."
       ]
     },
-    "OpenOfflineApp": "افتح البرنامج أوفلاين"
+    "OpenOfflineApp": "افتح البرنامج أوفلاين",
+    "OfflineSynced": "اتزامنت {n} عملية أوفلاين"
   },
   "Support": {
     "PoweredBy": "تنفيذ:",
@@ -7159,6 +7163,29 @@
     "Operation": "العملية",
     "Time": "الوقت",
     "Status": "الحالة",
-    "WaitingSync": "بانتظار المزامنة"
+    "WaitingSync": "بانتظار المزامنة",
+    "DeliveryDate": "تاريخ التوريد",
+    "Date": "التاريخ",
+    "Notes": "ملاحظات",
+    "Actions": "إجراءات",
+    "AutoSyncNote": "المزامنة تلقائية أول ما النت يرجع، من أي شاشة في البرنامج - مش لازم تدخل هنا",
+    "SyncErrorGeneric": "ما اتزامنتش - هتتحاول تاني تلقائياً",
+    "FixAsCash": "تصليح: نقدي مدفوع",
+    "PickCustomerCredit": "أو اختر عميل للآجل",
+    "Discard": "حذف العملية",
+    "DiscardConfirm": "حذف العملية المعلقة دي نهائياً من الجهاز؟",
+    "DeviceData": "بيانات الأوفلاين على الجهاز",
+    "StorageInfo": "أصناف اللقطة: {products} · عمليات معلقة: {pending} · حجم بيانات الأوفلاين: {size}",
+    "BrowserUsage": "استخدام المتصفح الكلي: {size}",
+    "RefreshSnapshot": "تحديث اللقطة الآن",
+    "SnapshotRefreshed": "اتحدثت لقطة البيانات",
+    "ClearSnapshot": "مسح اللقطة",
+    "ClearSnapshotConfirm": "مسح لقطة البيانات من الجهاز؟ العمليات المعلقة تفضل زي ما هي",
+    "ClearAll": "مسح كل بيانات الأوفلاين",
+    "ClearAllTitle": "مسح كل بيانات الأوفلاين من الجهاز؟",
+    "ClearAllConfirm": "هيتمسح كل شيء: اللقطة والعمليات المعلقة",
+    "ClearAllPendingWarning": "خلي بالك: فيه {n} عملية لسه ما اتزامنتش وهتضيع نهائياً لو مسحت",
+    "Cleared": "اتمسحت",
+    "Cancel": "إلغاء"
   }
 }

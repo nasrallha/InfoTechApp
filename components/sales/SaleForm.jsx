@@ -37,7 +37,7 @@ import { applyPromotions } from "@/lib/promotions";
 import { calcInvoiceProfit } from "@/lib/invoice-profit";
 import { stockBalance } from "@/lib/stock-balance";
 import { C } from "@/lib/theme";
-import { dayOf, today } from "@/lib/dates";
+import { dayOf, dbDateToDay, today } from "@/lib/dates";
 import { applyFieldErrors } from "@/lib/form-errors";
 import { formatDocNo, saleDocNo } from "@/lib/doc-number";
 import {
@@ -844,6 +844,7 @@ export default function SaleForm({
         source: "invoice",
         isExport: exportMode,
         date: perms.changeDate ? header.date : undefined,
+        deliveryDate: header.deliveryDate || null,
         quotationId: converting ? quotation.id : undefined,
         claimId: claim && !sale ? claim.id : undefined,
         bookingId: booking && !sale ? booking.id : undefined,
@@ -1310,6 +1311,7 @@ export default function SaleForm({
             salesRepId: defaultRepId,
             odometer: sale?.odometer ?? undefined,
             date: sale ? dayOf(sale.date) : todayDay,
+            deliveryDate: sale?.deliveryDate ? dbDateToDay(sale.deliveryDate) : undefined,
             validUntil: isQuotation
               ? (quotation?.validUntil ?? plus15())
               : undefined,
@@ -1376,6 +1378,13 @@ export default function SaleForm({
                 </Form.Item>
               </Col>
             )}
+            {!isQuotation && (
+              <Col xs={12} md={4}>
+                <Form.Item name="deliveryDate" label={t("DeliveryDate")}>
+                  <DayPicker allowClear />
+                </Form.Item>
+              </Col>
+            )}
             {/* المندوب (وحدة salesReps): للعمولة - ممكن يكون غير اللي بيعمل الفاتورة */}
             {repsOn && (
               <Col xs={12} md={4}>
@@ -1404,7 +1413,7 @@ export default function SaleForm({
             <Col
               xs={24}
               // عرض السعر من غير عميل مسجّل + المندوب: الملاحظات في سطر لوحدها
-              md={isQuotation && !customerId ? (repsOn ? 24 : 6) : repsOn ? 8 : 12}
+              md={isQuotation && !customerId ? (repsOn ? 24 : 6) : 8}
             >
               <Form.Item name="notes" label={t("Notes")} className="mb-2">
                 <Input.TextArea

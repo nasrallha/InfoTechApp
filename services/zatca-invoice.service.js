@@ -121,6 +121,7 @@ const saleForZatcaSelect = {
   type: true,
   number: true, docCode: true,
   date: true,
+  deliveryDate: true,
   createdAt: true,
   branchId: true,
   notes: true,
@@ -296,6 +297,8 @@ export function buildInvoiceDto(sale, { company, icv, pih, uuid, kind }) {
     uuid,
     issueDate: date,
     issueTime: time,
+    // تاريخ التوريد لو اتعبى (ActualDeliveryDate في XML) وإلا الافتراضي تاريخ الفاتورة في البوابة
+    supplyDate: sale.deliveryDate ? new Date(sale.deliveryDate).toISOString().slice(0,10) : null,
     kind,
     documentType,
     icv,
